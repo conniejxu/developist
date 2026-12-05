@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Requests · The Developist</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Requests">
+<meta name="theme-color" content="#F4F0E8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F0E8;--card:#FBF8F2;--ink:#0B0B0B;--stone:#D8D0C4;--mute:#6E675E;--line:#E2DACD}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05}
+em{font-style:italic}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{padding:11px 18px;border-radius:999px;background:var(--ink);color:var(--bg);border:1px solid var(--ink);cursor:pointer;font-weight:500;font-size:14px;text-decoration:none;display:inline-block;text-align:center}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px}
+textarea{min-height:110px;resize:vertical}
+label{font-size:12px;color:var(--mute);display:block;margin-bottom:5px;font-weight:500}
+.hide{display:none!important}
+/* sign in */
+#signin{max-width:380px;margin:12vh auto;padding:0 24px;text-align:center}
+#signin img{width:64px;border-radius:16px}
+#signin h1{font-size:44px;margin:18px 0 8px}
+#signin p{color:var(--mute);margin-bottom:22px}
+#signin .row{display:grid;gap:10px}
+#msg{margin-top:14px;font-size:14px;color:var(--mute)}
+/* app */
+header{position:sticky;top:0;z-index:3;background:rgba(244,240,232,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 18px 0}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top h1{font-size:32px}
+.top button{background:none;border:none;color:var(--mute);font-size:13px;cursor:pointer}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs b{font-weight:600;margin-left:4px}
+main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 110px)}
+#list{border-right:1px solid var(--line);overflow-y:auto}
+.item{padding:16px 18px;border-bottom:1px solid var(--line);cursor:pointer}
+.item.on{background:var(--card)}
+.item .l1{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.item .l1 span{font-weight:400;font-size:12px;color:var(--mute);white-space:nowrap}
+.item .l2{font-size:13px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 8px;margin-top:8px;background:var(--stone)}
+.pill.new{background:var(--ink);color:var(--bg)}
+.empty{padding:40px 18px;color:var(--mute);text-align:center}
+#detail{padding:28px;overflow-y:auto}
+#detail h2{font-size:40px;margin-bottom:4px}
+.meta{color:var(--mute);font-size:14px}
+.meta a{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}
+.kv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kv div:first-child{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.idea{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+.card h3{font-family:"Instrument Serif",serif;font-weight:400;font-size:26px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.addons{display:grid;gap:8px;margin:12px 0}
+.addons label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);font-weight:400;margin:0}
+.addons input{width:auto;accent-color:var(--ink)}
+.total{display:flex;gap:24px;align-items:baseline;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.total div{font-family:"Instrument Serif",serif;font-size:34px}
+.total small{font-family:Inter;font-size:13px;color:var(--mute)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+#saved{font-size:13px;color:var(--mute);align-self:center}
+.back{display:none;background:none;border:none;color:var(--mute);margin-bottom:14px;cursor:pointer}
+@media(max-width:820px){
+  main{grid-template-columns:1fr}
+  #detail{display:none;padding:20px 18px}
+  main.open #list{display:none} main.open #detail{display:block}
+  .back{display:block}
+  .grid{grid-template-columns:1fr 1fr}
+  #detail h2{font-size:34px}
+}
+</style>
+</head>
+<body>
+
+<div id="signin">
+  <img src="icon.svg" alt="">
+  <h1>Requests, <em>signed in.</em></h1>
+  <p>Sign in with your admin email to review app requests.</p>
+  <div class="row" id="step1"><input id="em" type="email" placeholder="Email" autocomplete="email"><button class="btn" id="sendcode">Send sign-in code</button></div>
+  <div class="row hide" id="step2"><input id="code" inputmode="numeric" placeholder="6-digit code" autocomplete="one-time-code" maxlength="6"><button class="btn" id="verify">Sign in</button></div>
+  <div id="msg"></div>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <div class="top"><h1>Requests</h1><button id="out">Sign out</button></div>
+    <div class="tabs" id="tabs"></div>
+  </header>
+  <main id="main"><div id="list"></div><div id="detail"><div class="empty">Pick a request to review it.</div></div></main>
+</div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+const sb = createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { persistSession: true } });
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+
+// Pricing, kept in step with the public pricing section.
+const PKG = { 'Web App': { setup: 1500, monthly: 49 }, 'Shop App': { setup: 3500, monthly: 199 }, 'Custom App': { setup: 7500, monthly: 249 } };
+const ADDONS = [
+  { id: 'feature', label: 'Extra feature or screen (+$500 each)', kind: 'count', amount: 500 },
+  { id: 'connector', label: 'Claude connector (+$49 a month, included with Custom App)', kind: 'monthly', amount: 49 },
+  { id: 'rush', label: 'Rush build (+25% of setup)', kind: 'pct', amount: .25 },
+  { id: 'founding', label: 'Founding client (20% off setup)', kind: 'pct', amount: -.20 },
+];
+const STATUSES = [['new', 'New'], ['replied', 'Replied'], ['call', 'Call booked'], ['quoted', 'Quoted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam']];
+
+let rows = [], filter = 'open', current = null;
+
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('signin').classList.remove('hide'); $('app').classList.add('hide'); return; }
+  $('signin').classList.add('hide'); $('app').classList.remove('hide');
+  await load();
+}
+
+$('sendcode').onclick = async () => {
+  const email = $('em').value.trim(); if (!email) return;
+  $('sendcode').disabled = true; $('msg').textContent = 'Sending…';
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  $('sendcode').disabled = false;
+  if (error) { $('msg').textContent = 'That email is not set up as an admin.'; return; }
+  $('step1').classList.add('hide'); $('step2').classList.remove('hide'); $('msg').textContent = 'Check your inbox for a 6-digit code.'; $('code').focus();
+};
+$('verify').onclick = async () => {
+  const { error } = await sb.auth.verifyOtp({ email: $('em').value.trim(), token: $('code').value.trim(), type: 'email' });
+  if (error) { $('msg').textContent = 'That code did not work. Try again.'; return; }
+  boot();
+};
+$('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+async function load() {
+  const { data, error } = await sb.from('developist_requests').select('*').order('created_at', { ascending: false });
+  if (error) { $('list').innerHTML = `<div class="empty">Could not load requests. ${esc(error.message)}</div>`; return; }
+  rows = data || [];
+  if (!rows.length && !(await sb.rpc('is_developist_admin')).data) { $('list').innerHTML = '<div class="empty">This account is not an admin.</div>'; return; }
+  renderTabs(); renderList();
+  const hash = location.hash.slice(1); if (hash && rows.find(r => r.id === hash)) open(hash);
+}
+
+function inFilter(r) { return filter === 'all' ? true : filter === 'open' ? !['won', 'lost', 'spam'].includes(r.status) : r.status === filter; }
+function renderTabs() {
+  const tabs = [['open', 'Open'], ...STATUSES, ['all', 'All']];
+  $('tabs').innerHTML = tabs.map(([k, l]) => {
+    const n = rows.filter(r => k === 'all' || (k === 'open' ? !['won', 'lost', 'spam'].includes(r.status) : r.status === k)).length;
+    return `<button data-k="${k}" class="${k === filter ? 'on' : ''}">${l}<b>${n}</b></button>`;
+  }).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { filter = b.dataset.k; renderTabs(); renderList(); });
+}
+function ago(d) {
+  const s = (Date.now() - new Date(d)) / 1000;
+  return s < 3600 ? Math.max(1, Math.round(s / 60)) + 'm' : s < 86400 ? Math.round(s / 3600) + 'h' : new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function renderList() {
+  const list = rows.filter(inFilter);
+  $('list').innerHTML = list.length ? list.map(r => `<div class="item ${current === r.id ? 'on' : ''}" data-id="${r.id}">
+    <div class="l1">${esc(r.business || r.name)}<span>${ago(r.created_at)}</span></div>
+    <div class="l2">${esc([r.plan || 'No plan picked', r.budget].filter(Boolean).join(' · '))}</div>
+    <div class="l2">${esc(r.details)}</div>
+    <span class="pill ${r.status}">${esc(STATUSES.find(s => s[0] === r.status)?.[1] || r.status)}</span></div>`).join('')
+    : '<div class="empty">Nothing here yet.</div>';
+  $('list').querySelectorAll('.item').forEach(el => el.onclick = () => open(el.dataset.id));
+}
+
+function quote(pkg, addons, features) {
+  const p = PKG[pkg]; if (!p) return null;
+  let setup = p.setup + (features || 0) * 500;
+  const base = setup;
+  for (const a of ADDONS) if (a.kind === 'pct' && addons.includes(a.id)) setup += base * a.amount;
+  const monthly = p.monthly + (addons.includes('connector') && pkg !== 'Custom App' ? 49 : 0);
+  return { setup: Math.round(setup / 50) * 50, monthly };
+}
+
+function open(id) {
+  current = id; history.replaceState(null, '', '#' + id);
+  const r = rows.find(x => x.id === id); if (!r) return;
+  $('main').classList.add('open'); renderList();
+  const ad = Array.isArray(r.addons) ? r.addons : [];
+  const features = Number((ad.find(a => typeof a === 'object' && a.features) || {}).features || 0);
+  const pkg = r.package || r.plan || '';
+  $('detail').innerHTML = `
+    <button class="back" id="back">← All requests</button>
+    <h2>${esc(r.business || r.name)}</h2>
+    <div class="meta">${esc(r.name)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.website ? ' · ' + esc(r.website) : ''}<br>Sent ${new Date(r.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</div>
+    <div class="grid">
+      ${[['Type', r.business_type], ['Wants', (r.wants || []).join(', ')], ['Plan', r.plan], ['Budget', r.budget], ['Timeline', r.timeline], ['Heard from', r.heard]]
+        .map(([k, v]) => `<div class="kv"><div>${k}</div><div>${esc(v || '–')}</div></div>`).join('')}
+    </div>
+    <div class="idea">${esc(r.details)}</div>
+    <div class="card"><h3>Build a <em>quote</em></h3>
+      <div class="two"><div><label>Package</label><select id="q-pkg"><option value="">Choose</option>${Object.keys(PKG).map(k => `<option ${k === pkg ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+      <div><label>Extra features</label><input id="q-feat" type="number" min="0" max="30" value="${features}"></div></div>
+      <div class="addons">${ADDONS.filter(a => a.kind !== 'count').map(a => `<label><input type="checkbox" data-a="${a.id}" ${ad.includes(a.id) ? 'checked' : ''}>${a.label}</label>`).join('')}</div>
+      <div class="two"><div><label>Setup quote ($)</label><input id="q-setup" type="number" value="${r.quote_setup ?? ''}"></div>
+      <div><label>Monthly quote ($)</label><input id="q-monthly" type="number" value="${r.quote_monthly ?? ''}"></div></div>
+      <div class="total"><div id="q-sum">–</div><small>Suggested from the price list. Edit the numbers above to override.</small></div>
+    </div>
+    <div class="card"><h3>Status <em>and notes</em></h3>
+      <div class="two"><div><label>Status</label><select id="st">${STATUSES.map(([k, l]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div><label>Follow up on</label><input id="fu" type="date" value="${r.follow_up ?? ''}"></div></div>
+      <div style="margin-top:12px"><label>Notes</label><textarea id="nt">${esc(r.notes || '')}</textarea></div>
+    </div>
+    <div class="actions"><button class="btn" id="save">Save</button><a class="btn ghost" id="reply">Reply by email</a><span id="saved"></span></div>`;
+  $('back').onclick = () => { $('main').classList.remove('open'); current = null; history.replaceState(null, '', location.pathname); renderList(); };
+  const recalc = (fill) => {
+    const adds = [...document.querySelectorAll('[data-a]:checked')].map(i => i.dataset.a);
+    const q = quote($('q-pkg').value, adds, Number($('q-feat').value || 0));
+    $('q-sum').innerHTML = q ? `${money(q.setup)} <small>setup</small> &nbsp; ${money(q.monthly)} <small>a month</small>` : '–';
+    if (q && fill) { $('q-setup').value = q.setup; $('q-monthly').value = q.monthly; }
+    const s = $('q-setup').value, m = $('q-monthly').value, first = (r.name || '').split(' ')[0];
+    const body = `Hi ${first},\n\nThank you for telling us about ${r.business || 'your idea'}! ` +
+      (s ? `Based on what you shared, we'd suggest our ${$('q-pkg').value || 'custom'} plan: ${money(s)} to set up, then ${money(m || 0)} a month for hosting, updates, and support. Half of the setup is due to start, and half at launch.\n\n` : `We'd love to learn a bit more before we put together a plan and quote.\n\n`) +
+      `Would you have 20 minutes this week for a quick call?\n\nThe Developist`;
+    $('reply').href = `mailto:${r.email}?subject=${encodeURIComponent('Your app idea' + (r.business ? ' for ' + r.business : ''))}&body=${encodeURIComponent(body)}`;
+  };
+  ['q-pkg', 'q-feat'].forEach(i => $(i).oninput = () => recalc(true));
+  document.querySelectorAll('[data-a]').forEach(i => i.onchange = () => recalc(true));
+  ['q-setup', 'q-monthly'].forEach(i => $(i).oninput = () => recalc(false));
+  recalc(r.quote_setup == null && !!PKG[pkg]);
+  $('save').onclick = async () => {
+    const adds = [...document.querySelectorAll('[data-a]:checked')].map(i => i.dataset.a);
+    const feat = Number($('q-feat').value || 0); if (feat) adds.push({ features: feat });
+    const patch = { status: $('st').value, package: $('q-pkg').value || null, addons: adds, notes: $('nt').value || null, follow_up: $('fu').value || null,
+      quote_setup: $('q-setup').value ? Number($('q-setup').value) : null, quote_monthly: $('q-monthly').value ? Number($('q-monthly').value) : null };
+    $('save').disabled = true;
+    const { error } = await sb.from('developist_requests').update(patch).eq('id', r.id);
+    $('save').disabled = false;
+    $('saved').textContent = error ? 'Could not save: ' + error.message : 'Saved';
+    if (!error) { Object.assign(r, patch); renderTabs(); renderList(); setTimeout(() => $('saved').textContent = '', 2000); }
+  };
+}
+boot();
+</script>
+</body>
+</html>
