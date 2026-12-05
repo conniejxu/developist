@@ -71,6 +71,14 @@ main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 110px)
 .total small{font-family:Inter;font-size:13px;color:var(--mute)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 #saved{font-size:13px;color:var(--mute);align-self:center}
+.modes{display:flex;gap:18px}.mode{background:none;border:none;font-family:"Instrument Serif",serif;font-size:32px;color:#b3aa9c;cursor:pointer;padding:0}.mode.on{color:var(--ink)}
+.top .mode{font-size:32px;color:#b3aa9c}.top .mode.on{color:var(--ink)}
+#plist{border-right:1px solid var(--line);overflow-y:auto}#pdetail{padding:28px;overflow-y:auto}#pdetail h2{font-size:40px;margin-bottom:4px}
+.tl{list-style:none}.tl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.tl li input{width:auto;accent-color:var(--ink)}.tl .who{margin-left:auto;font-size:11px;color:var(--mute);text-transform:uppercase}
+.pfeed{display:grid;gap:8px;max-height:340px;overflow:auto;margin-bottom:10px}.pm{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap}.pm.studio{background:var(--stone)}.pm.up{background:var(--ink);color:var(--bg)}.pm small{display:block;font-size:11.5px;opacity:.7}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.row{margin-top:12px}
+.paid{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}.paid label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;margin:0}.paid input{width:auto;accent-color:var(--ink)}
+@media(max-width:820px){#pmain{grid-template-columns:1fr}#pdetail{display:none;padding:20px 18px}#pmain.open #plist{display:none}#pmain.open #pdetail{display:block}.three{grid-template-columns:1fr}}
 .back{display:none;background:none;border:none;color:var(--mute);margin-bottom:14px;cursor:pointer}
 @media(max-width:820px){
   main{grid-template-columns:1fr}
@@ -95,10 +103,11 @@ main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 110px)
 
 <div id="app" class="hide">
   <header>
-    <div class="top"><h1>Requests</h1><button id="out">Sign out</button></div>
+    <div class="top"><div class="modes"><button class="mode on" data-m="req">Requests</button><button class="mode" data-m="proj">Projects</button></div><button id="out">Sign out</button></div>
     <div class="tabs" id="tabs"></div>
   </header>
   <main id="main"><div id="list"></div><div id="detail"><div class="empty">Pick a request to review it.</div></div></main>
+  <main id="pmain" class="hide"><div id="plist"></div><div id="pdetail"><div class="empty">Pick a project.</div></div></main>
 </div>
 
 <script type="module">
@@ -213,7 +222,7 @@ function open(id) {
       <div><label>Follow up on</label><input id="fu" type="date" value="${r.follow_up ?? ''}"></div></div>
       <div style="margin-top:12px"><label>Notes</label><textarea id="nt">${esc(r.notes || '')}</textarea></div>
     </div>
-    <div class="actions"><button class="btn" id="save">Save</button><a class="btn ghost" id="reply">Reply by email</a><span id="saved"></span></div>`;
+    <div class="actions"><button class="btn" id="save">Save</button><a class="btn ghost" id="reply">Reply by email</a><button class="btn ghost" id="mkproj">Start project</button><span id="saved"></span></div>`;
   $('back').onclick = () => { $('main').classList.remove('open'); current = null; history.replaceState(null, '', location.pathname); renderList(); };
   const recalc = (fill) => {
     const adds = [...document.querySelectorAll('[data-a]:checked')].map(i => i.dataset.a);
@@ -230,6 +239,7 @@ function open(id) {
   document.querySelectorAll('[data-a]').forEach(i => i.onchange = () => recalc(true));
   ['q-setup', 'q-monthly'].forEach(i => $(i).oninput = () => recalc(false));
   recalc(r.quote_setup == null && !!PKG[pkg]);
+  $('mkproj').onclick = () => startProject(r);
   $('save').onclick = async () => {
     const adds = [...document.querySelectorAll('[data-a]:checked')].map(i => i.dataset.a);
     const feat = Number($('q-feat').value || 0); if (feat) adds.push({ features: feat });
@@ -242,6 +252,189 @@ function open(id) {
     if (!error) { Object.assign(r, patch); renderTabs(); renderList(); setTimeout(() => $('saved').textContent = '', 2000); }
   };
 }
+// ---------------------------------------------------------------- projects (client portal side)
+const PSTAGES = [['proposal', 'Proposal'], ['agreement', 'Agreement'], ['deposit', 'Deposit'], ['onboarding', 'Onboarding'], ['building', 'Building'], ['testing', 'Testing'], ['launched', 'Launched'], ['paused', 'Paused'], ['closed', 'Closed']];
+const SCOPES = {
+  'Web App': 'A mobile-friendly web app your customers can save to their home screen.\n\nIncluded:\n• Up to 5 screens in your branding\n• Booking, request, or order forms\n• Loyalty card or member area\n• Email notifications to you\n• Hosting on your own domain\n\nMonthly plan: hosting, updates, small fixes and text or photo changes, and email support.',
+  'Shop App': 'Your Shopify store as a branded iPhone app, published under your business name on the App Store.\n\nIncluded:\n• Products, collections, and checkout synced with Shopify\n• Push notifications for drops and sales\n• Wishlist, rewards, and reorder\n• App Store listing, screenshots, and review\n\nMonthly plan: hosting, updates for every new iPhone release, small fixes and text or photo changes, and email support.',
+  'Custom App': 'An iPhone and web app built around how your business runs.\n\nIncluded:\n• [Describe the main features]\n• Accounts and sign-in\n• Your own database and admin dashboard\n• Claude connector\n\nMonthly plan: hosting, updates, small fixes, and email support.',
+};
+const TIMELINES = { 'Web App': '2 to 3 weeks', 'Shop App': '4 to 6 weeks', 'Custom App': '6 to 10 weeks' };
+const TASKS = {
+  common: [
+    ['client', 'Upload your logo, brand colors, and fonts', 'Use the Files section. Vector files (SVG, AI, or PDF) are best.'],
+    ['client', 'Upload photos and any copy you want in the app', ''],
+    ['client', 'Tell us your main contact and the best way to reach you', 'Send it as a message below.'],
+    ['studio', 'Kickoff call', ''], ['studio', 'Design screens for your review', ''], ['studio', 'Build the first version', ''], ['studio', 'Send you a test version', ''],
+  ],
+  apple: [
+    ['client', 'Join the Apple Developer Program as an organization', 'developer.apple.com/programs/enroll. You need a free D-U-N-S number for your business, which can take a week or more, so start early. Apple charges $99 a year.'],
+    ['client', 'Invite info@thedevelopist.com to your Apple developer team as Admin', 'In App Store Connect, go to Users and Access.'],
+    ['studio', 'Submit to the App Store', ''],
+  ],
+  shop: [['client', 'Approve our Shopify collaborator request', "We'll send a request from our Shopify Partner account. Approve it in Settings, then Users and permissions."]],
+  web: [['client', 'Tell us the web address you want, and give us access to your domain', '']],
+  end: [['studio', 'Launch', '']],
+};
+const AGREEMENT_VERSION = '2026-12-1';
+function agreementText(p) {
+  const half = p.quote_setup != null ? Math.round(p.quote_setup / 2) : 0;
+  return `APP SERVICES AGREEMENT
+Version ${AGREEMENT_VERSION}
+
+This agreement is between The Developist LLC ("The Developist," "we") and ${p.business} ("you"), represented by ${p.client_name}.
+
+1. The work. We will design, build, and launch the ${p.package || 'app'} described in your proposal (the "App"). Anything not listed in the proposal is outside the scope, and we'll quote it separately before doing it.
+
+2. Fees. Setup is $${(p.quote_setup ?? 0).toLocaleString('en-US')}. You pay $${half.toLocaleString('en-US')} (half) to start, and the rest when the App is ready to launch. The monthly plan is $${(p.quote_monthly ?? 0).toLocaleString('en-US')} a month, starting at launch, billed automatically. Payments are due within 7 days of each invoice. App Store, domain, and other third-party fees are paid directly by you.
+
+3. Monthly plan. It covers hosting, security updates, updates for new iPhone software, small fixes, small text or photo changes, and email support. New features and redesigns are quoted separately. The first three months are a minimum. After that you can cancel anytime with 30 days' notice.
+
+4. Your part. You'll provide your content (logo, photos, copy, product details), accounts the App needs (such as your Apple Developer account, Shopify store, or domain), and timely feedback. Timelines are estimates and depend on getting these from you. If the project is paused for more than 30 days while waiting on you, we may reschedule it.
+
+5. Ownership. Your brand, content, and customer data are always yours. Once you've paid the setup in full, you own the App's design and the parts built only for you. We keep ownership of our own reusable code, tools, and templates, and we give you a permanent license to use them as part of your App. If you leave, we'll hand over your content and data and help you move the App.
+
+6. Approval by app stores. We'll follow Apple's and other platforms' rules and handle the review, but we can't guarantee their approval or timing. If a platform rejects the App, we'll make reasonable changes to get it approved at no extra cost.
+
+7. Fixes after launch. For 30 days after launch, we'll fix bugs in the work we delivered at no charge. After that, fixes are covered by the monthly plan.
+
+8. Confidentiality. We each keep the other's private business information confidential. We may show the finished App in our portfolio unless you ask us not to.
+
+9. Limits. Neither of us is liable for indirect or lost-profit damages. Our total liability under this agreement is limited to the fees you paid us in the 12 months before the claim.
+
+10. Ending the agreement. Either of us can end the project with written notice. You pay for the work done up to that point, and the deposit isn't refundable once work has started.
+
+11. General. This agreement and your proposal are the whole agreement. Ohio law applies. Changes must be in writing, which includes messages in your project portal.
+
+By signing in the portal, you confirm you can agree to this on behalf of ${p.business}.`;
+}
+
+let projs = [], pcur = null, mode = 'req';
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.m));
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('main').classList.toggle('hide', m !== 'req'); $('tabs').classList.toggle('hide', m !== 'req');
+  $('pmain').classList.toggle('hide', m !== 'proj');
+  if (m === 'proj') loadProjects();
+}
+async function loadProjects(openId) {
+  const { data, error } = await sb.from('developist_projects').select('*').order('updated_at', { ascending: false });
+  if (error) { $('plist').innerHTML = `<div class="empty">Could not load projects. ${esc(error.message)}</div>`; return; }
+  projs = data || [];
+  $('plist').innerHTML = projs.length ? projs.map(p => `<div class="item ${pcur === p.id ? 'on' : ''}" data-id="${p.id}">
+    <div class="l1">${esc(p.business)}<span>${ago(p.updated_at)}</span></div><div class="l2">${esc(p.package || '')} · ${money(p.quote_setup || 0)} + ${money(p.quote_monthly || 0)}/mo</div>
+    <span class="pill">${esc(PSTAGES.find(s => s[0] === p.stage)?.[1] || p.stage)}</span></div>`).join('') : '<div class="empty">No projects yet. Open a request and tap Start project.</div>';
+  $('plist').querySelectorAll('.item').forEach(el => el.onclick = () => openProject(el.dataset.id));
+  if (openId) openProject(openId);
+}
+async function startProject(r) {
+  const pkg = $('q-pkg').value || r.package || r.plan;
+  if (!PKG[pkg]) { $('saved').textContent = 'Pick a package first.'; return; }
+  const adds = [...document.querySelectorAll('[data-a]:checked')].map(i => i.dataset.a);
+  const p = { request_id: r.id, client_name: r.name, client_email: r.email.toLowerCase(), business: r.business || r.name, package: pkg,
+    scope: SCOPES[pkg], timeline: TIMELINES[pkg], founding: adds.includes('founding'),
+    quote_setup: Number($('q-setup').value) || PKG[pkg].setup, quote_monthly: Number($('q-monthly').value) || PKG[pkg].monthly };
+  const { data, error } = await sb.from('developist_projects').insert(p).select().single();
+  if (error) { $('saved').textContent = 'Could not start: ' + error.message; return; }
+  const list = [...TASKS.common.slice(0, 3), ...(pkg === 'Web App' ? TASKS.web : TASKS.apple), ...(pkg === 'Shop App' ? TASKS.shop : []), ...TASKS.common.slice(3), ...TASKS.end];
+  await sb.from('developist_tasks').insert(list.map(([owner, title, detail], i) => ({ project_id: data.id, sort: i, owner, title, detail: detail || null })));
+  await sb.from('developist_requests').update({ status: 'won' }).eq('id', r.id);
+  r.status = 'won'; renderTabs(); renderList();
+  pcur = data.id; setMode('proj'); loadProjects(data.id);
+}
+async function openProject(id) {
+  pcur = id; const p = projs.find(x => x.id === id); if (!p) return;
+  $('pmain').classList.add('open');
+  $('plist').querySelectorAll('.item').forEach(el => el.classList.toggle('on', el.dataset.id === id));
+  const [{ data: tasks }, { data: msgs }, { data: files }] = await Promise.all([
+    sb.from('developist_tasks').select('*').eq('project_id', id).order('sort'),
+    sb.from('developist_messages').select('*').eq('project_id', id).order('created_at'),
+    sb.storage.from('developist').list(id, { sortBy: { column: 'created_at', order: 'desc' } }),
+  ]);
+  const portal = `https://thedevelopist.com/portal.html#${p.id}`;
+  const f = (k, label, type = 'text') => `<div><label>${label}</label><input id="p-${k}" type="${type}" value="${esc(p[k] ?? '')}"></div>`;
+  const paid = (k, label) => `<label><input type="checkbox" data-paid="${k}" ${p[k] ? 'checked' : ''}>${label}${p[k] ? ' · ' + new Date(p[k]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</label>`;
+  $('pdetail').innerHTML = `
+    <button class="back" id="pback">← All projects</button>
+    <h2>${esc(p.business)}</h2>
+    <div class="meta">${esc(p.client_name)} · <a href="mailto:${esc(p.client_email)}">${esc(p.client_email)}</a> · ${p.agreement_signed_at ? `Signed by ${esc(p.agreement_signed_name)} on ${new Date(p.agreement_signed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'Agreement not signed'}</div>
+    <div class="actions" style="margin:16px 0 22px"><a class="btn" id="invite">Email the portal link</a><a class="btn ghost" href="${portal}" target="_blank" rel="noopener">Open portal</a></div>
+    <div class="card"><h3>Stage <em>and proposal</em></h3>
+      <div class="three"><div><label>Stage</label><select id="p-stage">${PSTAGES.map(([k, l]) => `<option value="${k}" ${k === p.stage ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${f('quote_setup', 'Setup ($)', 'number')}${f('quote_monthly', 'Monthly ($)', 'number')}</div>
+      <div class="two row">${f('timeline', 'Timeline')}${f('next_step', 'Next step for the client (optional)')}</div>
+      <div class="row"><label>Scope</label><textarea id="p-scope" style="min-height:180px">${esc(p.scope || '')}</textarea></div>
+      <div class="row"><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="p-founding" style="width:auto" ${p.founding ? 'checked' : ''}>Founding client (20% off setup already in the price)</label></div>
+    </div>
+    <div class="card"><h3>Agreement</h3>
+      <p class="meta">${p.agreement_signed_at ? 'Signed. The text is locked.' : p.agreement_text ? 'Sent. The client can sign it in the portal.' : 'Not sent yet. Save the proposal first, then send the agreement. It fills in the business, package, and prices.'}</p>
+      ${p.agreement_signed_at ? '' : `<div class="actions" style="margin-top:10px"><button class="btn ghost" id="sendAgr">${p.agreement_text ? 'Refresh agreement with current prices' : 'Send agreement'}</button></div>`}
+    </div>
+    <div class="card"><h3>Payments <em>and links</em></h3>
+      <p class="meta" style="margin-bottom:10px">Paste Stripe payment links. The client sees each button when it's due.</p>
+      <div class="three">${f('deposit_link', 'Deposit link')}${f('final_link', 'Final payment link')}${f('monthly_link', 'Monthly plan link')}</div>
+      <div class="paid">${paid('deposit_paid_at', 'Deposit paid')}${paid('final_paid_at', 'Final paid')}${paid('monthly_started_at', 'Monthly plan active')}</div>
+      <div class="two row">${f('test_link', 'Test version link')}${f('live_link', 'Live app link')}</div>
+    </div>
+    <div class="actions" style="margin-bottom:18px"><button class="btn" id="psave">Save project</button><span id="psaved" class="meta"></span></div>
+    <div class="card"><h3>Checklist</h3>
+      <ul class="tl">${(tasks || []).map(t => `<li><input type="checkbox" data-task="${t.id}" ${t.done_at ? 'checked' : ''}>${esc(t.title)}<span class="who">${t.owner === 'client' ? 'Client' : 'Us'}</span></li>`).join('')}</ul>
+      <div class="two row"><input id="newTask" placeholder="Add a task"><div style="display:flex;gap:8px"><select id="newOwner"><option value="client">Client</option><option value="studio">Us</option></select><button class="btn ghost" id="addTask">Add</button></div></div>
+    </div>
+    <div class="card"><h3>Files</h3>
+      <ul class="tl">${(files || []).filter(x => x.name !== '.emptyFolderPlaceholder').map(x => `<li>${esc(x.name.replace(/^\d+-/, ''))}<a class="who" href="#" data-file="${esc(x.name)}">Open</a></li>`).join('') || '<li class="meta">No files yet.</li>'}</ul>
+    </div>
+    <div class="card"><h3>Updates <em>and messages</em></h3>
+      <div class="pfeed" id="pfeed">${(msgs || []).map(m => `<div class="pm ${m.kind === 'update' ? 'up' : m.from_studio ? 'studio' : ''}"><small>${m.kind === 'update' ? 'Update' : m.from_studio ? 'You' : esc(p.client_name)} · ${new Date(m.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small>${esc(m.body)}</div>`).join('') || '<p class="meta">Nothing yet.</p>'}</div>
+      <textarea id="pbody" placeholder="Write a message or a project update"></textarea>
+      <div class="actions" style="margin-top:10px"><button class="btn" id="postMsg">Send message</button><button class="btn ghost" id="postUp">Post as update</button></div>
+    </div>`;
+  const pf = $('pfeed'); pf.scrollTop = pf.scrollHeight;
+  $('pback').onclick = () => { $('pmain').classList.remove('open'); pcur = null; };
+  const first = (p.client_name || '').split(' ')[0];
+  $('invite').href = `mailto:${p.client_email}?subject=${encodeURIComponent('Your ' + (p.package || 'app') + ' project with The Developist')}&body=${encodeURIComponent(`Hi ${first},\n\nYour project page is ready! You can review your proposal, sign the agreement, pay the deposit, upload your brand files, and message us, all in one place:\n\n${portal}\n\nSign in with this email address and we'll send you a 6-digit code.\n\nThe Developist`)}`;
+  const collect = () => ({ stage: $('p-stage').value, quote_setup: Number($('p-quote_setup').value) || null, quote_monthly: Number($('p-quote_monthly').value) || null,
+    timeline: $('p-timeline').value || null, next_step: $('p-next_step').value || null, scope: $('p-scope').value || null, founding: $('p-founding').checked,
+    deposit_link: $('p-deposit_link').value.trim() || null, final_link: $('p-final_link').value.trim() || null, monthly_link: $('p-monthly_link').value.trim() || null,
+    test_link: $('p-test_link').value.trim() || null, live_link: $('p-live_link').value.trim() || null });
+  const save = async (extra = {}) => {
+    const patch = { ...collect(), ...extra };
+    for (const k of ['deposit_link', 'final_link', 'monthly_link', 'test_link', 'live_link']) if (patch[k] && !/^https:\/\//i.test(patch[k])) { $('psaved').textContent = 'Links must start with https://'; return false; }
+    const { error } = await sb.from('developist_projects').update(patch).eq('id', id);
+    $('psaved').textContent = error ? 'Could not save: ' + error.message : 'Saved';
+    if (!error) { Object.assign(p, patch); setTimeout(() => $('psaved') && ($('psaved').textContent = ''), 2000); }
+    return !error;
+  };
+  $('psave').onclick = async () => { if (await save()) loadProjects(id); };
+  if ($('sendAgr')) $('sendAgr').onclick = async () => {
+    const draft = { ...p, ...collect() };
+    if (await save({ agreement_text: agreementText(draft), agreement_version: AGREEMENT_VERSION, stage: ['proposal', 'agreement'].includes(draft.stage) ? 'agreement' : draft.stage })) loadProjects(id);
+  };
+  document.querySelectorAll('[data-paid]').forEach(c => c.onchange = async () => {
+    const k = c.dataset.paid, extra = { [k]: c.checked ? new Date().toISOString() : null };
+    if (k === 'deposit_paid_at' && c.checked && ['proposal', 'agreement', 'deposit'].includes(p.stage)) extra.stage = 'onboarding';
+    if (await save(extra)) loadProjects(id);
+  });
+  document.querySelectorAll('[data-task]').forEach(c => c.onchange = () => sb.from('developist_tasks').update({ done_at: c.checked ? new Date().toISOString() : null }).eq('id', c.dataset.task));
+  $('addTask').onclick = async () => {
+    const title = $('newTask').value.trim(); if (!title) return;
+    await sb.from('developist_tasks').insert({ project_id: id, title, owner: $('newOwner').value, sort: (tasks || []).length });
+    openProject(id);
+  };
+  document.querySelectorAll('[data-file]').forEach(a => a.onclick = async e => {
+    e.preventDefault();
+    const { data } = await sb.storage.from('developist').createSignedUrl(`${id}/${a.dataset.file}`, 300);
+    if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener');
+  });
+  const post = async kind => {
+    const body = $('pbody').value.trim(); if (!body) return;
+    const { error } = await sb.from('developist_messages').insert({ project_id: id, body, kind, from_studio: true, sender_email: (await sb.auth.getUser()).data.user?.email });
+    if (!error) openProject(id);
+  };
+  $('postMsg').onclick = () => post('message');
+  $('postUp').onclick = () => post('update');
+}
+
 boot();
 </script>
 </body>
