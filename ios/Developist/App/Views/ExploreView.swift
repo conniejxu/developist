@@ -32,8 +32,8 @@ struct ExploreView: View {
         VStack(alignment: .leading, spacing: 14) {
             Eyebrow(text: "The Developist")
                 .padding(.top, 12)
-            SectionTitle(upright: "Apps for small", italic: "businesses, built by hand.", size: 42)
-            Text("Shopping apps, booking apps, and custom tools for shops and studios. One price up front, and we look after it after launch.")
+            SectionTitle(upright: "Let's build your", italic: "app together.", size: 42)
+            Text("We design and build apps for small shops and studios. You'll see the full price before we start, and we're here for updates and fixes once your app is live.")
                 .font(Theme.sans(16)).foregroundStyle(Theme.graphite)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
