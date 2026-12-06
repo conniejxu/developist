@@ -32,7 +32,7 @@ final class AppState {
     var sampleEpoch = 0
     var inSample: Bool { Demo.role != nil }
     /// First open: a few questions before the studio page (never shown once answered or skipped).
-    var showWelcome = Demo.screen == "welcome" || (!UserDefaults.standard.bool(forKey: "developist.welcomed") && !API.shared.isSignedIn && Demo.role == nil)
+    var showWelcome = Demo.screen == "welcome" || Demo.screen == "talk" || (!UserDefaults.standard.bool(forKey: "developist.welcomed") && !API.shared.isSignedIn && Demo.role == nil)
     /// Prefill for the estimate from the welcome questions.
     var estimatePlan: String?
     var estimateRush = false

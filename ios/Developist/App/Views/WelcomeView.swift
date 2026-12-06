@@ -3,7 +3,7 @@ import SwiftUI
 /// First open: four quick questions, then a suggested package with its price. Skippable, shown once.
 struct WelcomeView: View {
     @Environment(AppState.self) private var state
-    @State private var step = 0
+    @State private var step = Demo.screen == "talk" ? 3 : 0
     @State private var business: String?
     @State private var wants: Set<String> = []
     @State private var timing: String?

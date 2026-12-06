@@ -67,7 +67,7 @@ struct StudioRequestsView: View {
     private func load() async {
         do { rows = try await API.shared.select("developist_requests", ["order": "created_at.desc"]); error = nil }
         catch { self.error = error.localizedDescription }
-        if !loaded, Demo.screen == "request", let r = rows.first(where: { $0.status == "new" }) { demoOpen = r }
+        if !loaded, Demo.screen == "request" || Demo.screen == "quote", let r = rows.first(where: { $0.status == "new" }) { demoOpen = r }
         loaded = true
     }
 }
@@ -96,6 +96,7 @@ struct RequestDetailView: View {
     private var talk: TalkPref? { request.talk.flatMap(TalkPref.init) }
 
     var body: some View {
+        ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
@@ -105,7 +106,7 @@ struct RequestDetailView: View {
                     if request.status == "new" { await setStage(.replied, quiet: true) }
                 }
                 followUpCard
-                quoteCard
+                quoteCard.id("quote")
                 notesCard
                 if let message {
                     Label(message, systemImage: "checkmark.circle").font(Theme.sans(13)).foregroundStyle(Theme.moss)
@@ -128,7 +129,14 @@ struct RequestDetailView: View {
         .linenScreen()
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $started) { ProjectRoomView(project: $0, studio: true) }
-        .onAppear(perform: fill)
+        .onAppear {
+            fill()
+            if Demo.screen == "quote" {
+                pkgName = "Shop App"; medium = 1; recalc()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { reader.scrollTo("quote", anchor: .top) }
+            }
+        }
+        }
     }
 
     // MARK: Header and facts
