@@ -66,6 +66,21 @@ final class StudioData {
         let urgent: Bool
         let project: Project?
         let request: AppRequest?
+
+        /// A word for what kind of thing it is, shown above the title.
+        var kind: String {
+            switch symbol {
+            case "tray.and.arrow.down": "New request"
+            case "bubble.left": "Message"
+            case "arrow.uturn.backward.circle": "Changes asked"
+            case "checkmark.circle": "Approved"
+            case "plus.square.on.square": "To price"
+            case "exclamationmark.circle": "Late payment"
+            case "calendar.badge.minus": "Cancelling"
+            case "clock.badge.exclamationmark": "Quiet project"
+            default: "Follow-up"
+            }
+        }
     }
 
     var needs: [Item] {
@@ -218,26 +233,31 @@ struct StudioHomeView: View {
         }
     }
 
+    /// One ledger, three equal columns.
     private var moneyStrip: some View {
         let month = data.paidByMonth.last?.1 ?? 0
-        // Three tiles, always the same width and height, tops lined up.
-        return HStack(alignment: .top, spacing: 10) {
-            stat("This month", Fmt.money(month), data.growth.map { ($0 >= 0 ? "+" : "") + "\(Int(($0 * 100).rounded()))%" } ?? "paid in")
-            stat("Plans", Fmt.money(data.mrr), "a month")
-            stat("Owed", Fmt.money(data.outstanding), "to collect")
+        return HStack(alignment: .top, spacing: 0) {
+            stat("This month", Fmt.money(month), data.growth.map { ($0 >= 0 ? "+" : "") + "\(Int(($0 * 100).rounded()))% vs last" } ?? "paid in", tint: (data.growth ?? 0) < 0 ? Theme.clay : Theme.moss)
+            Rectangle().fill(Theme.hairline).frame(width: 1)
+            stat("Plans", Fmt.money(data.mrr), "a month", tint: Theme.graphite)
+            Rectangle().fill(Theme.hairline).frame(width: 1)
+            stat("Owed", Fmt.money(data.outstanding), "to collect", tint: Theme.graphite)
         }
         .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 14)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.hairline))
     }
 
-    private func stat(_ label: String, _ value: String, _ sub: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+    private func stat(_ label: String, _ value: String, _ sub: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Eyebrow(text: label).lineLimit(1).minimumScaleFactor(0.8)
-            Text(value).font(Theme.serif(22)).lineLimit(1).minimumScaleFactor(0.6)
-            Text(sub).font(Theme.sans(11)).foregroundStyle(Theme.graphite).lineLimit(1).minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
+            Text(value).font(Theme.serif(26)).lineLimit(1).minimumScaleFactor(0.6).monospacedDigit()
+                .contentTransition(.numericText())
+            Text(sub).font(Theme.sans(11, weight: .medium)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
     }
 
     @ViewBuilder private var needsBlock: some View {
@@ -252,7 +272,11 @@ struct StudioHomeView: View {
                 }
             }
             if data.loaded && items.isEmpty {
-                Label("All caught up.", systemImage: "checkmark.circle").font(Theme.sans(15, weight: .medium)).foregroundStyle(Theme.moss)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Nothing waiting on you.").font(Theme.serif(22, italic: true))
+                    Text("New requests, messages, and approvals show up here.").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+                }
+                .padding(.vertical, 6)
             }
             ForEach(items) { item in
                 Group {
@@ -268,16 +292,17 @@ struct StudioHomeView: View {
 
     private func needRow(_ item: StudioData.Item) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: item.symbol).font(.system(size: 15)).frame(width: 32, height: 32)
-                .background(item.urgent ? Theme.ink : Theme.linen, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .foregroundStyle(item.urgent ? Theme.linen : Theme.ink)
+            RoundedRectangle(cornerRadius: 1.5).fill(item.urgent ? Theme.clay : Theme.sand).frame(width: 3, height: 38)
             VStack(alignment: .leading, spacing: 2) {
+                Text(item.kind.uppercased()).font(Theme.sans(10, weight: .semibold)).tracking(0.8)
+                    .foregroundStyle(item.urgent ? Theme.clay : Theme.graphite)
                 Text(item.title).font(Theme.sans(15, weight: .semibold)).lineLimit(1)
-                Text(item.detail).font(Theme.sans(12)).foregroundStyle(Theme.graphite).lineLimit(1)
+                Text(item.detail).font(Theme.sans(13)).foregroundStyle(Theme.graphite).lineLimit(1)
             }
-            Spacer()
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.graphite)
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.sand)
         }
+        .padding(.vertical, 4)
         .foregroundStyle(Theme.ink)
         .contentShape(Rectangle())
     }

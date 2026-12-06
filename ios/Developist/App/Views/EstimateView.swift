@@ -8,6 +8,11 @@ struct EstimateView: View {
     @State private var addons: Set<String> = []
     @State private var showRequest = false
 
+    private func applyWelcome() {
+        if let plan = state.estimatePlan { pkgName = plan; state.estimatePlan = nil }
+        if state.estimateRush { addons.insert("rush"); state.estimateRush = false }
+    }
+
     private var pkg: Catalog.Package { Catalog.package(pkgName) ?? Catalog.packages[0] }
     private var quote: Catalog.Quote { Catalog.quote(pkg, addons: addons, features: features) }
 
@@ -24,7 +29,6 @@ struct EstimateView: View {
                         ForEach(Catalog.packages) { p in
                             Button { pkgName = p.name } label: {
                                 HStack {
-                                    Image(systemName: p.symbol).frame(width: 24)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(p.name).font(Theme.sans(15, weight: .semibold))
                                         Text(p.timeline).font(Theme.sans(12)).foregroundStyle(Theme.graphite)
@@ -92,6 +96,8 @@ struct EstimateView: View {
             }
             .linenScreen()
             .sheet(isPresented: $showRequest) { RequestView() }
+            .onAppear(perform: applyWelcome)
+            .onChange(of: state.estimatePlan) { _, _ in applyWelcome() }
         }
     }
 }

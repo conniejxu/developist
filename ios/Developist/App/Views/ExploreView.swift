@@ -4,9 +4,10 @@ import SwiftUI
 struct ExploreView: View {
     @Environment(AppState.self) private var state
     @State private var showRequest = false
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     hero
@@ -22,6 +23,8 @@ struct ExploreView: View {
             .linenScreen()
             .sheet(isPresented: $showRequest) { RequestView() }
             .navigationDestination(for: Catalog.Package.self) { PackageDetailView(pkg: $0) }
+            .navigationDestination(for: Catalog.ShowcaseApp.self) { AppShowcaseView(app: $0) }
+            .onAppear { if Demo.screen == "app", path.isEmpty, let app = Catalog.portfolio.first(where: { $0.name == "Furplay" }) { path.append(app) } }
         }
     }
 
@@ -41,21 +44,28 @@ struct ExploreView: View {
         }
     }
 
+    /// A screen from every app; tap one to see the app.
     private var screens: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 14) {
-                ForEach(Catalog.portfolio.filter { $0.screen != nil }) { app in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Image(app.screen!).resizable().scaledToFill()
-                            .frame(width: 170, height: 340)
-                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.hairline))
-                        Text(app.name).font(Theme.sans(14, weight: .semibold))
+            LazyHStack(alignment: .top, spacing: 14) {
+                ForEach(Catalog.portfolio.filter { !$0.shots.isEmpty }) { app in
+                    NavigationLink(value: app) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            PhoneShot(name: app.shots[0], width: 158)
+                            HStack(spacing: 8) {
+                                AppIconView(name: app.icon, size: 22)
+                                Text(app.name).font(Theme.sans(13, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            }
+                        }
                     }
+                    .buttonStyle(PressScaleStyle())
                 }
             }
+            .scrollTargetLayout()
             .padding(.horizontal, 20)
+            .padding(.vertical, 6)
         }
+        .scrollTargetBehavior(.viewAligned)
         .padding(.horizontal, -20)
     }
 
@@ -87,29 +97,26 @@ struct ExploreView: View {
     }
 
     private var shipped: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(upright: "Apps we've", italic: "made", size: 30)
-            ForEach(Catalog.portfolio) { app in
-                let row = HStack(spacing: 14) {
-                    Image(app.icon).resizable().scaledToFit().frame(width: 52, height: 52)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        // Outline and soft shadow so light icons don't blend into the linen (same as the website).
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.ink.opacity(0.14), lineWidth: 1))
-                        .shadow(color: Theme.ink.opacity(0.08), radius: 1, y: 1)
-                        .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 5)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(app.name).font(Theme.sans(15, weight: .semibold)).foregroundStyle(Theme.ink)
-                        Text(app.line).font(Theme.sans(13)).foregroundStyle(Theme.graphite).multilineTextAlignment(.leading)
+        VStack(alignment: .leading, spacing: 4) {
+            SectionTitle(upright: "Apps we've", italic: "made", size: 30).padding(.bottom, 8)
+            ForEach(Array(Catalog.portfolio.enumerated()), id: \.element.id) { i, app in
+                NavigationLink(value: app) {
+                    HStack(spacing: 14) {
+                        AppIconView(name: app.icon, size: 48)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(app.name).font(Theme.sans(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                            Text(app.line).font(Theme.sans(13)).foregroundStyle(Theme.graphite).multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 8)
+                        Text(app.isLive ? "App Store" : app.tag == "Coming soon" ? "Soon" : app.tag == "Shopify app" ? "Shopify" : "Web")
+                            .font(Theme.sans(11, weight: .medium)).foregroundStyle(app.isLive ? Theme.moss : Theme.graphite)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.sand)
                     }
-                    Spacer(minLength: 0)
-                    Text(app.tag).font(Theme.sans(11, weight: .medium)).foregroundStyle(Theme.graphite)
-                        .multilineTextAlignment(.trailing).frame(maxWidth: 74, alignment: .trailing)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
                 }
-                if let link = app.link, let url = URL(string: link) {
-                    Link(destination: url) { row }
-                } else {
-                    row
-                }
+                .buttonStyle(.plain)
+                if i < Catalog.portfolio.count - 1 { Rectangle().fill(Theme.hairline).frame(height: 1).padding(.leading, 62) }
             }
         }
     }
@@ -132,7 +139,6 @@ struct PackageCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Image(systemName: pkg.symbol).font(.system(size: 18))
                 Text(pkg.name).font(Theme.serif(26))
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.graphite)

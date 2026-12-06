@@ -31,36 +31,43 @@ struct ProjectRoomView: View {
                 }
                 links
                 if let m = store.nextMeeting { NextCallCard(meeting: m) }
-                NavigationLink(value: RoomDest.checkpoints) {
-                    RoomRow(symbol: "flag.checkered", title: "Checkpoints", detail: checkpointStatus,
-                            alert: !store.studio && store.checkpoints.contains(where: \.needsClient))
+                RoomGroup(title: "The work") {
+                    NavigationLink(value: RoomDest.checkpoints) {
+                        RoomLine(title: "Checkpoints", detail: checkpointStatus,
+                                 alert: !store.studio && store.checkpoints.contains(where: \.needsClient))
+                    }
+                    NavigationLink(value: RoomDest.changes) {
+                        RoomLine(title: "Changes and extras", detail: changeStatus,
+                                 alert: store.studio ? store.changes.contains { $0.status == "requested" } : store.changes.contains { $0.status == "quoted" })
+                    }
+                    NavigationLink { MessagesView(store: store) } label: {
+                        RoomLine(title: "Messages and updates",
+                                 detail: store.messages.last.map { String($0.body.prefix(60)) } ?? "Ask us anything", alert: false)
+                    }
+                    NavigationLink(value: RoomDest.calls) {
+                        RoomLine(title: "Calls and notes", detail: callStatus, alert: false, last: true)
+                    }
                 }
-                NavigationLink(value: RoomDest.changes) {
-                    RoomRow(symbol: "plus.square.on.square", title: "Changes and extras", detail: changeStatus,
-                            alert: store.studio ? store.changes.contains { $0.status == "requested" } : store.changes.contains { $0.status == "quoted" })
+                RoomGroup(title: "Money and paperwork") {
+                    NavigationLink { ProposalView(store: store) } label: {
+                        RoomLine(title: "Proposal and contract", detail: agreementStatus, alert: needsSignature)
+                    }
+                    NavigationLink(value: RoomDest.payments) {
+                        RoomLine(title: "Payments", detail: paymentStatus, alert: paymentDue)
+                    }
+                    NavigationLink(value: RoomDest.plan) {
+                        RoomLine(title: "Monthly plan", detail: planStatus, alert: false, last: true)
+                    }
                 }
-                NavigationLink(value: RoomDest.calls) {
-                    RoomRow(symbol: "calendar", title: "Calls and notes", detail: callStatus, alert: false)
-                }
-                NavigationLink { ProposalView(store: store) } label: {
-                    RoomRow(symbol: "doc.text", title: "Proposal and contract", detail: agreementStatus, alert: needsSignature)
-                }
-                NavigationLink(value: RoomDest.payments) {
-                    RoomRow(symbol: "creditcard", title: "Payments", detail: paymentStatus, alert: paymentDue)
-                }
-                NavigationLink { ChecklistView(store: store) } label: {
-                    RoomRow(symbol: "checklist", title: "Checklist", detail: checklistStatus, alert: !store.studio && openClientTasks > 0)
-                }
-                NavigationLink { FilesView(store: store) } label: {
-                    RoomRow(symbol: "folder", title: "Brand files and uploads",
-                            detail: store.files.isEmpty ? "Logo, colors, photos, copy" : "\(store.files.count) file\(store.files.count == 1 ? "" : "s")", alert: false)
-                }
-                NavigationLink(value: RoomDest.plan) {
-                    RoomRow(symbol: "arrow.triangle.2.circlepath", title: "Monthly plan", detail: planStatus, alert: false)
-                }
-                NavigationLink { MessagesView(store: store) } label: {
-                    RoomRow(symbol: "bubble.left.and.bubble.right", title: "Messages and updates",
-                            detail: store.messages.last.map { String($0.body.prefix(60)) } ?? "Ask us anything", alert: false)
+                RoomGroup(title: "From you") {
+                    NavigationLink { ChecklistView(store: store) } label: {
+                        RoomLine(title: "Checklist", detail: checklistStatus, alert: !store.studio && openClientTasks > 0)
+                    }
+                    NavigationLink { FilesView(store: store) } label: {
+                        RoomLine(title: "Brand files and uploads",
+                                 detail: store.files.isEmpty ? "Logo, colors, photos, copy" : "\(store.files.count) file\(store.files.count == 1 ? "" : "s")",
+                                 alert: false, last: true)
+                    }
                 }
                 if let error = store.error { Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay) }
             }
@@ -120,7 +127,7 @@ struct ProjectRoomView: View {
 
 
     @ViewBuilder private var links: some View {
-        let items: [(String, String, String?)] = [("Try the test version", "iphone", p.testLink), ("See it live", "sparkles", p.liveLink)]
+        let items: [(String, String, String?)] = [("Try the test version", "iphone", p.testLink), ("See it live", "arrow.up.right.square", p.liveLink)]
         let present = items.compactMap { item -> (String, String, URL)? in
             guard let s = item.2, let url = URL(string: s), !s.isEmpty else { return nil }
             return (item.0, item.1, url)
@@ -185,6 +192,46 @@ struct ProjectRoomView: View {
         let done = store.tasks.filter(\.isDone).count
         if store.tasks.isEmpty { return "No tasks yet" }
         return "\(done) of \(store.tasks.count) done" + (openClientTasks > 0 && !store.studio ? ", \(openClientTasks) for you" : "")
+    }
+}
+
+/// A titled group of rows in one card.
+struct RoomGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Eyebrow(text: title).padding(.leading, 4)
+            VStack(spacing: 0) { content }
+                .padding(.horizontal, 16)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.hairline))
+        }
+        .padding(.top, 6)
+    }
+}
+
+/// One row in a RoomGroup: title, a status line, a dot when it needs you.
+struct RoomLine: View {
+    let title: String
+    let detail: String
+    let alert: Bool
+    var last = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(Theme.sans(15, weight: .semibold))
+                Text(detail).font(Theme.sans(13)).foregroundStyle(alert ? Theme.clay : Theme.graphite).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if alert { Circle().fill(Theme.clay).frame(width: 7, height: 7) }
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.sand)
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.vertical, 14)
+        .contentShape(Rectangle())
+        .overlay(alignment: .bottom) { if !last { Rectangle().fill(Theme.hairline).frame(height: 1) } }
     }
 }
 

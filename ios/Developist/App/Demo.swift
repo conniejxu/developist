@@ -1,14 +1,35 @@
 import Foundation
 
-/// Sample data for screenshots and App Review previews. Debug builds only, and only when launched with
-/// `-demo client` or `-demo studio` (optionally `-tab explore|estimate|project|requests|projects|account`).
-/// Release builds never read these arguments or show this data.
+/// Sample mode: the whole app running on realistic sample data, kept in memory, so you can try both sides
+/// (client and studio) without touching real projects. Debug builds only. Turn it on from Account
+/// ("Sample mode") or the welcome screen, or launch with `-demo client` / `-demo studio`
+/// (optionally `-tab ...` and `-screen ...` for screenshots). Release builds never read any of this.
 enum Demo {
     #if DEBUG
-    static let role: String? = UserDefaults.standard.string(forKey: "demo")
+    static var role: String? = UserDefaults.standard.string(forKey: "demo")
+        ?? UserDefaults.standard.string(forKey: "developist.sample")
+
+    /// Switches sample mode on (client or studio) or off (nil), and starts the sample data fresh.
+    static func set(_ newRole: String?) {
+        role = newRole
+        UserDefaults.standard.set(newRole, forKey: "developist.sample")
+        UserDefaults.standard.removeObject(forKey: "demo")
+        db = [:]
+    }
     #else
-    static let role: String? = nil
+    static var role: String? { nil }
     #endif
+
+    #if DEBUG
+    /// Launched with `-demo` for screenshots: no sample banner.
+    static let launchedForScreens = UserDefaults.standard.string(forKey: "demo") != nil
+    #else
+    static let launchedForScreens = false
+    #endif
+
+    static let clientEmail = "maya@bloomandbone.co"
+    static let studioEmail = "info@thedevelopist.com"
+    static var email: String { role == "studio" ? studioEmail : clientEmail }
 
     static var startTab: AppState.Tab {
         #if DEBUG
@@ -207,36 +228,176 @@ enum Demo {
         }
     }
 
+    // MARK: In-memory tables
+
+    static var db: [String: [[String: Any]]] = [:]
+
+    private static func seed() {
+        guard db.isEmpty else { return }
+        db = [
+            "developist_projects": projects, "developist_tasks": tasks, "developist_messages": messages,
+            "developist_requests": requests, "developist_checkpoints": checkpoints, "developist_changes": changes,
+            "developist_charges": charges, "developist_meetings": meetings, "developist_lead_messages": leadMessages,
+            "developist_settings": [["id": 1, "availability": settingsAvailability]],
+        ]
+    }
+
+    private static var settingsAvailability: [String: Any] {
+        ["days": [2, 3, 4, 5], "start": "10:00", "end": "16:00", "slot": 30, "tz": TimeZone.current.identifier,
+         "lead_hours": 24, "weeks": 3, "buffer": 15, "max_per_day": 3, "lengths": [15, 30, 45],
+         "places": ["facetime", "phone", "meet"],
+         "hours": [["day": 2, "start": "10:00", "end": "16:00"], ["day": 3, "start": "10:00", "end": "16:00"],
+                   ["day": 4, "start": "12:00", "end": "18:00"], ["day": 5, "start": "09:30", "end": "12:30"]],
+         "days_off": [day(-9), day(-10)]]
+    }
+
+    private static func text(_ v: Any?) -> String {
+        switch v {
+        case let s as String: return s.lowercased()
+        case let b as Bool: return b ? "true" : "false"
+        case nil, is NSNull: return "null"
+        default: return "\(v!)".lowercased()
+        }
+    }
+
+    /// PostgREST-style filters: `eq.x`, `is.null`, `neq.x`, `in.(a,b)`.
+    private static func matches(_ row: [String: Any], _ query: [String: String]) -> Bool {
+        for (key, raw) in query where !["select", "order", "limit"].contains(key) {
+            let value = text(row[key])
+            if raw.hasPrefix("eq.") { if value != String(raw.dropFirst(3)).lowercased() { return false } }
+            else if raw.hasPrefix("neq.") { if value == String(raw.dropFirst(4)).lowercased() { return false } }
+            else if raw == "is.null" { if value != "null" { return false } }
+            else if raw == "not.is.null" { if value == "null" { return false } }
+            else if raw.hasPrefix("in.(") {
+                let set = raw.dropFirst(4).dropLast().split(separator: ",").map { $0.lowercased() }
+                if !set.contains(value) { return false }
+            }
+        }
+        return true
+    }
+
+    private static func sorted(_ list: [[String: Any]], _ order: String?) -> [[String: Any]] {
+        guard let order, let first = order.split(separator: ",").first else { return list }
+        let parts = first.split(separator: ".")
+        let key = String(parts[0]); let desc = parts.count > 1 && parts[1] == "desc"
+        return list.sorted { a, b in
+            let x = text(a[key]), y = text(b[key])
+            if let i = Double(x), let j = Double(y) { return desc ? i > j : i < j }
+            return desc ? x > y : x < y
+        }
+    }
+
     static func rows(_ table: String, _ query: [String: String]) throws -> Data {
-        var list: [[String: Any]]
+        seed()
+        var list = (db[table] ?? []).filter { matches($0, query) }
         switch table {
-        case "developist_projects":
-            list = projects
-            if role == "client" { list = list.filter { ($0["client_email"] as? String) == "maya@bloomandbone.co" } }
-        case "developist_tasks": list = tasks
-        case "developist_messages": list = messages
-            if query["kind"] == "eq.update" { list = Array(list.filter { ($0["kind"] as? String) == "update" }.reversed()) }
-        case "developist_requests": list = requests
-            if role == "client" { list = [] }
-        case "developist_checkpoints": list = checkpoints
-        case "developist_changes": list = changes
-        case "developist_charges": list = charges
-        case "developist_meetings": list = meetings
-        case "developist_lead_messages": list = leadMessages
-        case "developist_settings": list = [["id": 1, "availability": ["days": [2, 3, 4], "start": "10:00", "end": "16:00", "slot": 30,
-                                                                     "tz": TimeZone.current.identifier, "lead_hours": 24, "weeks": 3]]]
-        default: list = []
+        case "developist_projects" where role == "client":
+            list = list.filter { text($0["client_email"]) == clientEmail }
+        case "developist_requests" where role == "client":
+            list = list.filter { text($0["email"]) == clientEmail }
+        case "developist_meetings" where role == "client":
+            list = list.filter { text($0["client_email"]) == clientEmail }
+        default: break
         }
-        if let pid = query["project_id"]?.replacingOccurrences(of: "eq.", with: "") {
-            list = list.filter { ($0["project_id"] as? String)?.lowercased() == pid }
-        }
-        if let rid = query["request_id"]?.replacingOccurrences(of: "eq.", with: "") {
-            list = list.filter { ($0["request_id"] as? String)?.lowercased() == rid }
-        }
-        if let id = query["id"]?.replacingOccurrences(of: "eq.", with: "") {
-            list = list.filter { "\($0["id"] ?? "")".lowercased() == id }
-        }
+        list = sorted(list, query["order"])
         return try JSONSerialization.data(withJSONObject: list)
+    }
+
+    @discardableResult
+    static func insert(_ table: String, _ row: [String: Any]) throws -> Data {
+        seed()
+        var r = row
+        if r["id"] == nil { r["id"] = UUID().uuidString.lowercased() }
+        if r["created_at"] == nil { r["created_at"] = API.iso(Date()) }
+        db[table, default: []].append(r)
+        return try JSONSerialization.data(withJSONObject: [r])
+    }
+
+    static func update(_ table: String, _ query: [String: String], _ patch: [String: Any]) {
+        seed()
+        guard var list = db[table] else { return }
+        for i in list.indices where matches(list[i], query) { list[i].merge(patch) { _, new in new } }
+        db[table] = list
+    }
+
+    static func delete(_ table: String, _ query: [String: String]) {
+        seed()
+        db[table]?.removeAll { matches($0, query) }
+    }
+
+    private static func row(_ table: String, _ id: Any?) -> [String: Any]? {
+        db[table]?.first { text($0["id"]) == text(id) }
+    }
+
+    /// The same rules as the database functions, run on the sample data.
+    static func rpc(_ name: String, _ p: [String: Any]) throws -> Any {
+        seed()
+        let now = API.iso(Date())
+        switch name {
+        case "is_developist_admin": return role == "studio"
+        case "developist_decide_checkpoint":
+            let ok = p["approve"] as? Bool ?? false
+            let note = (p["note"] as? String ?? "").trimmed
+            if !ok && note.isEmpty { throw APIError(message: "Tell us what to change.") }
+            update("developist_checkpoints", ["id": "eq.\(text(p["c"]))"],
+                   ["status": ok ? "approved" : "changes", "decided_at": now, "decided_by": email, "client_note": note.isEmpty ? NSNull() : note])
+        case "developist_decide_change":
+            let ok = p["approve"] as? Bool ?? false
+            update("developist_changes", ["id": "eq.\(text(p["c"]))"], ["status": ok ? "approved" : "declined", "decided_at": now])
+            if ok, let ch = row("developist_changes", p["c"]), let price = ch["price"] as? Int, price > 0 {
+                try insert("developist_charges", ["project_id": ch["project_id"] ?? "", "kind": "extra", "label": "Extra: \(ch["title"] ?? "")",
+                                                  "unlocks": "Pays for: \(ch["title"] ?? "")", "amount": price, "due_date": day(-7),
+                                                  "change_id": ch["id"] ?? ""])
+            }
+        case "developist_request_change":
+            let id = UUID().uuidString.lowercased()
+            let kind = p["k"] as? String ?? "feature"
+            if kind == "cancel" {
+                update("developist_projects", ["id": "eq.\(text(p["p"]))"], ["plan_status": "cancel_requested", "plan_ends_on": day(-30)])
+            }
+            try insert("developist_changes", ["id": id, "project_id": text(p["p"]), "kind": kind, "title": p["t"] ?? "",
+                                              "detail": p["d"] ?? NSNull(), "plan_name": p["plan"] ?? NSNull(), "requested_by": email,
+                                              "status": kind == "cancel" ? "approved" : "requested"])
+            return id
+        case "developist_keep_plan":
+            update("developist_projects", ["id": "eq.\(text(p["p"]))"], ["plan_status": "active", "plan_ends_on": NSNull()])
+            update("developist_changes", ["project_id": "eq.\(text(p["p"]))", "kind": "eq.cancel", "status": "eq.approved"],
+                   ["status": "withdrawn", "decided_at": now])
+        case "developist_busy":
+            return (db["developist_meetings"] ?? []).filter { text($0["status"]) == "confirmed" }
+                .map { ["starts_at": $0["starts_at"] ?? now, "minutes": $0["minutes"] ?? 30] }
+        case "developist_book_call":
+            let id = UUID().uuidString.lowercased()
+            let project = p["p"].flatMap { row("developist_projects", $0) }
+            try insert("developist_meetings", ["id": id, "project_id": p["p"] ?? NSNull(), "request_id": p["r"] ?? NSNull(),
+                                               "client_email": email, "client_name": project?["client_name"] ?? "Maya Chen",
+                                               "starts_at": p["starts"] ?? now, "minutes": p["mins"] ?? 30, "topic": p["t"] ?? "",
+                                               "place": p["pl"] ?? "facetime", "status": "confirmed", "record_ok": p["rec"] ?? false])
+            return id
+        case "developist_cancel_call":
+            update("developist_meetings", ["id": "eq.\(text(p["m"]))"], ["status": "canceled"])
+        case "developist_toggle_task":
+            let done = p["done"] as? Bool ?? false
+            update("developist_tasks", ["id": "eq.\(text(p["t"]))"], ["done_at": done ? now : NSNull()])
+        case "developist_sign_agreement":
+            update("developist_projects", ["id": "eq.\(text(p["p"]))"],
+                   ["agreement_signed_name": p["signed_name"] ?? "", "agreement_signed_at": now, "stage": "deposit"])
+        default: break
+        }
+        return "ok"
+    }
+
+    /// Edge function stand-in: sends nothing; a call recording gets a sample summary.
+    static func function(_ payload: [String: Any]) -> Data {
+        if payload["action"] as? String == "summarize" {
+            let s: [String: Any] = [
+                "summary": "Walked through the product pages. Maya likes the layout and wants the treat collection to stay first. Checkout is next.",
+                "decisions": "• Keep the treat collection at the top of home\n• Add a size guide to collar pages\n• Launch stays on track for Feb 2",
+                "actions": "• Studio: add the size guide and send the updated build by Thursday\n• Maya: send three lifestyle photos for the home banner\n• Maya: approve the checkout checkpoint once it's up",
+            ]
+            return (try? JSONSerialization.data(withJSONObject: s)) ?? Data("{}".utf8)
+        }
+        return Data("{\"ok\":true}".utf8)
     }
 
     static var files: Data {

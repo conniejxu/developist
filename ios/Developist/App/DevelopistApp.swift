@@ -28,6 +28,14 @@ final class AppState {
         didSet { UserDefaults.standard.set(studioMode, forKey: "developist.studioMode") }
     }
     var selectedTab: Tab = Demo.startTab
+    /// Bumped when sample mode turns on or off, so every screen reloads its data.
+    var sampleEpoch = 0
+    var inSample: Bool { Demo.role != nil }
+    /// First open: a few questions before the studio page (never shown once answered or skipped).
+    var showWelcome = Demo.screen == "welcome" || (!UserDefaults.standard.bool(forKey: "developist.welcomed") && !API.shared.isSignedIn && Demo.role == nil)
+    /// Prefill for the estimate from the welcome questions.
+    var estimatePlan: String?
+    var estimateRush = false
     /// Prefill for the request form when someone taps "Request this" on an estimate.
     var requestDraftPlan: String?
     var requestDraftNote: String?
@@ -48,6 +56,7 @@ final class AppState {
     @MainActor
     func refreshRole() async {
         guard API.shared.isSignedIn else { isAdmin = false; return }
+        if Demo.role != nil { isAdmin = Demo.role == "studio"; return }
         if let admin: Bool = try? await API.shared.rpc("is_developist_admin") {
             isAdmin = admin
             UserDefaults.standard.set(admin, forKey: "developist.isAdmin")
@@ -55,8 +64,32 @@ final class AppState {
         Push.registerIfAllowed()
     }
 
+    #if DEBUG
+    /// Sample mode: "client" (Maya at Bloom & Bone) or "studio" (you), or nil to leave it.
+    @MainActor
+    func setSample(_ role: String?) {
+        Demo.set(role)
+        API.shared.useSampleSession()
+        signedIn = API.shared.isSignedIn
+        email = API.shared.email
+        if let role {
+            isAdmin = role == "studio"
+            studioMode = true
+            selectedTab = role == "studio" ? .today : .project
+        } else {
+            isAdmin = UserDefaults.standard.bool(forKey: "developist.isAdmin")
+            selectedTab = isAdmin && studioMode ? .today : .explore
+            Task { await refreshRole() }
+        }
+        sampleEpoch += 1
+    }
+    #endif
+
     @MainActor
     func signOut() {
+        #if DEBUG
+        if Demo.role != nil { setSample(nil); return }
+        #endif
         API.shared.signOut()
         signedIn = false; email = nil; isAdmin = false
         UserDefaults.standard.set(false, forKey: "developist.isAdmin")
@@ -81,15 +114,21 @@ struct RootView: View {
                     .tabItem { Label("Money", systemImage: "chart.bar") }.tag(AppState.Tab.money)
             } else {
                 ExploreView()
-                    .tabItem { Label("Studio", systemImage: "sparkles") }.tag(AppState.Tab.explore)
+                    .tabItem { Label("Studio", systemImage: "house") }.tag(AppState.Tab.explore)
                 EstimateView()
-                    .tabItem { Label("Estimate", systemImage: "dollarsign.circle") }.tag(AppState.Tab.estimate)
+                    .tabItem { Label("Estimate", systemImage: "tag") }.tag(AppState.Tab.estimate)
                 ClientHomeView()
                     .tabItem { Label("My project", systemImage: "folder") }.tag(AppState.Tab.project)
             }
             AccountView()
                 .tabItem { Label("Account", systemImage: "person.crop.circle") }.tag(AppState.Tab.account)
         }
+        .id(state.sampleEpoch)
+        .sensoryFeedback(.selection, trigger: state.selectedTab)
+        #if DEBUG
+        .safeAreaInset(edge: .top, spacing: 0) { if state.inSample && !Demo.launchedForScreens { SampleBar() } }
+        #endif
+        .fullScreenCover(isPresented: $state.showWelcome) { WelcomeView() }
         .onAppear {
             let look = UITabBarAppearance()
             look.configureWithOpaqueBackground()

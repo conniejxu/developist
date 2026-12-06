@@ -116,30 +116,8 @@ struct BookCallView: View {
 
     private var tz: TimeZone { TimeZone(identifier: availability.tz) ?? .current }
 
-    /// Open slots, grouped by day.
-    private var days: [(Date, [Date])] {
-        var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
-        let earliest = Date().addingTimeInterval(Double(availability.leadHours) * 3600)
-        let parts = { (s: String) -> (Int, Int) in let p = s.split(separator: ":").compactMap { Int($0) }; return (p.first ?? 10, p.count > 1 ? p[1] : 0) }
-        let (sh, sm) = parts(availability.start), (eh, em) = parts(availability.end)
-        var out: [(Date, [Date])] = []
-        for offset in 0..<(availability.weeks * 7) {
-            guard let d = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: Date())) else { continue }
-            guard availability.days.contains(cal.component(.weekday, from: d)) else { continue }
-            guard let open = cal.date(bySettingHour: sh, minute: sm, second: 0, of: d),
-                  let close = cal.date(bySettingHour: eh, minute: em, second: 0, of: d) else { continue }
-            var slots: [Date] = []
-            var t = open
-            while t.addingTimeInterval(Double(minutes) * 60) <= close {
-                let end = t.addingTimeInterval(Double(minutes) * 60)
-                let clash = busy.contains { b in b.0 < end && b.0.addingTimeInterval(Double(b.1) * 60) > t }
-                if t >= earliest && !clash { slots.append(t) }
-                t = t.addingTimeInterval(Double(availability.slot) * 60)
-            }
-            if !slots.isEmpty { out.append((d, slots)) }
-        }
-        return out
-    }
+    /// Open slots, grouped by day (hours, buffers, notice, days off, and daily limit all applied).
+    private var days: [(Date, [Date])] { availability.openSlots(minutes: minutes, busy: busy) }
 
     var body: some View {
         NavigationStack {
@@ -155,8 +133,10 @@ struct BookCallView: View {
                             Button("Done") { dismiss() }.buttonStyle(PrimaryButtonStyle())
                         }.card()
                     } else {
-                        Picker("Length", selection: $minutes) { Text("15 min").tag(15); Text("30 min").tag(30); Text("45 min").tag(45); Text("60 min").tag(60) }
-                            .pickerStyle(.segmented).onChange(of: minutes) { _, _ in slot = nil }
+                        Picker("Length", selection: $minutes) {
+                            ForEach(availability.callLengths, id: \.self) { Text("\($0) min").tag($0) }
+                        }
+                        .pickerStyle(.segmented).onChange(of: minutes) { _, _ in slot = nil }
                         let list = days
                         if list.isEmpty {
                             Text("No open times right now. Send a message and we'll find one.").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
@@ -190,7 +170,7 @@ struct BookCallView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("How should we meet?").font(Theme.sans(13, weight: .medium)).foregroundStyle(Theme.graphite)
                             FlowLayout {
-                                ForEach([("facetime", "FaceTime"), ("phone", "Phone"), ("meet", "Google Meet"), ("in_person", "In person")], id: \.0) { p in
+                                ForEach(Availability.allPlaces.filter { availability.meetPlaces.contains($0.0) }, id: \.0) { p in
                                     Button { place = p.0 } label: { Pill(text: p.1, selected: place == p.0) }.buttonStyle(.plain)
                                 }
                             }
@@ -218,7 +198,11 @@ struct BookCallView: View {
     }
 
     private func load() async {
-        if let s: [StudioSettings] = try? await API.shared.select("developist_settings", ["id": "eq.1"]), let a = s.first?.availability { availability = a }
+        if let s: [StudioSettings] = try? await API.shared.select("developist_settings", ["id": "eq.1"]), let a = s.first?.availability {
+            availability = a
+            if !a.callLengths.contains(minutes) { minutes = a.callLengths.contains(30) ? 30 : (a.callLengths.first ?? 30) }
+            if !a.meetPlaces.contains(place) { place = a.meetPlaces.first ?? "facetime" }
+        }
         struct Busy: Decodable { let startsAt: Date; let minutes: Int }
         let from = API.iso(Date()), to = API.iso(Date().addingTimeInterval(Double(availability.weeks * 7 + 1) * 86_400))
         if let b: [Busy] = try? await API.shared.rpc("developist_busy", ["from_ts": from, "to_ts": to]) {
@@ -639,63 +623,412 @@ struct CalendarEventSheet: UIViewControllerRepresentable {
 
 struct AvailabilityView: View {
     @State private var a = Availability.standard
-    @State private var startTime = Date()
-    @State private var endTime = Date()
-    @State private var message: String?
+    @State private var saved = Availability.standard
+    @State private var loaded = false
+    @State private var busy: [(Date, Int)] = []
+    @State private var saving = false
+    @State private var savedTick = 0
+    @State private var showSaved = false
+    @State private var error: String?
+    @State private var addingDayOff = false
+    @State private var previewDay: Date?
+
+    private let notices: [(Int, String)] = [(2, "2 hours"), (4, "4 hours"), (12, "12 hours"), (24, "1 day"), (48, "2 days"), (72, "3 days")]
+    private let zones = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles",
+                         "America/Anchorage", "Pacific/Honolulu", "Europe/London"]
 
     var body: some View {
-        Form {
-            Section("Days clients can book") {
-                ForEach(1...7, id: \.self) { d in
-                    Toggle(Calendar.current.weekdaySymbols[d - 1], isOn: Binding(
-                        get: { a.days.contains(d) },
-                        set: { on in if on { a.days.append(d); a.days.sort() } else { a.days.removeAll { $0 == d } } }))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 30) {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle(upright: "When clients", italic: "can book", size: 36)
+                    Text(a.summary).font(Theme.sans(14, weight: .medium)).foregroundStyle(Theme.graphite)
+                        .contentTransition(.numericText())
                 }
+                weeklyHours
+                calls
+                notice
+                daysOff
+                timeZone
+                preview
+                if let error { Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay) }
             }
-            Section("Hours (\(a.tz))") {
-                DatePicker("From", selection: $startTime, displayedComponents: .hourAndMinute)
-                DatePicker("To", selection: $endTime, displayedComponents: .hourAndMinute)
-                Stepper("Start a call every \(a.slot) min", value: $a.slot, in: 15...60, step: 15)
-            }
-            Section {
-                Stepper("At least \(a.leadHours) hours' notice", value: $a.leadHours, in: 2...96, step: 2)
-                Stepper("Up to \(a.weeks) week\(a.weeks == 1 ? "" : "s") ahead", value: $a.weeks, in: 1...8)
-                Button("Use my time zone (\(TimeZone.current.identifier))") { a.tz = TimeZone.current.identifier }
-            }
-            if let message { Text(message).foregroundStyle(Theme.graphite) }
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            .padding(.bottom, 40)
+            .animation(.snappy(duration: 0.25), value: a)
         }
-        .font(Theme.sans(15))
-        .navigationTitle("When clients can book").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save") { Task { await save() } } } }
+        .linenScreen()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(saving ? "Saving" : "Save") { Task { await save() } }
+                    .font(Theme.sans(16, weight: .semibold))
+                    .disabled(a == saved || saving || !loaded)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if showSaved {
+                Label("Saved", systemImage: "checkmark")
+                    .font(Theme.sans(14, weight: .semibold)).foregroundStyle(Theme.linen)
+                    .padding(.horizontal, 18).padding(.vertical, 10)
+                    .background(Theme.ink, in: Capsule())
+                    .padding(.bottom, 18)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .sensoryFeedback(.success, trigger: savedTick)
+        .sensoryFeedback(.selection, trigger: a)
+        .sheet(isPresented: $addingDayOff) { DayOffSheet { add in addDayOff(add) } }
         .task { await load() }
     }
 
-    private func clock(_ s: String) -> Date {
-        var cal = Calendar.current; cal.timeZone = TimeZone(identifier: a.tz) ?? .current
-        let p = s.split(separator: ":").compactMap { Int($0) }
-        return cal.date(bySettingHour: p.first ?? 10, minute: p.count > 1 ? p[1] : 0, second: 0, of: Date()) ?? Date()
-    }
-    private func hhmm(_ d: Date) -> String {
-        var cal = Calendar.current; cal.timeZone = TimeZone(identifier: a.tz) ?? .current
-        let c = cal.dateComponents([.hour, .minute], from: d)
-        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+    // MARK: Sections
+
+    private func section<C: View>(_ title: String, note: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Eyebrow(text: title)
+                if let note { Text(note).font(Theme.sans(13)).foregroundStyle(Theme.graphite) }
+            }
+            content()
+        }
     }
 
+    private var weeklyHours: some View {
+        section("Weekly hours") {
+            VStack(spacing: 0) {
+                ForEach(Array([2, 3, 4, 5, 6, 7, 1].enumerated()), id: \.element) { i, d in
+                    dayRow(d)
+                    if i < 6 { Rectangle().fill(Theme.hairline).frame(height: 1) }
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.hairline))
+            if let first = a.week.first, a.week.count > 1, Set(a.week.map { $0.start + $0.end }).count > 1 {
+                Button("Use \(Calendar.current.weekdaySymbols[first.day - 1])'s hours every day") {
+                    a.hours = a.week.map { .init(day: $0.day, start: first.start, end: first.end) }
+                }
+                .font(Theme.sans(13, weight: .medium)).foregroundStyle(Theme.ink)
+            }
+        }
+    }
+
+    private func dayRow(_ d: Int) -> some View {
+        let on = a.week.contains { $0.day == d }
+        return HStack(spacing: 10) {
+            Text(Calendar.current.shortWeekdaySymbols[d - 1])
+                .font(Theme.sans(15, weight: .semibold)).foregroundStyle(on ? Theme.ink : Theme.graphite)
+                .frame(width: 40, alignment: .leading)
+            if on {
+                DatePicker("Start", selection: time(d, \.start), displayedComponents: .hourAndMinute).labelsHidden()
+                Text("–").foregroundStyle(Theme.graphite)
+                DatePicker("End", selection: time(d, \.end), displayedComponents: .hourAndMinute).labelsHidden()
+            } else {
+                Text("Unavailable").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
+            }
+            Spacer(minLength: 0)
+            Toggle("", isOn: Binding(get: { on }, set: { setDay(d, on: $0) })).labelsHidden().tint(Theme.moss)
+        }
+        .frame(minHeight: 52)
+    }
+
+    private var calls: some View {
+        section("Calls") {
+            VStack(alignment: .leading, spacing: 0) {
+                settingRow("Lengths clients can pick") {
+                    HStack(spacing: 6) {
+                        ForEach(Availability.allLengths, id: \.self) { m in
+                            let picked = a.callLengths.contains(m)
+                            Button { toggleLength(m) } label: { Pill(text: "\(m)", selected: picked) }.buttonStyle(.plain)
+                        }
+                        Text("min").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+                    }
+                }
+                divider
+                settingRow("Start times every") {
+                    Picker("", selection: $a.slot) { Text("15 min").tag(15); Text("30 min").tag(30); Text("1 hr").tag(60) }
+                        .pickerStyle(.segmented)
+                }
+                divider
+                settingRow("Free time around each call", note: "Kept open before and after, so calls never run back to back.") {
+                    Picker("", selection: Binding(get: { a.bufferMinutes }, set: { a.buffer = $0 })) {
+                        Text("None").tag(0); Text("10 min").tag(10); Text("15 min").tag(15); Text("30 min").tag(30)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                divider
+                HStack {
+                    Text("Most calls in a day").font(Theme.sans(15))
+                    Spacer()
+                    Text(a.dailyLimit == 0 ? "No limit" : "\(a.dailyLimit)").font(Theme.sans(15, weight: .medium)).monospacedDigit()
+                    Stepper("", value: Binding(get: { a.dailyLimit }, set: { a.maxPerDay = $0 }), in: 0...8).labelsHidden()
+                }
+                .padding(.vertical, 12)
+                divider
+                settingRow("How to meet") {
+                    FlowLayout(spacing: 6) {
+                        ForEach(Availability.allPlaces, id: \.0) { p in
+                            Button { togglePlace(p.0) } label: { Pill(text: p.1, selected: a.meetPlaces.contains(p.0)) }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.hairline))
+        }
+    }
+
+    private var notice: some View {
+        section("Notice") {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Minimum notice").font(Theme.sans(15))
+                    Spacer()
+                    Picker("", selection: $a.leadHours) { ForEach(notices, id: \.0) { Text($0.1).tag($0.0) } }
+                        .pickerStyle(.menu).tint(Theme.ink)
+                }
+                .padding(.vertical, 6)
+                divider
+                HStack {
+                    Text("Book up to").font(Theme.sans(15))
+                    Spacer()
+                    Picker("", selection: $a.weeks) { ForEach(1...8, id: \.self) { Text("\($0) week\($0 == 1 ? "" : "s") ahead").tag($0) } }
+                        .pickerStyle(.menu).tint(Theme.ink)
+                }
+                .padding(.vertical, 6)
+            }
+            .padding(.horizontal, 16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.hairline))
+        }
+    }
+
+    private var upcomingDaysOff: [(String, Date)] {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = a.timeZone
+        let today = Calendar.current.startOfDay(for: Date())
+        return (a.daysOff ?? []).compactMap { s in f.date(from: s).map { (s, $0) } }.filter { $0.1 >= today }.sorted { $0.1 < $1.1 }
+    }
+
+    private var daysOff: some View {
+        section("Days off", note: "Holidays, trips, or busy days. No one can book these.") {
+            VStack(spacing: 0) {
+                let list = upcomingDaysOff
+                ForEach(Array(list.enumerated()), id: \.element.0) { i, item in
+                    HStack {
+                        Text(item.1.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(Theme.sans(15))
+                        Spacer()
+                        Button { a.daysOff?.removeAll { $0 == item.0 } } label: {
+                            Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.graphite)
+                                .frame(width: 30, height: 30)
+                        }
+                        .accessibilityLabel("Remove")
+                    }
+                    .padding(.vertical, 8)
+                    if i < list.count - 1 { divider }
+                }
+                if !list.isEmpty { divider }
+                Button { addingDayOff = true } label: {
+                    HStack { Text("Add a day off").font(Theme.sans(15, weight: .medium)); Spacer(); Image(systemName: "plus").font(.system(size: 13, weight: .semibold)) }
+                        .foregroundStyle(Theme.ink).padding(.vertical, 14).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.hairline))
+        }
+    }
+
+    private var timeZone: some View {
+        section("Time zone", note: "Your hours are in this zone. Clients see times in their own.") {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(a.timeZone.localizedName(for: .generic, locale: .current) ?? a.tz).font(Theme.sans(15, weight: .medium))
+                    Text(a.tz.replacingOccurrences(of: "_", with: " ")).font(Theme.sans(12)).foregroundStyle(Theme.graphite)
+                }
+                Spacer()
+                Menu {
+                    Button("Use this iPhone's (\(TimeZone.current.abbreviation() ?? ""))") { a.tz = TimeZone.current.identifier }
+                    Divider()
+                    ForEach(zones, id: \.self) { z in
+                        Button(TimeZone(identifier: z)?.localizedName(for: .generic, locale: .current) ?? z) { a.tz = z }
+                    }
+                } label: {
+                    Text("Change").font(Theme.sans(14, weight: .semibold)).foregroundStyle(Theme.ink)
+                }
+            }
+            .card()
+        }
+    }
+
+    private var preview: some View {
+        let minutes = a.callLengths.contains(30) ? 30 : (a.callLengths.first ?? 30)
+        let open = a.openSlots(minutes: minutes, busy: busy)
+        let chosen = open.first { $0.0 == previewDay } ?? open.first
+        return section("What clients see", note: "Open \(minutes)-minute times with your current settings, before saving.") {
+            VStack(alignment: .leading, spacing: 14) {
+                if let first = open.first?.1.first {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Next opening").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+                        Spacer()
+                        Text(first.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
+                            .font(Theme.sans(14, weight: .semibold))
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(open.prefix(10), id: \.0) { d, slots in
+                                let on = d == chosen?.0
+                                Button { previewDay = d } label: {
+                                    VStack(spacing: 1) {
+                                        Text(d.formatted(.dateTime.weekday(.abbreviated))).font(Theme.sans(11, weight: .medium))
+                                        Text(d.formatted(.dateTime.day())).font(Theme.serif(22))
+                                        Text("\(slots.count)").font(Theme.sans(10)).opacity(0.7)
+                                    }
+                                    .frame(width: 52, height: 68)
+                                    .background(on ? Theme.ink : Theme.linen, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .foregroundStyle(on ? Theme.linen : Theme.ink)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    if let chosen {
+                        FlowLayout(spacing: 6) {
+                            ForEach(chosen.1, id: \.self) { t in
+                                Text(t.formatted(date: .omitted, time: .shortened)).font(Theme.sans(13, weight: .medium))
+                                    .padding(.horizontal, 10).padding(.vertical, 6)
+                                    .overlay(Capsule().stroke(Theme.hairline))
+                            }
+                        }
+                    }
+                    Text("\(open.reduce(0) { $0 + $1.1.count }) open times over the next \(a.weeks) week\(a.weeks == 1 ? "" : "s")")
+                        .font(Theme.sans(12)).foregroundStyle(Theme.graphite)
+                } else {
+                    Text("No open times with these settings. Turn on a day or shorten the notice.")
+                        .font(Theme.sans(14)).foregroundStyle(Theme.graphite)
+                }
+            }
+            .card()
+        }
+    }
+
+    private var divider: some View { Rectangle().fill(Theme.hairline).frame(height: 1) }
+
+    private func settingRow<C: View>(_ title: String, note: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(Theme.sans(15))
+            if let note { Text(note).font(Theme.sans(12)).foregroundStyle(Theme.graphite).fixedSize(horizontal: false, vertical: true) }
+            content()
+        }
+        .padding(.vertical, 14)
+    }
+
+    // MARK: Editing
+
+    private func time(_ d: Int, _ key: WritableKeyPath<Availability.DayHours, String>) -> Binding<Date> {
+        Binding(get: {
+            let s = a.week.first { $0.day == d }?[keyPath: key] ?? "10:00"
+            let p = s.split(separator: ":").compactMap { Int($0) }
+            return Calendar.current.date(bySettingHour: p.first ?? 10, minute: p.count > 1 ? p[1] : 0, second: 0, of: Date(timeIntervalSinceReferenceDate: 0)) ?? Date()
+        }, set: { new in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: new)
+            var w = a.week
+            if let i = w.firstIndex(where: { $0.day == d }) {
+                w[i][keyPath: key] = String(format: "%02d:%02d", c.hour ?? 0, (c.minute ?? 0) / 5 * 5)
+                if w[i].end <= w[i].start { w[i].end = String(format: "%02d:%02d", min((c.hour ?? 0) + 1, 23), (c.minute ?? 0) / 5 * 5) }
+            }
+            a.hours = w
+        })
+    }
+
+    private func setDay(_ d: Int, on: Bool) {
+        var w = a.week
+        if on {
+            let like = w.first ?? .init(day: d, start: "10:00", end: "16:00")
+            w.append(.init(day: d, start: like.start, end: like.end))
+        } else {
+            w.removeAll { $0.day == d }
+        }
+        a.hours = w.sorted { $0.day < $1.day }
+        a.days = a.hours!.map(\.day)
+    }
+
+    private func toggleLength(_ m: Int) {
+        var l = a.callLengths
+        if l.contains(m) { if l.count > 1 { l.removeAll { $0 == m } } } else { l.append(m) }
+        a.lengths = l.sorted()
+    }
+
+    private func togglePlace(_ p: String) {
+        var l = a.meetPlaces
+        if l.contains(p) { if l.count > 1 { l.removeAll { $0 == p } } } else { l.append(p) }
+        a.places = Availability.allPlaces.map(\.0).filter { l.contains($0) }
+    }
+
+    private func addDayOff(_ date: Date) {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        let s = f.string(from: date)
+        var l = a.daysOff ?? []
+        if !l.contains(s) { l.append(s) }
+        a.daysOff = l.sorted()
+    }
+
+    // MARK: Load and save
+
     private func load() async {
-        if let s: [StudioSettings] = try? await API.shared.select("developist_settings", ["id": "eq.1"]), let v = s.first?.availability { a = v }
-        startTime = clock(a.start); endTime = clock(a.end)
+        if let s: [StudioSettings] = try? await API.shared.select("developist_settings", ["id": "eq.1"]), let v = s.first?.availability {
+            a = v
+        }
+        // Normalize so an untouched page isn't marked as changed.
+        a.hours = a.week; a.buffer = a.bufferMinutes; a.maxPerDay = a.dailyLimit; a.lengths = a.callLengths; a.places = a.meetPlaces
+        a.daysOff = a.daysOff ?? []
+        saved = a
+        loaded = true
+        struct Busy: Decodable { let startsAt: Date; let minutes: Int }
+        let from = API.iso(Date()), to = API.iso(Date().addingTimeInterval(Double(9 * 7) * 86_400))
+        if let b: [Busy] = try? await API.shared.rpc("developist_busy", ["from_ts": from, "to_ts": to]) {
+            busy = b.map { ($0.startsAt, $0.minutes) }
+        }
     }
 
     private func save() async {
-        a.start = hhmm(startTime); a.end = hhmm(endTime)
-        let dict: [String: Any] = ["days": a.days, "start": a.start, "end": a.end, "slot": a.slot, "tz": a.tz, "lead_hours": a.leadHours, "weeks": a.weeks]
+        saving = true; error = nil; defer { saving = false }
         do {
-            try await API.shared.updateWhere("developist_settings", ["id": "eq.1"], ["availability": dict, "updated_at": API.iso(Date())])
-            message = "Saved."
-        } catch { message = error.localizedDescription }
+            try await API.shared.updateWhere("developist_settings", ["id": "eq.1"], ["availability": a.json, "updated_at": API.iso(Date())])
+            saved = a
+            savedTick += 1
+            withAnimation(.spring(duration: 0.3)) { showSaved = true }
+            try? await Task.sleep(for: .seconds(1.6))
+            withAnimation(.easeOut(duration: 0.25)) { showSaved = false }
+        } catch { self.error = error.localizedDescription }
     }
 }
 
+/// Pick a day to block off.
+private struct DayOffSheet: View {
+    var onAdd: (Date) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var day = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                DatePicker("Day off", selection: $day, in: Date()..., displayedComponents: .date)
+                    .datePickerStyle(.graphical).tint(Theme.ink)
+                Button("Block \(day.formatted(.dateTime.weekday(.wide).month().day()))") { onAdd(day); dismiss() }
+                    .buttonStyle(PrimaryButtonStyle())
+            }
+            .padding(20)
+            .linenScreen()
+            .navigationTitle("Add a day off").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+        .presentationDetents([.large])
+    }
+}
 
 /// Text where lines starting with "• " or "- " become bullets with a hanging indent.
 struct BulletText: View {

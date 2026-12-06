@@ -71,32 +71,67 @@ enum Catalog {
         let name: String
         let line: String
         let icon: String
-        let screen: String?
+        /// Screens, first one leads. Asset names or bundled Showcase/*.jpg names.
+        let shots: [String]
+        let about: String
+        let kind: String
         let link: String?
         let tag: String
+        var screen: String? { shots.first }
+        var isLive: Bool { tag == "On the App Store" }
     }
 
     static let portfolio: [ShowcaseApp] = [
-        ShowcaseApp(name: "The Gatherist", line: "Invites, RSVPs, and shared costs for hosts.", icon: "gatherist-icon", screen: "gatherist-screen",
+        ShowcaseApp(name: "The Gatherist", line: "Invites, RSVPs, and shared costs for hosts.", icon: "gatherist-icon",
+                    shots: ["gatherist-screen"],
+                    about: "Plan a party from one screen: invite cards, RSVPs, who's bringing what, and who owes whom. Guests reply from a link, no app needed.",
+                    kind: "iPhone · iCloud sync · subscriptions",
                     link: "https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288", tag: "On the App Store"),
-        ShowcaseApp(name: "Furplay", line: "Playdates, new friends, and dogs to borrow nearby.", icon: "furplay-icon", screen: "furplay-screen",
+        ShowcaseApp(name: "Furplay", line: "Playdates, new friends, and dogs to borrow nearby.", icon: "furplay-icon",
+                    shots: ["show-furplay-1", "show-furplay-2", "show-furplay-3", "show-furplay-4"],
+                    about: "Swipe on dogs nearby, chat, and plan a playdate. A live dog-park map, walks that earn treats, and treats that turn into real store credit.",
+                    kind: "iPhone · maps · chat · rewards",
                     link: "https://apps.apple.com/us/app/furplay-dog-playdates/id6842365030", tag: "On the App Store"),
-        ShowcaseApp(name: "The Recipist", line: "Save, organize, and cook from your recipes.", icon: "recipist-icon", screen: "recipist-screen",
+        ShowcaseApp(name: "The Recipist", line: "Save, organize, and cook from your recipes.", icon: "recipist-icon",
+                    shots: ["show-recipist-1", "show-recipist-2", "show-recipist-3", "show-recipist-4"],
+                    about: "Save recipes from anywhere, cook step by step with timers, and build a grocery list sorted by aisle.",
+                    kind: "iPhone · import · cook mode",
                     link: nil, tag: "Coming soon"),
-        ShowcaseApp(name: "The Okayist", line: "A daily check-in, with a backup plan for your pets.", icon: "okayist-icon", screen: "okayist-screen",
+        ShowcaseApp(name: "The Okayist", line: "A daily check-in, with a backup plan for your pets.", icon: "okayist-icon",
+                    shots: ["show-okayist-1", "show-okayist-2", "show-okayist-3", "show-okayist-4"],
+                    about: "One tap a day says you're okay. Miss it and the people you choose get a text, with a care card for your pets.",
+                    kind: "iPhone · Apple Watch · SMS alerts",
                     link: nil, tag: "Coming soon"),
-        ShowcaseApp(name: "The Contentist", line: "Plan, create, and post content across platforms.", icon: "contentist-icon", screen: nil,
+        ShowcaseApp(name: "The Contentist", line: "Plan, create, and post content across platforms.", icon: "contentist-icon",
+                    shots: ["show-contentist-1", "show-contentist-2", "show-contentist-3", "show-contentist-4"],
+                    about: "A content calendar, a shot library, and post drafts in one place, with Instagram numbers alongside.",
+                    kind: "iPhone · Instagram · Claude connector",
                     link: "https://thecontentist.app/", tag: "Visit the site"),
-        ShowcaseApp(name: "The Collabist", line: "Ambassador programs and giveaways for Shopify brands.", icon: "collabist-icon", screen: nil,
-                    link: "https://thecollabist.app/", tag: "Shopify app"),
-        ShowcaseApp(name: "The Collectivist", line: "Partner scorecards and returns for Shopify Collective.", icon: "collectivist-icon", screen: nil,
-                    link: nil, tag: "Shopify app"),
-        ShowcaseApp(name: "The Hourist", line: "A planner for busy days and shared family schedules.", icon: "hourist-icon", screen: nil,
+        ShowcaseApp(name: "The Hourist", line: "A planner for busy days and shared family schedules.", icon: "hourist-icon",
+                    shots: ["show-hourist-1", "show-hourist-2", "show-hourist-3", "show-hourist-4"],
+                    about: "Today, week, and month views with habits, water, and mood, plus shared schedules for the whole family.",
+                    kind: "iPhone · iPad · Pencil",
                     link: "https://thehourist.com/pages/app", tag: "Visit the site"),
-        ShowcaseApp(name: "Fur Elise", line: "A branded iPhone shopping app for a pet brand.", icon: "furelise-icon", screen: nil,
+        ShowcaseApp(name: "Fur Elise", line: "A branded shopping app for a pet brand.", icon: "furelise-icon",
+                    shots: ["show-furelise-1", "show-furelise-2", "show-furelise-3", "show-furelise-4"],
+                    about: "A Shopify store as its own iPhone app: collections, product pages, bundles, saved items, and checkout.",
+                    kind: "Shop App · Shopify",
                     link: nil, tag: "Coming soon"),
-        ShowcaseApp(name: "Elise Galleria", line: "A branded iPhone shopping app for a pet marketplace.", icon: "elisegalleria-icon", screen: nil,
+        ShowcaseApp(name: "Elise Galleria", line: "A branded shopping app for a pet marketplace.", icon: "elisegalleria-icon",
+                    shots: ["show-elisegalleria-1", "show-elisegalleria-2", "show-elisegalleria-3", "show-elisegalleria-4"],
+                    about: "A multi-brand pet boutique on Shopify, with edits, shop-the-look pages, and one bag across every brand.",
+                    kind: "Shop App · Shopify Collective",
                     link: nil, tag: "Coming soon"),
+        ShowcaseApp(name: "The Collabist", line: "Ambassador programs and giveaways for Shopify brands.", icon: "collabist-icon",
+                    shots: [],
+                    about: "Brands run ambassador programs, gifted collabs, and giveaways from inside Shopify, with codes and payouts tracked.",
+                    kind: "Shopify app · web",
+                    link: "https://thecollabist.app/", tag: "Shopify app"),
+        ShowcaseApp(name: "The Collectivist", line: "Partner scorecards and returns for Shopify Collective.", icon: "collectivist-icon",
+                    shots: [],
+                    about: "Scorecards for Shopify Collective partners: who ships on time, who gets returns, and who to grow with.",
+                    kind: "Shopify app · web",
+                    link: nil, tag: "Shopify app"),
     ]
 
     static let steps: [(String, String)] = [

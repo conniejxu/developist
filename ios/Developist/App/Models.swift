@@ -212,7 +212,7 @@ struct Checkpoint: Codable, Identifiable, Hashable {
         case "build": "hammer"
         case "testflight": "iphone.gen3"
         case "review": "checkmark.shield"
-        case "launch": "sparkles"
+        case "launch": "flag"
         default: "flag"
         }
     }
@@ -340,13 +340,93 @@ struct Availability: Codable, Hashable {
     var days: [Int]          // 1 = Sunday ... 7 = Saturday
     var start: String        // "10:00"
     var end: String          // "16:00"
-    var slot: Int
+    var slot: Int            // a call can start every n minutes
     var tz: String
-    var leadHours: Int
-    var weeks: Int
+    var leadHours: Int       // minimum notice
+    var weeks: Int           // how far ahead
+    // Added Dec 6 (all optional so older saved settings still load)
+    var hours: [DayHours]? = nil      // hours per weekday; overrides days/start/end
+    var buffer: Int? = nil            // minutes kept free before and after each call
+    var maxPerDay: Int? = nil
+    var lengths: [Int]? = nil         // call lengths clients can pick
+    var places: [String]? = nil       // facetime, phone, meet, in_person
+    var daysOff: [String]? = nil      // yyyy-MM-dd
+
+    struct DayHours: Codable, Hashable { var day: Int; var start: String; var end: String }
 
     static let standard = Availability(days: [2, 3, 4], start: "10:00", end: "16:00", slot: 30, tz: "America/New_York", leadHours: 24, weeks: 3)
 
+    static let allPlaces: [(String, String)] = [("facetime", "FaceTime"), ("phone", "Phone"), ("meet", "Google Meet"), ("in_person", "In person")]
+    static let allLengths = [15, 30, 45, 60]
+
+    var week: [DayHours] { hours ?? days.sorted().map { DayHours(day: $0, start: start, end: end) } }
+    var bufferMinutes: Int { buffer ?? 0 }
+    var dailyLimit: Int { maxPerDay ?? 0 }      // 0 = no limit
+    var callLengths: [Int] { (lengths ?? Self.allLengths).sorted() }
+    var meetPlaces: [String] { places ?? Self.allPlaces.map(\.0) }
+    var timeZone: TimeZone { TimeZone(identifier: tz) ?? .current }
+
+    /// The JSON saved in developist_settings.availability.
+    var json: [String: Any] {
+        let w = week
+        return ["days": w.map(\.day), "start": w.first?.start ?? start, "end": w.first?.end ?? end, "slot": slot, "tz": tz,
+                "lead_hours": leadHours, "weeks": weeks, "hours": w.map { ["day": $0.day, "start": $0.start, "end": $0.end] },
+                "buffer": bufferMinutes, "max_per_day": dailyLimit, "lengths": callLengths, "places": meetPlaces,
+                "days_off": (daysOff ?? []).sorted()]
+    }
+
+    /// Open start times, grouped by day, for a call of the given length. `busy` is (start, minutes) of booked calls.
+    func openSlots(minutes: Int, busy: [(Date, Int)], now: Date = Date()) -> [(Date, [Date])] {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
+        let earliest = now.addingTimeInterval(Double(leadHours) * 3600)
+        let off = Set(daysOff ?? [])
+        let dayKey = DateFormatter(); dayKey.dateFormat = "yyyy-MM-dd"; dayKey.timeZone = timeZone; dayKey.locale = Locale(identifier: "en_US_POSIX")
+        let pad = Double(bufferMinutes) * 60
+        func hm(_ s: String) -> (Int, Int) { let p = s.split(separator: ":").compactMap { Int($0) }; return (p.first ?? 10, p.count > 1 ? p[1] : 0) }
+        var out: [(Date, [Date])] = []
+        for offset in 0..<(weeks * 7) {
+            guard let d = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)),
+                  let h = week.first(where: { $0.day == cal.component(.weekday, from: d) }),
+                  !off.contains(dayKey.string(from: d)) else { continue }
+            let (sh, sm) = hm(h.start), (eh, em) = hm(h.end)
+            guard let open = cal.date(bySettingHour: sh, minute: sm, second: 0, of: d),
+                  let close = cal.date(bySettingHour: eh, minute: em, second: 0, of: d) else { continue }
+            let booked = busy.filter { cal.isDate($0.0, inSameDayAs: d) }.count
+            if dailyLimit > 0 && booked >= dailyLimit { continue }
+            var slots: [Date] = []
+            var t = open
+            while t.addingTimeInterval(Double(minutes) * 60) <= close {
+                let end = t.addingTimeInterval(Double(minutes) * 60)
+                let clash = busy.contains { b in
+                    b.0.addingTimeInterval(-pad) < end && b.0.addingTimeInterval(Double(b.1) * 60 + pad) > t
+                }
+                if t >= earliest && !clash { slots.append(t) }
+                t = t.addingTimeInterval(Double(max(slot, 5)) * 60)
+            }
+            if !slots.isEmpty { out.append((d, slots)) }
+        }
+        return out
+    }
+
+    /// "Tue–Fri · 10 AM–4 PM ET"
+    var summary: String {
+        let w = week
+        guard !w.isEmpty else { return "No booking days" }
+        let names = Calendar.current.shortWeekdaySymbols
+        let ds = w.map(\.day).sorted()
+        let consecutive = ds.count > 2 && zip(ds, ds.dropFirst()).allSatisfy { $1 == $0 + 1 }
+        let dayText = consecutive ? "\(names[ds.first! - 1])–\(names[ds.last! - 1])" : ds.map { names[$0 - 1] }.joined(separator: ", ")
+        let same = Set(w.map { $0.start + $0.end }).count == 1
+        let zone = timeZone.abbreviation() ?? tz
+        return same ? "\(dayText) · \(Self.clock(w[0].start))–\(Self.clock(w[0].end)) \(zone)" : "\(dayText) · hours vary · \(zone)"
+    }
+
+    static func clock(_ s: String) -> String {
+        let p = s.split(separator: ":").compactMap { Int($0) }
+        let h = p.first ?? 0, m = p.count > 1 ? p[1] : 0
+        let h12 = h % 12 == 0 ? 12 : h % 12
+        return m == 0 ? "\(h12) \(h < 12 ? "AM" : "PM")" : String(format: "%d:%02d %@", h12, m, h < 12 ? "AM" : "PM")
+    }
 }
 
 struct StudioSettings: Codable { var id: Int; var availability: Availability }

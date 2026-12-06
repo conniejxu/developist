@@ -66,12 +66,20 @@ final class API: @unchecked Sendable {
     init() {
         if let data = Keychain.load(sessionKey) { session = try? JSONDecoder().decode(AuthSession.self, from: data) }
         #if DEBUG
-        if let role = Demo.role {
-            session = AuthSession(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, userID: UUID(),
-                                  email: role == "studio" ? "info@thedevelopist.com" : "maya@bloomandbone.co")
-        }
+        if Demo.role != nil { useSampleSession() }
         #endif
     }
+
+    #if DEBUG
+    /// Sample mode signs in as the sample client or the studio, without touching the saved real sign-in.
+    func useSampleSession() {
+        if Demo.role != nil {
+            session = AuthSession(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, userID: UUID(), email: Demo.email)
+        } else {
+            session = Keychain.load(sessionKey).flatMap { try? JSONDecoder().decode(AuthSession.self, from: $0) }
+        }
+    }
+    #endif
 
     var isSignedIn: Bool { session != nil }
     var email: String? { session?.email?.lowercased() }
@@ -152,6 +160,12 @@ final class API: @unchecked Sendable {
 
     /// Inserts one row and returns it.
     func insert<T: Decodable>(_ table: String, _ row: [String: Any]) async throws -> T {
+        #if DEBUG
+        if Demo.role != nil {
+            guard let first = try decoder.decode([T].self, from: Demo.insert(table, row)).first else { throw APIError(message: "Nothing came back.") }
+            return first
+        }
+        #endif
         let body = try JSONSerialization.data(withJSONObject: row)
         let data = try await send(restURL(table), method: "POST", body: body, headers: ["Prefer": "return=representation"])
         guard let first = try decoder.decode([T].self, from: data).first else { throw APIError(message: "Nothing came back. Try again.") }
@@ -159,11 +173,17 @@ final class API: @unchecked Sendable {
     }
 
     func insertMany(_ table: String, _ rows: [[String: Any]]) async throws {
+        #if DEBUG
+        if Demo.role != nil { for r in rows { try Demo.insert(table, r) }; return }
+        #endif
         let body = try JSONSerialization.data(withJSONObject: rows)
         try await send(restURL(table), method: "POST", body: body, headers: ["Prefer": "return=minimal"])
     }
 
     func update(_ table: String, id: UUID, _ patch: [String: Any]) async throws {
+        #if DEBUG
+        if Demo.role != nil { Demo.update(table, ["id": "eq.\(id.uuidString.lowercased())"], patch); return }
+        #endif
         let body = try JSONSerialization.data(withJSONObject: patch)
         try await send(restURL(table, ["id": "eq.\(id.uuidString.lowercased())"]), method: "PATCH", body: body,
                        headers: ["Prefer": "return=minimal"])
@@ -171,7 +191,7 @@ final class API: @unchecked Sendable {
 
     func updateWhere(_ table: String, _ query: [String: String], _ patch: [String: Any]) async throws {
         #if DEBUG
-        if Demo.role != nil { return }
+        if Demo.role != nil { Demo.update(table, query, patch); return }
         #endif
         let body = try JSONSerialization.data(withJSONObject: patch)
         try await send(restURL(table, query), method: "PATCH", body: body, headers: ["Prefer": "return=minimal"])
@@ -179,12 +199,15 @@ final class API: @unchecked Sendable {
 
     func delete(_ table: String, id: UUID) async throws {
         #if DEBUG
-        if Demo.role != nil { return }
+        if Demo.role != nil { Demo.delete(table, ["id": "eq.\(id.uuidString.lowercased())"]); return }
         #endif
         try await send(restURL(table, ["id": "eq.\(id.uuidString.lowercased())"]), method: "DELETE", headers: ["Prefer": "return=minimal"])
     }
 
     func rpcVoid(_ function: String, _ params: [String: Any] = [:]) async throws {
+        #if DEBUG
+        if Demo.role != nil { _ = try Demo.rpc(function, params); return }
+        #endif
         let body = try JSONSerialization.data(withJSONObject: params)
         try await send(restURL("rpc/\(function)"), method: "POST", body: body)
     }
@@ -192,7 +215,7 @@ final class API: @unchecked Sendable {
     func rpc<R: Decodable>(_ function: String, _ params: [String: Any] = [:]) async throws -> R {
         #if DEBUG
         if Demo.role != nil {
-            let value: Any = function == "is_developist_admin" ? (Demo.role == "studio") : "ok"
+            let value = try Demo.rpc(function, params)
             return try decoder.decode(R.self, from: JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed))
         }
         #endif
@@ -216,6 +239,9 @@ final class API: @unchecked Sendable {
     }
 
     func upload(_ data: Data, project: UUID, name: String, contentType: String) async throws {
+        #if DEBUG
+        if Demo.role != nil { return }
+        #endif
         let safe = name.replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "-", options: .regularExpression)
         let stamp = Int(Date().timeIntervalSince1970)
         let path = "\(project.uuidString.lowercased())/\(stamp)-\(safe)"
@@ -237,6 +263,9 @@ final class API: @unchecked Sendable {
 
     /// A link that works for an hour, for any stored path.
     func signedURL(path: String) async throws -> URL {
+        #if DEBUG
+        if Demo.role != nil { throw APIError(message: "Sample pictures aren't stored online.") }
+        #endif
         let body = try JSONSerialization.data(withJSONObject: ["expiresIn": 3600])
         let data = try await send(SupabaseConfig.url.appendingPathComponent("storage/v1/object/sign/\(SupabaseConfig.bucket)/\(path)"),
                                   method: "POST", body: body)
@@ -250,6 +279,9 @@ final class API: @unchecked Sendable {
 
     /// A link that works for five minutes.
     func signedURL(project: UUID, name: String) async throws -> URL {
+        #if DEBUG
+        if Demo.role != nil { throw APIError(message: "Sample files can't be opened.") }
+        #endif
         let path = "\(project.uuidString.lowercased())/\(name)"
         let body = try JSONSerialization.data(withJSONObject: ["expiresIn": 300])
         let data = try await send(SupabaseConfig.url.appendingPathComponent("storage/v1/object/sign/\(SupabaseConfig.bucket)/\(path)"),
@@ -266,6 +298,9 @@ final class API: @unchecked Sendable {
 
     @discardableResult
     func function(_ name: String, _ payload: [String: Any], auth: Bool) async throws -> Data {
+        #if DEBUG
+        if Demo.role != nil { try? await Task.sleep(for: .milliseconds(700)); return Demo.function(payload) }
+        #endif
         let body = try JSONSerialization.data(withJSONObject: payload)
         return try await send(SupabaseConfig.url.appendingPathComponent("functions/v1/\(name)"), method: "POST", body: body, auth: auth)
     }

@@ -196,7 +196,7 @@ struct PlanView: View {
                     }
                 }.card()
                 if p.connectorOn {
-                    HStack(spacing: 2) { Label("Claude connector is on", systemImage: "sparkles").font(Theme.sans(14, weight: .medium)); InfoButton(topic: .connector) }.card()
+                    HStack(spacing: 2) { Label("Claude connector is on", systemImage: "link").font(Theme.sans(14, weight: .medium)); InfoButton(topic: .connector) }.card()
                 }
                 if let done { Label(done, systemImage: "checkmark.circle").font(Theme.sans(14)).foregroundStyle(Theme.moss) }
                 if !store.studio { clientActions }

@@ -6,6 +6,7 @@ struct AccountView: View {
     @State private var error: String?
     @State private var deleting = false
     @State private var showExplore = false
+    @State private var openHours = Demo.screen == "availability"
 
     var body: some View {
         @Bindable var state = state
@@ -28,11 +29,11 @@ struct AccountView: View {
                             }.card()
                         }
                         if state.isAdmin && state.studioMode {
-                            NavigationLink { AvailabilityView() } label: {
-                                RoomRow(symbol: "calendar.badge.clock", title: "When clients can book", detail: "Days, hours, and notice", alert: false)
+                            Button { openHours = true } label: {
+                                RoomRow(symbol: "calendar", title: "When clients can book", detail: "Hours, call lengths, notice, days off", alert: false)
                             }.buttonStyle(.plain)
                             Button { showExplore = true } label: {
-                                RoomRow(symbol: "sparkles", title: "Your public studio page", detail: "What new clients see", alert: false)
+                                RoomRow(symbol: "globe", title: "Your public studio page", detail: "What new clients see", alert: false)
                             }.buttonStyle(.plain)
                         }
                         Button("Turn on notifications") { Push.requestAndRegister() }.buttonStyle(SecondaryButtonStyle())
@@ -40,6 +41,10 @@ struct AccountView: View {
                     } else {
                         SignInView(title: "Sign in to your project.")
                     }
+
+                    #if DEBUG
+                    SampleModeCard()
+                    #endif
 
                     VStack(alignment: .leading, spacing: 12) {
                         Eyebrow(text: "The Developist")
@@ -64,6 +69,7 @@ struct AccountView: View {
             }
             .linenScreen()
             .sheet(isPresented: $showExplore) { ExploreView() }
+            .navigationDestination(isPresented: $openHours) { AvailabilityView() }
             .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete account", role: .destructive) { Task { await deleteAccount() } }
             } message: {
@@ -72,23 +78,7 @@ struct AccountView: View {
         }
     }
 
-    /// The studio logo: the four-tile grid with the italic d (the app icon is the braces).
-    private var studioLogo: some View {
-        HStack(spacing: 12) {
-            Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-                GridRow {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.ink).frame(width: 22, height: 22)
-                        .overlay(Text("d").font(Theme.serif(17, italic: true)).foregroundStyle(Theme.linen))
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.sand).frame(width: 22, height: 22)
-                }
-                GridRow {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.sand).frame(width: 22, height: 22)
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.ink).frame(width: 22, height: 22)
-                }
-            }
-            (Text("The ").font(Theme.serif(30)) + Text("Developist").font(Theme.serif(30, italic: true)))
-        }
-    }
+    private var studioLogo: some View { StudioMark(size: 22) }
 
     private func deleteAccount() async {
         deleting = true; error = nil; defer { deleting = false }
