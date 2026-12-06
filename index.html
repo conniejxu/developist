@@ -134,6 +134,10 @@ summary::after{content:"+";font-family:"Instrument Serif",serif;font-size:26px;l
 details[open] summary::after{content:"–"}
 details p{color:var(--mute);margin-top:10px;max-width:760px}
 .faq{margin-top:36px}
+.info{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border:1px solid currentColor;border-radius:50%;font:italic 12px/1 "Instrument Serif",serif;color:var(--mute);text-decoration:none;margin-left:6px;vertical-align:2px}
+.info:hover{color:var(--ink)}
+details ul{color:var(--mute);margin:10px 0 0 18px;max-width:760px}
+details li{margin:4px 0}
 footer{border-top:1px solid var(--line);padding:40px 0 56px;font-size:14px;color:var(--mute)}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 </style>
@@ -237,18 +241,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
   <div class="extras">
     <div class="box"><h3>Add-<em>ons</em></h3><table>
-      <tr><td>Claude connector: manage your app by chatting with Claude</td><td>$49 a month</td></tr>
-      <tr><td>Extra feature or screen</td><td>from $500</td></tr>
+      <tr><td>Claude connector: manage your app by chatting with Claude <a class="info" href="#faq-connector" aria-label="What this means" onclick="openFaq('faq-connector')">i</a></td><td>$49 a month</td></tr>
+      <tr><td>Extra screen or feature <a class="info" href="#faq-extras" aria-label="What this means" onclick="openFaq('faq-extras')">i</a></td><td>$500, $1,000, or from $2,000</td></tr>
       <tr><td>Android version</td><td>quoted on request</td></tr>
-      <tr><td>Rush build, about half the time</td><td>+25% of setup</td></tr>
+      <tr><td>Rush build, launch about a third sooner <a class="info" href="#faq-rush" aria-label="What this means" onclick="openFaq('faq-rush')">i</a></td><td>+25% of setup</td></tr>
       <tr><td>Bigger changes after launch</td><td>$95 an hour</td></tr>
       <tr><td>App plan and mockups only</td><td>$350, credited to your build</td></tr>
     </table></div>
     <div class="box"><h3>The <em>fine print</em></h3><ul>
-      <li>50% to start, 50% at launch, paid by card or bank transfer.</li>
-      <li>Monthly plan starts at launch. Three-month minimum, then month to month.</li>
+      <li>50% to start, 50% at launch, paid by card or bank transfer. <a class="info" href="#faq-late" aria-label="What this means" onclick="openFaq('faq-late')">i</a></li>
+      <li>Monthly plan starts at launch. Three-month minimum, then month to month. <a class="info" href="#faq-plan" aria-label="What this means" onclick="openFaq('faq-plan')">i</a></li>
       <li>Your brand, content, and customer data are always yours.</li>
-      <li>Cancel anytime after three months and we'll help you move your app.</li>
+      <li>Cancel anytime after three months, right in the app, and we'll help you move your app. <a class="info" href="#faq-cancel" aria-label="What this means" onclick="openFaq('faq-cancel')">i</a></li>
       <li>App Store, domain, and third-party fees are paid directly by you, at cost.</li>
     </ul></div>
   </div>
@@ -309,12 +313,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <div class="faq">
     <details><summary>Do I need a Shopify store?</summary><p>Only for a Shop App. Web Apps and Custom Apps work for any business, with or without an online store.</p></details>
     <details><summary>Will the app be in my name on the App Store?</summary><p>Yes. Your app is published under your own Apple Developer account, so customers see your business name. We'll walk you through setting it up.</p></details>
-    <details><summary>What's included in the monthly plan?</summary><p>Hosting, security updates, updates for new iPhone software, small fixes and text or photo changes, and support by email. Bigger new features are quoted separately.</p></details>
+    <details id="faq-plan"><summary>What's included in the monthly plan?</summary><p>It keeps your app running and up to date for as long as you're on it. It's upkeep, not open-ended new work:</p><ul><li>Hosting for the parts we run, like your database, sign-in, and notifications</li><li>Updates for each new iPhone version and Apple rule change</li><li>Bug and security fixes, and a short monthly report</li><li>A little tweak time each month for text, photos, colors, and small layout changes: 30 minutes on a Web App, 1 hour on a Shop App, 2 hours on a Custom App. Unused time doesn't roll over.</li><li>Replies within one business day, and same day if something breaks</li></ul><p>New screens, new features, and redesigns are extras, priced before we start.</p></details>
+    <details id="faq-extras"><summary>What counts as an extra screen or feature?</summary><p>Your proposal lists exactly what's included. Anything not on that list is an extra. A screen is a new page with its own layout, like a size guide or an FAQ. A feature is something new the app can do, like a wishlist, reviews, loyalty points, or booking.</p><ul><li>Small, $500: one new screen with no new data</li><li>Medium, $1,000: saves data or connects to your store, like a wishlist or reviews</li><li>Large, from $2,000: accounts, payments, or another company's service, like booking or loyalty points</li></ul><p>You send the request in your project, we reply with a price and how many days it adds, and nothing is built or charged until you tap Approve.</p></details>
+    <details id="faq-rush"><summary>What does a rush build mean?</summary><p>We start within three business days and your project goes to the front of the line, so it launches about a third sooner. A six-week build becomes about four. It adds 25% to the setup fee, and the monthly plan stays the same. It works best if you reply to designs and test builds within one business day. Apple's App Store review, usually one to three days, can't be rushed.</p></details>
     <details><summary>Why not a Web App for everyone?</summary><p>Web Apps are quicker and cost less, and they're a great place to start. An App Store app adds push notifications, a home screen icon people already trust, and a spot in App Store search.</p></details>
-    <details><summary>What if I want to stop the monthly plan?</summary><p>After the first three months you can cancel anytime. We'll hand over your content and data and help you move your app to another developer.</p></details>
+    <details id="faq-cancel"><summary>What if I want to stop the monthly plan?</summary><p>After the first three months you can cancel anytime, right in your project: Monthly plan, then Cancel plan. No call or email needed. It ends at the end of the month you've already paid for, so you're never charged again after that. Your app and data stay yours. We move the code to your accounts and give you 30 days to move anything we host.</p></details>
     <details><summary>Do you do Android?</summary><p>We start with iPhone, and our Web Apps work on Android phones too. A native Android version is quoted on request.</p></details>
-    <details><summary>What is the Claude connector?</summary><p>It links your app to Claude, so you can ask things like "What sold best this week?" or "Draft a push for Saturday's sale" and make small updates by chatting. Claude asks for your OK before anything reaches customers, and every change is logged so it can be undone. You'll need your own Claude plan.</p></details>
-    <details><summary>How do I pay?</summary><p>By card or bank transfer through secure online invoices. The monthly plan bills automatically, and you can update your card anytime.</p></details>
+    <details id="faq-connector"><summary>What is the Claude connector?</summary><p>It links your app to Claude, so you can ask things like "What sold best this week?" or "Draft a push for Saturday's sale" and make small updates by chatting. Claude asks for your OK before anything reaches customers, and every change is logged so it can be undone. You'll need your own Claude plan.</p></details>
+    <details><summary>How do I pay?</summary><p>By card or bank transfer through secure online invoices. The monthly plan bills automatically, and you can update your card anytime. Every payment in your project shows what it paid for and what's next, so there are no surprises.</p></details>
+    <details id="faq-late"><summary>What if a payment is late?</summary><p>We remind you before anything is due. If a payment is more than seven days late, work pauses until it's paid. If the monthly plan is more than 14 days late, updates and hosting pause after a written notice. The app's code transfers to you once everything is paid in full.</p></details>
+    <details id="faq-track"><summary>How will I know how my app is going?</summary><p>Your project shows a progress bar and checkpoints, like designs, a test build on your phone, App Store review, and launch. When one needs you, you get a notification. Tap Approve or Request changes, and your answer is saved with the date. You can book a call anytime, and with everyone's OK we record it and share a short summary with decisions and to-dos.</p></details>
+    <details id="faq-handoff"><summary>What happens at handoff?</summary><p>Once your final payment clears, we move the code to your own GitHub account, confirm the app is under your Apple developer account, share logins through a password manager, and send a short walkthrough video. Then a 30-day bug warranty starts, and your monthly plan takes over.</p></details>
   </div>
 </div></section>
 
@@ -324,6 +333,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 </div></footer>
 
 <script>
+function openFaq(id){var d=document.getElementById(id);if(d){d.open=true;}}
 const FN = 'https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/developist-request';
 const KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
 document.getElementById('yr').textContent = new Date().getFullYear();
