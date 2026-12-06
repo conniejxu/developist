@@ -123,6 +123,8 @@ extension View {
     func linenScreen() -> some View {
         self.scrollContentBackground(.hidden)
             .background(Theme.linen.ignoresSafeArea())
+            // When content scrolls under the top bar, give the bar a linen backing so nothing shows through.
+            .toolbarBackground(Theme.linen, for: .navigationBar)
     }
 }
 

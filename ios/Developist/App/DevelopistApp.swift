@@ -135,11 +135,19 @@ struct RootView: View {
             look.backgroundColor = UIColor(Theme.linen)
             UITabBar.appearance().standardAppearance = look
             UITabBar.appearance().scrollEdgeAppearance = look
-            let nav = UINavigationBarAppearance()
-            nav.configureWithTransparentBackground()
-            nav.titleTextAttributes = [.font: UIFont(name: "Inter-SemiBold", size: 16) ?? .systemFont(ofSize: 16)]
-            UINavigationBar.appearance().standardAppearance = nav
-            UINavigationBar.appearance().scrollEdgeAppearance = nav
+            // Clear at the top of a page; linen with a hairline once content scrolls under it.
+            let title: [NSAttributedString.Key: Any] = [.font: UIFont(name: "Inter-SemiBold", size: 16) ?? .systemFont(ofSize: 16)]
+            let edge = UINavigationBarAppearance()
+            edge.configureWithTransparentBackground()
+            edge.titleTextAttributes = title
+            let scrolled = UINavigationBarAppearance()
+            scrolled.configureWithOpaqueBackground()
+            scrolled.backgroundColor = UIColor(Theme.linen)
+            scrolled.shadowColor = UIColor(Theme.hairline)
+            scrolled.titleTextAttributes = title
+            UINavigationBar.appearance().standardAppearance = scrolled
+            UINavigationBar.appearance().compactAppearance = scrolled
+            UINavigationBar.appearance().scrollEdgeAppearance = edge
         }
     }
 }

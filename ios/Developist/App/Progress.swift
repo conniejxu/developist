@@ -60,21 +60,22 @@ struct ProgressCard: View {
             }
             MilestoneBar(fraction: progress.fraction, stage: progress.project.stageInfo)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 if let next = progress.project.nextStep, !next.trimmed.isEmpty {
-                    row("arrow.right.circle", "Next", next)
+                    row("Next", [next])
                 }
                 if !progress.waitingOnClient.isEmpty {
-                    row("hand.raised", studio ? "Waiting on client" : "Waiting on you",
-                        progress.waitingOnClient.prefix(2).map(\.title).joined(separator: " · ")
-                        + (progress.waitingOnClient.count > 2 ? " and \(progress.waitingOnClient.count - 2) more" : ""),
+                    let w = progress.waitingOnClient
+                    row(studio ? "Waiting on client" : "Waiting on you",
+                        w.prefix(3).map(\.title) + (w.count > 3 ? ["and \(w.count - 3) more"] : []),
                         alert: !studio)
                 }
                 if let done = progress.recentlyDone.first {
-                    row("checkmark.circle", "Last done", done.title + (done.doneAt.map { " · " + Fmt.ago($0) } ?? ""))
+                    row("Last done", [done.title + (done.doneAt.map { ", " + Fmt.ago($0) } ?? "")])
                 }
-                row("clock", "Last update", progress.lastUpdate.map { Fmt.ago($0) } ?? "None yet", alert: studio && progress.needsCheckIn)
+                row("Last update", [progress.lastUpdate.map { Fmt.ago($0) } ?? "None yet"], alert: studio && progress.needsCheckIn)
             }
+            .padding(.top, 2)
 
             if studio {
                 Button(progress.needsCheckIn ? "Post a check-in (it's been a while)" : "Post a progress update") { onPostUpdate?() }
@@ -86,12 +87,16 @@ struct ProgressCard: View {
         .card()
     }
 
-    private func row(_ symbol: String, _ label: String, _ value: String, alert: Bool = false) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 14)).frame(width: 18).foregroundStyle(alert ? Theme.clay : Theme.graphite)
-            Text(label).font(Theme.sans(13)).foregroundStyle(Theme.graphite).frame(width: 96, alignment: .leading)
-            Text(value).font(Theme.sans(13, weight: .medium)).foregroundStyle(alert ? Theme.clay : Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
+    private func row(_ label: String, _ values: [String], alert: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(label).font(Theme.sans(13)).foregroundStyle(alert ? Theme.clay : Theme.graphite)
+                .frame(width: 112, alignment: .leading)
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(Array(values.enumerated()), id: \.offset) { _, v in
+                    Text(v).font(Theme.sans(13, weight: .medium)).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 }

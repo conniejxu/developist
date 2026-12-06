@@ -722,9 +722,11 @@ struct AvailabilityView: View {
                 .font(Theme.sans(15, weight: .semibold)).foregroundStyle(on ? Theme.ink : Theme.graphite)
                 .frame(width: 40, alignment: .leading)
             if on {
-                DatePicker("Start", selection: time(d, \.start), displayedComponents: .hourAndMinute).labelsHidden()
-                Text("–").foregroundStyle(Theme.graphite)
-                DatePicker("End", selection: time(d, \.end), displayedComponents: .hourAndMinute).labelsHidden()
+                HStack(spacing: 6) {
+                    DatePicker("Start", selection: time(d, \.start), displayedComponents: .hourAndMinute).labelsHidden()
+                    DatePicker("End", selection: time(d, \.end), displayedComponents: .hourAndMinute).labelsHidden()
+                }
+                .fixedSize()
             } else {
                 Text("Unavailable").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
             }

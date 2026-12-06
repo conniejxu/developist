@@ -165,7 +165,10 @@ final class StudioData {
         }
         for c in charges { add(c.paidAt, c.amount) }
         let thisMonth = cal.date(from: cal.dateComponents([.year, .month], from: Date()))!
-        return (0..<6).reversed().map { i in let m = cal.date(byAdding: .month, value: -i, to: thisMonth)!; return (m, sums[m] ?? 0) }
+        // Last six months, starting at the first month money came in (at least three bars).
+        let months = (0..<6).reversed().map { i in cal.date(byAdding: .month, value: -i, to: thisMonth)! }
+        let firstPaid = months.firstIndex { (sums[$0] ?? 0) > 0 } ?? 3
+        return months[min(firstPaid, 3)...].map { ($0, sums[$0] ?? 0) }
     }
 
     var collected: Int {
@@ -371,16 +374,31 @@ struct MoneyView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     SectionTitle(upright: "Money and", italic: "growth", size: 38).padding(.top, 8)
                     chart
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        tile("Collected, all time", Fmt.money(data.collected), nil)
-                        tile("Owed to you", Fmt.money(data.outstanding), data.charges.contains(where: \.isLate) ? "some late" : nil, alert: data.charges.contains(where: \.isLate))
-                        tile("Monthly plans", Fmt.money(data.mrr), "\(Fmt.money(data.mrr * 12)) a year")
-                        tile("Booked work", Fmt.money(data.booked), "signed projects + extras")
-                        tile("Average project", Fmt.money(data.averageProject), nil)
-                        tile("Requests won", data.winRate.map { "\(Int(($0 * 100).rounded()))%" } ?? "–", "of decided requests")
-                        tile("On time", data.onTime.map { "\(Int(($0 * 100).rounded()))%" } ?? "–", "checkpoints sent by target")
-                        tile("Active clients", "\(data.projects.filter { $0.stageInfo != .closed && $0.agreementSignedAt != nil }.count)", nil)
+                    // A ledger: two columns of figures, hairlines between rows.
+                    let late = data.charges.contains(where: \.isLate)
+                    let rows: [[(String, String, String?, Bool)]] = [
+                        [("Collected, all time", Fmt.money(data.collected), nil, false),
+                         ("Owed to you", Fmt.money(data.outstanding), late ? "some late" : "none late", late)],
+                        [("Monthly plans", Fmt.money(data.mrr), "\(Fmt.money(data.mrr * 12)) a year", false),
+                         ("Booked work", Fmt.money(data.booked), "projects + extras", false)],
+                        [("Average project", Fmt.money(data.averageProject), nil, false),
+                         ("Active clients", "\(data.projects.filter { $0.stageInfo != .closed && $0.agreementSignedAt != nil }.count)", nil, false)],
+                        [("Requests won", data.winRate.map { "\(Int(($0 * 100).rounded()))%" } ?? "–", "of decided requests", false),
+                         ("On time", data.onTime.map { "\(Int(($0 * 100).rounded()))%" } ?? "–", "checkpoints by target", false)],
+                    ]
+                    VStack(spacing: 0) {
+                        ForEach(Array(rows.enumerated()), id: \.offset) { i, pair in
+                            HStack(alignment: .top, spacing: 0) {
+                                tile(pair[0].0, pair[0].1, pair[0].2, alert: pair[0].3)
+                                Rectangle().fill(Theme.hairline).frame(width: 1)
+                                tile(pair[1].0, pair[1].1, pair[1].2, alert: pair[1].3)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            if i < rows.count - 1 { Rectangle().fill(Theme.hairline).frame(height: 1) }
+                        }
                     }
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.hairline))
                     byProject
                     Text("Collected counts payments you've marked paid. Monthly plans are counted from each plan's start date until Stripe is connected.")
                         .font(Theme.sans(12)).foregroundStyle(Theme.graphite)
@@ -418,11 +436,12 @@ struct MoneyView: View {
 
     private func tile(_ label: String, _ value: String, _ sub: String?, alert: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Eyebrow(text: label)
-            Text(value).font(Theme.serif(26)).foregroundStyle(alert ? Theme.clay : Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
-            Text(sub ?? " ").font(Theme.sans(11)).foregroundStyle(Theme.graphite).lineLimit(1)
+            Eyebrow(text: label).lineLimit(1).minimumScaleFactor(0.8)
+            Text(value).font(Theme.serif(28)).foregroundStyle(alert ? Theme.clay : Theme.ink).lineLimit(1).minimumScaleFactor(0.7).monospacedDigit()
+            if let sub { Text(sub).font(Theme.sans(11)).foregroundStyle(Theme.graphite).lineLimit(1) }
         }
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
     }
 
     @ViewBuilder private var byProject: some View {

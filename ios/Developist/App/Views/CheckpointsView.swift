@@ -23,8 +23,7 @@ struct NeedsCard: View {
                 ForEach(items) { item in
                     NavigationLink(value: dest(item.kind)) {
                         HStack(spacing: 12) {
-                            Image(systemName: item.symbol).font(.system(size: 16)).frame(width: 34, height: 34)
-                                .background(Theme.linen, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            RoundedRectangle(cornerRadius: 1.5).fill(studio ? Theme.ink : Theme.clay).frame(width: 3).padding(.vertical, 2)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title).font(Theme.sans(15, weight: .semibold)).multilineTextAlignment(.leading)
                                 if !item.detail.isEmpty {
@@ -32,9 +31,12 @@ struct NeedsCard: View {
                                 }
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.graphite)
+                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.sand)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 4)
                         .foregroundStyle(Theme.ink)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     if item != items.last { Divider().overlay(Theme.hairline) }
