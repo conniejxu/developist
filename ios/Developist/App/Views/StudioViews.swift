@@ -245,8 +245,15 @@ struct RequestDetailView: View {
 
 struct StudioProjectsView: View {
     @State private var projects: [Project] = []
+    @State private var tasks: [UUID: [ProjectTask]] = [:]
+    @State private var lastUpdates: [UUID: Date] = [:]
     @State private var error: String?
     @State private var showClosed = false
+
+    private func progress(_ p: Project) -> ProjectProgress {
+        ProjectProgress(project: p, tasks: tasks[p.id] ?? [], lastUpdate: lastUpdates[p.id])
+    }
+    private var checkIns: [Project] { projects.filter { progress($0).needsCheckIn } }
 
     private var groups: [(Stage, [Project])] {
         Stage.allCases.compactMap { s in
@@ -263,6 +270,21 @@ struct StudioProjectsView: View {
                     SectionTitle(upright: "Every", italic: "project", size: 38).padding(.top, 8)
                     totals
                     if let error { Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay) }
+                    if !checkIns.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Eyebrow(text: "Check in this week")
+                            ForEach(checkIns) { p in
+                                NavigationLink(value: p) {
+                                    HStack {
+                                        Text(p.business).font(Theme.sans(15, weight: .semibold))
+                                        Spacer()
+                                        Text(lastUpdates[p.id].map { "updated " + Fmt.ago($0) } ?? "no update yet")
+                                            .font(Theme.sans(12)).foregroundStyle(Theme.clay)
+                                    }.foregroundStyle(Theme.ink)
+                                }.buttonStyle(.plain)
+                            }
+                        }.card()
+                    }
                     if projects.isEmpty {
                         Text("No projects yet. Open a request and tap Start project.").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
                     }
@@ -270,7 +292,7 @@ struct StudioProjectsView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Eyebrow(text: "\(stage.label) · \(list.count)")
                             ForEach(list) { p in
-                                NavigationLink(value: p) { ProjectRow(project: p) }.buttonStyle(.plain)
+                                NavigationLink(value: p) { ProjectRow(project: p, progress: progress(p)) }.buttonStyle(.plain)
                             }
                         }
                     }
@@ -307,8 +329,17 @@ struct StudioProjectsView: View {
     }
 
     private func load() async {
-        do { projects = try await API.shared.select("developist_projects", ["order": "updated_at.desc"]); error = nil }
-        catch { self.error = error.localizedDescription }
+        do {
+            projects = try await API.shared.select("developist_projects", ["order": "updated_at.desc"])
+            let allTasks: [ProjectTask] = try await API.shared.select("developist_tasks", ["order": "sort"])
+            tasks = Dictionary(grouping: allTasks, by: \.projectId)
+            let updates: [ProjectMessage] = try await API.shared.select("developist_messages",
+                ["kind": "eq.update", "from_studio": "is.true", "order": "created_at.desc", "limit": "500"])
+            var latest: [UUID: Date] = [:]
+            for m in updates where latest[m.projectId] == nil { latest[m.projectId] = m.createdAt }
+            lastUpdates = latest
+            error = nil
+        } catch { self.error = error.localizedDescription }
     }
 }
 

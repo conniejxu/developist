@@ -18,6 +18,14 @@ final class ProjectStore {
         self.studio = studio
     }
 
+    var lastUpdate: Date? { messages.last { $0.fromStudio && $0.isUpdate }?.createdAt }
+    var progress: ProjectProgress { ProjectProgress(project: project, tasks: tasks, lastUpdate: lastUpdate) }
+
+    /// One tap for the client: asks the studio where things stand.
+    func askForUpdate() async throws {
+        try await send("Hi! Could I get a quick progress update when you have a minute?")
+    }
+
     private var pid: String { "eq.\(project.id.uuidString.lowercased())" }
 
     func load() async {

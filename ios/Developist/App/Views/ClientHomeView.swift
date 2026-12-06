@@ -75,6 +75,7 @@ struct ClientHomeView: View {
 
 struct ProjectRow: View {
     let project: Project
+    var progress: ProjectProgress? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -84,7 +85,18 @@ struct ProjectRow: View {
             }
             Text("\(project.package ?? "App") · \(Fmt.money(project.quoteSetup)) + \(Fmt.money(project.quoteMonthly))/mo")
                 .font(Theme.sans(13)).foregroundStyle(Theme.graphite)
-            StageBar(stage: project.stageInfo)
+            if let progress {
+                HStack(spacing: 10) {
+                    ProgressView(value: progress.fraction).tint(Theme.ink)
+                    Text("\(progress.percent)%").font(Theme.sans(13, weight: .semibold))
+                }
+                HStack(spacing: 6) {
+                    if progress.needsCheckIn { Pill(text: "Needs a check-in", symbol: "clock.badge.exclamationmark") }
+                    if !progress.waitingOnClient.isEmpty { Pill(text: "\(progress.waitingOnClient.count) waiting on client", symbol: "hand.raised") }
+                }
+            } else {
+                StageBar(stage: project.stageInfo)
+            }
         }
         .foregroundStyle(Theme.ink)
         .card()

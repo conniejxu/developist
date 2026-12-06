@@ -6,6 +6,8 @@ import CoreText
 struct ProjectRoomView: View {
     @State private var store: ProjectStore
     @State private var editing = false
+    @State private var openUpdate = false
+    @State private var asked = false
 
     init(project: Project, studio: Bool) {
         _store = State(initialValue: ProjectStore(project: project, studio: studio))
@@ -17,7 +19,13 @@ struct ProjectRoomView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                nextUp
+                ProgressCard(progress: store.progress, studio: store.studio,
+                             onAskUpdate: { Task { try? await store.askForUpdate(); asked = true } },
+                             onPostUpdate: { openUpdate = true })
+                if asked {
+                    Label("Sent. We'll reply here and you'll get a notification.", systemImage: "paperplane")
+                        .font(Theme.sans(13)).foregroundStyle(Theme.moss)
+                }
                 links
                 NavigationLink { ProposalView(store: store) } label: {
                     RoomRow(symbol: "doc.text", title: "Proposal and contract", detail: agreementStatus, alert: needsSignature)
@@ -49,6 +57,7 @@ struct ProjectRoomView: View {
             }
         }
         .sheet(isPresented: $editing) { ProjectEditorView(store: store) }
+        .navigationDestination(isPresented: $openUpdate) { MessagesView(store: store, startAsUpdate: true) }
         .task { await store.load() }
         .refreshable { await store.load() }
     }
@@ -57,25 +66,11 @@ struct ProjectRoomView: View {
         VStack(alignment: .leading, spacing: 10) {
             Eyebrow(text: store.studio ? "\(p.clientName) · \(p.clientEmail)" : "Your project")
             SectionTitle(upright: p.business + ",", italic: p.package ?? "your app", size: 36)
-            StageBar(stage: p.stageInfo)
-            HStack {
-                Text(p.stageInfo.label).font(Theme.sans(13, weight: .semibold))
-                Spacer()
-                if let t = p.timeline { Text(t).font(Theme.sans(13)).foregroundStyle(Theme.graphite) }
-            }
+            if let t = p.timeline { Text("\(p.stageInfo.label) · usually \(t)").font(Theme.sans(13)).foregroundStyle(Theme.graphite) }
         }
         .padding(.top, 4)
     }
 
-    @ViewBuilder private var nextUp: some View {
-        if let next = p.nextStep, !next.trimmed.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Eyebrow(text: "Next step")
-                Text(next).font(Theme.sans(15))
-            }
-            .card()
-        }
-    }
 
     @ViewBuilder private var links: some View {
         let items: [(String, String, String?)] = [("Try the test version", "iphone", p.testLink), ("See it live", "sparkles", p.liveLink)]

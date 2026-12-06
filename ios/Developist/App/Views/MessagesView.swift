@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MessagesView: View {
     let store: ProjectStore
+    var startAsUpdate = false
     @State private var draft = ""
     @State private var asUpdate = false
     @State private var sending = false
@@ -31,6 +32,7 @@ struct MessagesView: View {
         .navigationTitle("Messages")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await store.load() }
+        .onAppear { if startAsUpdate { asUpdate = true } }
     }
 
     /// Mine on the right, theirs on the left. Studio updates show as a card.
