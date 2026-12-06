@@ -108,6 +108,7 @@ struct LeadRoomView: View {
                         Text("Reply below to go ahead, and we'll send your proposal and agreement to sign here.")
                             .font(Theme.sans(13)).foregroundStyle(Theme.graphite)
                     }.card()
+                    MarketCompare(package: request.package, setup: setup, monthly: request.quoteMonthly ?? 0)
                 }
                 LeadChat(request: request, studio: false)
                 VStack(alignment: .leading, spacing: 8) {

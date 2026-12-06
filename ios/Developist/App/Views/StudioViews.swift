@@ -67,7 +67,7 @@ struct StudioRequestsView: View {
     private func load() async {
         do { rows = try await API.shared.select("developist_requests", ["order": "created_at.desc"]); error = nil }
         catch { self.error = error.localizedDescription }
-        if !loaded, Demo.screen == "request" || Demo.screen == "quote", let r = rows.first(where: { $0.status == "new" }) { demoOpen = r }
+        if !loaded, ["request", "quote", "compare"].contains(Demo.screen ?? ""), let r = rows.first(where: { $0.status == "new" }) { demoOpen = r }
         loaded = true
     }
 }
@@ -81,6 +81,8 @@ struct RequestDetailView: View {
     @State private var medium = 0
     @State private var large = 0
     @State private var addons: Set<String> = []
+    @State private var waived: Set<String> = []
+    @State private var showMore = false
     @State private var setup = ""
     @State private var monthly = ""
     @State private var notes = ""
@@ -131,9 +133,8 @@ struct RequestDetailView: View {
         .navigationDestination(item: $started) { ProjectRoomView(project: $0, studio: true) }
         .onAppear {
             fill()
-            if Demo.screen == "quote" {
-                pkgName = "Shop App"; medium = 1; recalc()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { reader.scrollTo("quote", anchor: .top) }
+            if Demo.screen == "quote" || Demo.screen == "compare" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { reader.scrollTo(Demo.screen == "compare" ? "checks" : "quote", anchor: .top) }
             }
         }
         }
@@ -296,7 +297,9 @@ struct RequestDetailView: View {
     // MARK: Quote
 
     private var pkg: Catalog.Package? { Catalog.package(pkgName) }
-    private var extrasTotal: Int { small * 500 + medium * 1000 + large * 2000 }
+    private var draft: QuoteHelper.Draft { QuoteHelper.draft(for: request, package: pkgName.isEmpty ? nil : pkgName) }
+    private var charged: [QuoteHelper.Line] { draft.extras.filter { !waived.contains($0.name) } }
+    private var extrasTotal: Int { charged.reduce(0) { $0 + ($1.size?.price ?? 0) } + small * 500 + medium * 1000 + large * 2000 }
 
     private var quoteCard: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -309,10 +312,11 @@ struct RequestDetailView: View {
                 Text("1. Package").font(Theme.sans(13, weight: .semibold))
                 HStack(spacing: 6) {
                     ForEach(Catalog.packages) { p in
-                        Button { pkgName = p.name; recalc() } label: { Pill(text: p.name, selected: pkgName == p.name) }.buttonStyle(.plain)
+                        Button { pkgName = p.name; waived = []; recalc() } label: { Pill(text: p.name, selected: pkgName == p.name) }.buttonStyle(.plain)
                     }
                 }
                 if let pkg {
+                    if request.package == nil && request.quoteSetup == nil { hint("Suggested: \(draft.packageWhy)") }
                     hint(packageHint(pkg))
                 } else {
                     hint(request.plan.flatMap(Catalog.package) != nil ? "They picked \(request.plan!). Start there unless what they wrote needs more."
@@ -320,14 +324,27 @@ struct RequestDetailView: View {
                 }
             }
             if pkg != nil {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("2. Extras the package doesn't cover").font(Theme.sans(13, weight: .semibold))
-                    if let wants = request.wants, !wants.isEmpty {
-                        hint("They asked for: \(wants.joined(separator: ", ")). Count only what isn't already in the package.")
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("2. What they asked for").font(Theme.sans(13, weight: .semibold))
+                    hint("Filled in from their request. Tap Free on anything you'd rather include.")
+                    ForEach(draft.lines) { line in askedRow(line) }
+                    ForEach(draft.notes, id: \.self) { n in checkLine("lightbulb", n, tone: .plain) }
+                    DisclosureGroup(isExpanded: $showMore) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            counter("Small", "$500", "A screen with no new data: FAQ, size guide, About", $small)
+                            counter("Medium", "$1,000", "Saves data or uses their store: wishlist, reviews, quiz", $medium)
+                            counter("Large", "$2,000+", "Accounts, payments, another service: booking, loyalty", $large)
+                        }.padding(.top, 8)
+                    } label: {
+                        Text("Add something not listed").font(Theme.sans(14, weight: .medium)).foregroundStyle(Theme.ink)
                     }
-                    counter("Small", "$500", "A screen with no new data: FAQ, size guide, About", $small)
-                    counter("Medium", "$1,000", "Saves data or uses their store: wishlist, reviews, quiz", $medium)
-                    counter("Large", "$2,000+", "Accounts, payments, another service: booking, loyalty", $large)
+                    .tint(Theme.ink)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "heart").font(.system(size: 12, weight: .semibold))
+                        Text("Small changes are never extras. Text, photos, colors, and little layout fixes are covered by their monthly tweak time, so you never bill for those.")
+                            .font(Theme.sans(12)).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(Theme.moss)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("3. Options").font(Theme.sans(13, weight: .semibold))
@@ -350,7 +367,8 @@ struct RequestDetailView: View {
                     }
                     hint("Filled in from the numbers above. Type over them if you want a round number.")
                 }
-                checks
+                checks.id("checks")
+                if let total = Int(setup) { MarketCompare(package: pkgName, setup: total, monthly: Int(monthly) ?? 0, studio: true).id("compare") }
                 Button(sending ? "Sending..." : request.status == "quoted" ? "Send updated quote" : "Send quote to client") { Task { await sendQuote() } }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(Int(setup) == nil || sending)
@@ -387,6 +405,34 @@ struct RequestDetailView: View {
             .foregroundStyle(Theme.ink)
             .buttonStyle(.plain)
             .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
+        }
+    }
+
+    private func askedRow(_ line: QuoteHelper.Line) -> some View {
+        let free = waived.contains(line.name)
+        return HStack(alignment: .center, spacing: 10) {
+            Image(systemName: line.size == nil || free ? "checkmark.circle.fill" : "plus.circle.fill")
+                .font(.system(size: 16)).foregroundStyle(line.size == nil || free ? Theme.moss : Theme.ink)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(line.name).font(Theme.sans(14, weight: .medium))
+                Text(line.size == nil ? "Included. \(line.why)" : free ? "You're including it free" : "\(line.size!.label) extra. \(line.why)")
+                    .font(Theme.sans(11)).foregroundStyle(Theme.graphite).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            if let size = line.size {
+                Button {
+                    if free { waived.remove(line.name) } else { waived.insert(line.name) }
+                    recalc()
+                } label: {
+                    Text(free ? "Free" : Fmt.money(size.price)).font(Theme.sans(13, weight: .semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(free ? Theme.linen : Theme.card, in: Capsule())
+                        .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
+                        .foregroundStyle(free ? Theme.moss : Theme.ink)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(free ? "Charge for \(line.name)" : "Include \(line.name) free")
+            }
         }
     }
 
@@ -465,7 +511,13 @@ struct RequestDetailView: View {
         monthly = request.quoteMonthly.map(String.init) ?? ""
         notes = request.notes ?? ""; savedNotes = notes
         followUp = request.followUp.flatMap(Day.parse)
-        if setup.isEmpty { recalc() }
+        if setup.isEmpty {
+            let d = QuoteHelper.draft(for: request)
+            if pkgName.isEmpty { pkgName = d.package.name }
+            if d.rush { addons.insert("rush") }
+            if d.connector && pkgName != "Custom App" { addons.insert("connector") }
+            recalc()
+        }
     }
 
     private func recalc() {

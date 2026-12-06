@@ -251,3 +251,154 @@ enum Catalog {
         """
     }
 }
+
+// MARK: Quote helper
+
+/// Reads a request and drafts the quote: which package fits, what that package already covers,
+/// and what's extra (with its size). Plain rules, so the same request always gets the same draft.
+enum QuoteHelper {
+    enum Size: String { case small, medium, large
+        var price: Int { self == .small ? 500 : self == .medium ? 1000 : 2000 }
+        var label: String { self == .small ? "Small" : self == .medium ? "Medium" : "Large" }
+    }
+
+    struct Line: Identifiable, Hashable {
+        var id: String { name }
+        let name: String
+        /// nil when the package already covers it.
+        let size: Size?
+        let why: String
+    }
+
+    struct Draft {
+        let package: Catalog.Package
+        let packageWhy: String
+        let lines: [Line]
+        let rush: Bool
+        let connector: Bool
+        let notes: [String]
+        var extras: [Line] { lines.filter { $0.size != nil } }
+    }
+
+    /// One thing a client might ask for, and how each package handles it (nil = included).
+    private struct Feature {
+        let name: String
+        let words: [String]
+        let web: Size?, shop: Size?, custom: Size?
+        let webWhy: String, shopWhy: String
+    }
+
+    private static let features: [Feature] = [
+        Feature(name: "Shopping and checkout", words: ["shopping app", "online store", "shopify", "products", "checkout", "sell "],
+                web: .large, shop: nil, custom: nil, webWhy: "A Web App has no store built in", shopWhy: "Synced from Shopify"),
+        Feature(name: "Booking or scheduling", words: ["booking", "book ", "appointment", "schedul", "reserv", "class"],
+                web: nil, shop: .large, custom: nil, webWhy: "Booking forms are included", shopWhy: "Needs its own calendar and rules"),
+        Feature(name: "Loyalty or rewards", words: ["loyalty", "reward", "points", "punch card", "repeat buyer"],
+                web: nil, shop: nil, custom: nil, webWhy: "Loyalty card is included", shopWhy: "Rewards are included"),
+        Feature(name: "Member area with sign-in", words: ["members", "member", "community", "sign-in", "login", "accounts"],
+                web: nil, shop: .large, custom: nil, webWhy: "Member area is included", shopWhy: "Accounts beyond Shopify's are extra"),
+        Feature(name: "Team or internal tool", words: ["team or internal", "employees", "internal tool", "inventory"],
+                web: .large, shop: .large, custom: nil, webWhy: "Needs its own data and roles", shopWhy: "Needs its own data and roles"),
+        Feature(name: "Order ahead", words: ["order ahead", "order-ahead", "pickup", "pre-order", "preorder"],
+                web: nil, shop: nil, custom: nil, webWhy: "Order forms are included", shopWhy: "Shopify checkout covers it"),
+        Feature(name: "Wishlist", words: ["wishlist", "wish list", "favorites", "save for later"],
+                web: .medium, shop: nil, custom: nil, webWhy: "Saves data per customer", shopWhy: "Wishlist is included"),
+        Feature(name: "Push notifications", words: ["push", "notification", "drops", "alerts"],
+                web: .medium, shop: nil, custom: nil, webWhy: "Web push takes extra setup", shopWhy: "Push is included"),
+        Feature(name: "Reviews", words: [" review", "reviews", "ratings", "testimonial"],
+                web: .medium, shop: .medium, custom: .medium, webWhy: "Saves and shows customer posts", shopWhy: "Pulls in a reviews app"),
+        Feature(name: "Quiz or product finder", words: ["quiz", "finder", "recommend"],
+                web: .medium, shop: .medium, custom: .medium, webWhy: "Questions plus matching rules", shopWhy: "Questions plus matching rules"),
+        Feature(name: "Reminders", words: ["reminder", "care reminders", "refill", "reorder"],
+                web: .medium, shop: .small, custom: .medium, webWhy: "Scheduled messages", shopWhy: "Reorder is included; reminders are a small add"),
+        Feature(name: "Subscriptions or memberships", words: ["subscription", "subscribe", "membership fee", "monthly box"],
+                web: .large, shop: .large, custom: .large, webWhy: "Recurring payments", shopWhy: "Recurring payments"),
+        Feature(name: "Payments in the app", words: ["payment", "pay online", "deposit", "tips"],
+                web: .large, shop: nil, custom: nil, webWhy: "Card payments need Stripe setup", shopWhy: "Shopify checkout covers it"),
+        Feature(name: "Gift cards or referrals", words: ["gift card", "referral", "refer a friend"],
+                web: .medium, shop: .medium, custom: .medium, webWhy: "Codes and tracking", shopWhy: "Codes and tracking"),
+        Feature(name: "Chat with customers", words: ["chat", "messaging", "message the"],
+                web: .large, shop: .large, custom: .large, webWhy: "Live messages and alerts", shopWhy: "Live messages and alerts"),
+        Feature(name: "Info pages (FAQ, size guide, About)", words: ["faq", "size guide", "about page", "info page", "menu page"],
+                web: nil, shop: .small, custom: nil, webWhy: "Up to 5 screens are included", shopWhy: "One small screen each"),
+        Feature(name: "Map or locations", words: [" map", "locations", "directions", "store locator"],
+                web: .small, shop: .small, custom: nil, webWhy: "One screen, no new data", shopWhy: "One screen, no new data"),
+    ]
+
+    static func draft(for r: AppRequest, package forced: String? = nil) -> Draft {
+        let wants = (r.wants ?? []).map { $0.lowercased() }
+        let text = " " + ([r.details, r.businessType ?? ""] + wants).joined(separator: " ").lowercased()
+        let type = (r.businessType ?? "").lowercased()
+
+        // 1. Package
+        var pkg: Catalog.Package
+        var why: String
+        if let f = Catalog.package(forced) {
+            pkg = f; why = "You picked \(f.name)."
+        } else if let chosen = Catalog.package(r.plan) {
+            pkg = chosen; why = "They picked \(chosen.name)."
+        } else if wants.contains(where: { $0.contains("team or internal") || $0.contains("shopify add-on") }) {
+            pkg = Catalog.package("Custom App")!; why = "An internal tool or Shopify add-on needs a Custom App."
+        } else if type.contains("shopify") || wants.contains("shopping app") {
+            pkg = Catalog.package("Shop App")!; why = "They sell on Shopify, so their store becomes the app."
+        } else {
+            pkg = Catalog.package("Web App")!; why = "Forms, bookings, and a loyalty card fit a Web App, the simplest start."
+        }
+
+        // 2. What they asked for, matched to what the package covers
+        func size(_ f: Feature, _ p: Catalog.Package) -> Size? { p.name == "Web App" ? f.web : p.name == "Shop App" ? f.shop : f.custom }
+        let asked = features.filter { f in f.words.contains { text.contains($0) } }
+        var lines = asked.map { f -> Line in
+            let s = size(f, pkg)
+            return Line(name: f.name, size: s, why: pkg.name == "Web App" ? f.webWhy : pkg.name == "Shop App" ? f.shopWhy : (s == nil ? "Part of a Custom App" : f.webWhy))
+        }
+        // If they chose a Web App but want a real store, a Shop App is the better fit.
+        var notes: [String] = []
+        if pkg.name == "Web App", type.contains("shopify") || lines.contains(where: { $0.name == "Shopping and checkout" }) {
+            notes.append("They want to sell products. A Shop App would include that and push notifications; consider suggesting it.")
+        }
+        // Three or more large extras on a smaller package: a Custom App is simpler to price.
+        let larges = lines.filter { $0.size == .large }.count
+        if pkg.name != "Custom App" && larges >= 2 {
+            notes.append("\(larges) large extras on a \(pkg.name). A Custom App (from $7,500) may be clearer for both of you.")
+        }
+        if lines.isEmpty {
+            lines = [Line(name: "What they described", size: nil, why: "Nothing beyond the package stood out. Read their note to be sure.")]
+        }
+        if text.contains("android") { notes.append("They mention Android. It's quoted on request, so leave it out of this price and say so.") }
+
+        let rush = (r.timeline ?? "").lowercased().contains("soon")
+        let connector = text.contains("claude") || text.contains(" ai ") || text.contains("ai-")
+        return Draft(package: pkg, packageWhy: why, lines: lines, rush: rush, connector: connector, notes: notes)
+    }
+}
+
+// MARK: Market comparison (same figures as the website's "How we compare")
+
+enum Market {
+    struct Row: Identifiable {
+        var id: String { name }
+        let name: String
+        let note: String
+        let low: Int
+        let high: Int?   // nil = "and up"
+    }
+
+    /// First-year cost of each kind of option, for this package.
+    static func firstYear(package: String?, setup: Int, monthly: Int) -> (us: Int, rows: [Row]) {
+        var rows = [Row(name: "App builder subscription", note: "You design and set it up yourself", low: 150 * 12, high: 1300 * 12)]
+        if package == "Shop App" {
+            rows.append(Row(name: "Premium shopping app platform", note: "Done with you, on their templates", low: 500 * 12, high: 2850 * 12))
+        }
+        rows.append(Row(name: "App agency", note: "Fully custom, for larger budgets", low: 40_000, high: nil))
+        return (setup + monthly * 12, rows)
+    }
+
+    static func range(_ r: Row) -> String {
+        r.high.map { "\(short(r.low)) to \(short($0))" } ?? "\(short(r.low))+"
+    }
+
+    static func short(_ v: Int) -> String {
+        v >= 1000 ? (v % 1000 == 0 ? "$\(v / 1000)k" : String(format: "$%.1fk", Double(v) / 1000)) : "$\(v)"
+    }
+}
