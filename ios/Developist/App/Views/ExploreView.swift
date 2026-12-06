@@ -93,6 +93,10 @@ struct ExploreView: View {
                 let row = HStack(spacing: 14) {
                     Image(app.icon).resizable().scaledToFit().frame(width: 52, height: 52)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        // Outline and soft shadow so light icons don't blend into the linen (same as the website).
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.ink.opacity(0.14), lineWidth: 1))
+                        .shadow(color: Theme.ink.opacity(0.08), radius: 1, y: 1)
+                        .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 5)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(app.name).font(Theme.sans(15, weight: .semibold)).foregroundStyle(Theme.ink)
                         Text(app.line).font(Theme.sans(13)).foregroundStyle(Theme.graphite).multilineTextAlignment(.leading)
