@@ -68,6 +68,12 @@ section .intro{color:var(--mute);max-width:620px;font-size:17px}
 a.app:hover{border-color:var(--ink);transform:translateY(-2px)}
 .app img.ic{display:block;width:52px;height:52px;border-radius:13px;margin-bottom:14px;border:1px solid rgba(11,11,11,.14);box-shadow:0 1px 2px rgba(11,11,11,.08),0 6px 14px -6px rgba(11,11,11,.28);object-fit:cover}
 .app .ics{display:flex;gap:8px}
+.app{position:relative}
+.app a.cover{color:inherit;text-decoration:none}
+.app a.cover::after{content:"";position:absolute;inset:0;border-radius:20px}
+.app a.tag{position:relative;z-index:1;color:inherit;text-decoration:none}
+.app a.tag:hover{background:var(--ink);color:var(--bg)}
+.app:has(a.cover):hover{border-color:var(--ink);transform:translateY(-2px)}
 .tag.soft{border-color:var(--stone);color:var(--mute)}
 .app .ic{width:52px;height:52px;border-radius:13px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:"Instrument Serif",serif;font-style:italic;font-size:26px;margin-bottom:14px}
 .app:nth-child(even) .ic{background:var(--stone);color:var(--ink)}
@@ -156,10 +162,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <p class="lead">We design and build custom iPhone and web apps for small businesses: branded shopping apps, booking and loyalty tools, member spaces, and the behind-the-scenes tools that keep you running. Clear prices, with no agency markup.</p>
   <div class="ctas"><a class="btn" href="#request">Tell us your idea</a><a class="btn ghost" href="#pricing">See pricing</a></div>
   <div class="tiles">
-    <a class="tile" href="https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288" target="_blank" rel="noopener"><div class="shot"><img src="img/gatherist-screen.jpg" alt="The Gatherist home screen" loading="lazy"></div><b>The Gatherist</b>Events, RSVPs, and sign-ups</a>
-    <a class="tile" href="https://apps.apple.com/us/app/furplay-dog-playdates/id6842365030" target="_blank" rel="noopener"><div class="shot"><img src="img/furplay-screen.jpg" alt="Furplay app screen" loading="lazy"></div><b>Furplay</b>A community for dog people</a>
-    <a class="tile" href="#work"><div class="shot"><img src="img/okayist-screen.jpg" alt="The Okayist welcome screen" loading="lazy"></div><b>The Okayist</b>Daily check-ins and alerts</a>
-    <a class="tile" href="#work"><div class="shot"><img src="img/recipist-screen.jpg" alt="The Recipist recipe box screen" loading="lazy"></div><b>The Recipist</b>Recipes, plans, and groceries</a>
+    <a class="tile" href="https://thegatherist.app/" target="_blank" rel="noopener"><div class="shot"><img src="img/gatherist-screen.jpg" alt="The Gatherist home screen" loading="lazy"></div><b>The Gatherist</b>Events, RSVPs, and sign-ups</a>
+    <a class="tile" href="https://furplay.app/" target="_blank" rel="noopener"><div class="shot"><img src="img/furplay-screen.jpg" alt="Furplay app screen" loading="lazy"></div><b>Furplay</b>A community for dog people</a>
+    <a class="tile" href="https://theokayist.app/" target="_blank" rel="noopener"><div class="shot"><img src="img/okayist-screen.jpg" alt="The Okayist welcome screen" loading="lazy"></div><b>The Okayist</b>Daily check-ins and alerts</a>
+    <a class="tile" href="https://therecipist.app/" target="_blank" rel="noopener"><div class="shot"><img src="img/recipist-screen.jpg" alt="The Recipist recipe box screen" loading="lazy"></div><b>The Recipist</b>Recipes, plans, and groceries</a>
   </div>
 </div></header>
 
@@ -177,7 +183,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <section id="build"><div class="wrap">
   <div class="eyebrow">What we build</div>
-  <h2>Apps shaped around <em>how you actually work.</em></h2>
+  <h2>Apps shaped around <em>how you work.</em></h2>
   <div class="builds">
     <div class="build"><h3>Shopping <em>apps</em></h3><p>Your Shopify store as a branded iPhone app, with push notifications, wishlists, rewards, and one-tap reorders.</p></div>
     <div class="build"><h3>Booking <em>and</em> loyalty</h3><p>Appointments, classes, punch cards, and member perks for studios, salons, groomers, and service businesses.</p></div>
@@ -193,15 +199,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <h2>We build <em>our own</em> apps, too.</h2>
   <p class="intro">The Developist makes its own family of apps, so every client project is built on tools we use and maintain every day.</p>
   <div class="work">
-    <a class="app" href="https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288" target="_blank" rel="noopener"><img class="ic" src="img/gatherist-icon.png" alt=""><h3>The Gatherist</h3><p>Invites, RSVPs, and shared costs for hosts.</p><span class="tag">On the App Store</span></a>
-    <a class="app" href="https://apps.apple.com/us/app/furplay-dog-playdates/id6842365030" target="_blank" rel="noopener"><img class="ic" src="img/furplay-icon.png" alt=""><h3>Furplay</h3><p>Playdates, new friends, and dogs to borrow nearby.</p><span class="tag">On the App Store</span></a>
-    <a class="app" href="https://thecontentist.app/" target="_blank" rel="noopener"><img class="ic" src="img/contentist-icon.png" alt=""><h3>The Contentist</h3><p>Plan, create, and post content across platforms.</p><span class="tag">Visit the site</span></a>
-    <a class="app" href="https://thecollabist.app/" target="_blank" rel="noopener"><img class="ic" src="img/collabist-icon.png" alt=""><h3>The Collabist</h3><p>Ambassador programs and giveaways for Shopify brands.</p><span class="tag">Shopify app</span></a>
-    <div class="app"><img class="ic" src="img/collectivist-icon.png" alt=""><h3>The Collectivist</h3><p>Partner scorecards and returns for Shopify Collective.</p><span class="tag">Shopify app</span></div>
-    <a class="app" href="portal.html"><img class="ic" src="img/developist-icon.png" alt=""><h3>The Developist</h3><p>Our client portal for proposals, payments, and files.</p><span class="tag">Client sign in</span></a>
-    <a class="app" href="https://thehourist.com/pages/app" target="_blank" rel="noopener"><img class="ic" src="img/hourist-icon.png" alt=""><h3>The Hourist</h3><p>A planner for busy days and shared family schedules.</p><span class="tag">Visit the site</span></a>
-    <div class="app"><img class="ic" src="img/recipist-icon.png" alt=""><h3>The Recipist</h3><p>Save, organize, and cook from your recipes.</p><span class="tag soft">Coming soon</span></div>
-    <div class="app"><img class="ic" src="img/okayist-icon.png" alt=""><h3>The Okayist</h3><p>A daily check-in, with a backup plan for your pets.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/gatherist-icon.png" alt=""><h3><a class="cover" href="https://thegatherist.app/" target="_blank" rel="noopener">The Gatherist</a></h3><p>Invites, RSVPs, and shared costs for hosts.</p><a class="tag" href="https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288" target="_blank" rel="noopener">On the App Store</a></div>
+    <div class="app"><img class="ic" src="img/furplay-icon.png" alt=""><h3><a class="cover" href="https://furplay.app/" target="_blank" rel="noopener">Furplay</a></h3><p>Playdates, new friends, and dogs to borrow nearby.</p><a class="tag" href="https://apps.apple.com/us/app/furplay-dog-playdates/id6842365030" target="_blank" rel="noopener">On the App Store</a></div>
+    <div class="app"><img class="ic" src="img/okayist-icon.png" alt=""><h3><a class="cover" href="https://theokayist.app/" target="_blank" rel="noopener">The Okayist</a></h3><p>A daily check-in, with a backup plan for your pets.</p><a class="tag" href="https://apps.apple.com/us/app/id6843539868" target="_blank" rel="noopener">On the App Store</a></div>
+    <div class="app"><img class="ic" src="img/recipist-icon.png" alt=""><h3><a class="cover" href="https://therecipist.app/" target="_blank" rel="noopener">The Recipist</a></h3><p>Save, organize, and cook from your recipes.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/hourist-icon.png" alt=""><h3><a class="cover" href="https://thehourist.com/pages/app" target="_blank" rel="noopener">The Hourist</a></h3><p>A planner for busy days and shared family schedules.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/contentist-icon.png" alt=""><h3><a class="cover" href="https://thecontentist.app/" target="_blank" rel="noopener">The Contentist</a></h3><p>Plan, create, and post content across platforms.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/collabist-icon.png" alt=""><h3><a class="cover" href="https://thecollabist.app/" target="_blank" rel="noopener">The Collabist</a></h3><p>Ambassador programs and giveaways for Shopify brands.</p><span class="tag soft">Shopify app, coming soon</span></div>
+    <div class="app"><img class="ic" src="img/collectivist-icon.png" alt=""><h3><a class="cover" href="https://thecollectivist.app/" target="_blank" rel="noopener">The Collectivist</a></h3><p>Partner scorecards and returns for Shopify Collective.</p><span class="tag soft">Shopify app, coming soon</span></div>
+    <div class="app"><img class="ic" src="img/developist-icon.png" alt=""><h3><a class="cover" href="portal.html">The Developist</a></h3><p>Our client portal for proposals, payments, and files.</p><span class="tag">Client sign in</span></div>
     <div class="app"><div class="ics"><img class="ic" src="img/furelise-icon.png" alt="Fur Elise app icon"><img class="ic" src="img/elisegalleria-icon.png" alt="Elise Galleria app icon"></div><h3>Shopping apps</h3><p>Branded iPhone shopping apps for two pet brands.</p><span class="tag soft">Coming soon</span></div>
   </div>
 </div></section>
