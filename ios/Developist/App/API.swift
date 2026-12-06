@@ -308,8 +308,19 @@ final class API: @unchecked Sendable {
         return data
     }
 
+    static let notLiveYet = "This part of the app isn't switched on yet. Please try again soon."
+
     private static func message(from data: Data, status: Int) -> String {
         if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            // A table or function that isn't set up on the server yet (PostgREST
+            // PGRST205 / PGRST202, or a 404 from a missing function): show a calm
+            // note instead of the raw database text.
+            let code = json["code"] as? String ?? ""
+            let raw = (json["message"] as? String ?? "") + (json["msg"] as? String ?? "")
+            if code == "PGRST205" || code == "PGRST202" || code == "42P01" || code == "42883"
+                || raw.contains("Could not find the") || raw.contains("does not exist") {
+                return notLiveYet
+            }
             for key in ["msg", "message", "error_description", "error"] {
                 if let text = json[key] as? String, !text.isEmpty { return text }
             }
