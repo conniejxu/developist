@@ -109,6 +109,7 @@ dialog.zoom img{height:88vh;max-width:92vw;object-fit:contain;border-radius:28px
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
 .plan{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:30px;display:flex;flex-direction:column}
 .plan.feat{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plan .badge{display:inline-block;margin-left:8px;vertical-align:2px;font-size:10px;letter-spacing:.08em;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--ink);font-weight:600}
 .plan .name{font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
 .plan .price{font-family:"Instrument Serif",serif;font-size:54px;line-height:1;margin:18px 0 4px}
 .plan .price small{font-family:Inter,sans-serif;font-size:14px;color:var(--mute)}
@@ -252,7 +253,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <a class="btn ghost" href="#request" data-plan="Web App">Request a Web App</a>
     </div>
     <div class="plan feat">
-      <div class="name">Shop App</div>
+      <div class="name">Shop App <span class="badge">Best for Shopify brands</span></div>
       <div class="price">$3,500 <small>setup</small></div>
       <div class="monthly">+ $199 a month</div>
       <p class="desc">Your Shopify store as a branded iPhone app, published under your own name on the App Store.</p>
