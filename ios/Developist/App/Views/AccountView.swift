@@ -48,7 +48,7 @@ struct AccountView: View {
                         if studios.live || state.inSample {
                             Button { startStudio = true } label: {
                                 RoomRow(symbol: "building.2", title: state.isAdmin ? "Start another studio" : "Run your own studio",
-                                        detail: "For developers and agencies. Starts free.", alert: false)
+                                        detail: "Free to start", alert: false)
                             }.buttonStyle(.plain)
                         }
                         Button("Turn on notifications") { Push.requestAndRegister() }.buttonStyle(SecondaryButtonStyle())
