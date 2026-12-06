@@ -36,8 +36,8 @@ struct AccountView: View {
                         Eyebrow(text: "The Developist")
                         Link("Website", destination: SupabaseConfig.site)
                         Link("Email us", destination: URL(string: "mailto:info@thedevelopist.com")!)
-                        Link("Privacy", destination: SupabaseConfig.site.appendingPathComponent("privacy.html"))
-                        Link("Terms", destination: SupabaseConfig.site.appendingPathComponent("terms.html"))
+                        Link("Privacy", destination: URL(string: "https://thedevelopist.com/privacy/")!)
+                        Link("Terms", destination: URL(string: "https://thedevelopist.com/terms/")!)
                     }
                     .font(Theme.sans(15, weight: .medium))
                     .card()

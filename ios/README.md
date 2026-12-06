@@ -28,7 +28,7 @@ developist_sign_agreement, developist_toggle_task, is_developist_admin, and the 
 1. Run `backend/app.sql` in Supabase "Connie Apps" (needs Connie's OK). Until then push tokens and Delete account
    quietly fail; Delete account shows an email fallback.
 2. App Store Connect: create the app with bundle id com.conniexu.developist (Push Notifications capability on).
-3. Privacy and terms pages at thedevelopist.com/privacy.html and /terms.html (the Account tab links there).
+3. Privacy and terms pages at thedevelopist.com/privacy/ and /terms/ (the Account tab links there).
 4. App Review demo account: an email/password user with a sample project (the sign-in screen has "Sign in with a password").
 
 ## Later (1.1, after the LLC, EIN and Stripe)
