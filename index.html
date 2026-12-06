@@ -38,7 +38,13 @@ nav .btn{padding:9px 16px;font-size:14px}
 .hero h1{font-size:clamp(48px,8vw,96px);max-width:900px;margin:18px 0 24px}
 .hero p.lead{font-size:19px;max-width:600px;color:#2d2a26}
 .hero .ctas{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap}
-.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 72px)/4.4);gap:18px;margin-top:72px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px;scrollbar-width:thin}
+.tilebar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:64px}
+.tilebar span{font-size:14px;color:var(--mute)}
+.tilebar .arr{display:flex;gap:8px}
+.tilebar button{width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:20px;cursor:pointer;line-height:1;transition:background .2s,color .2s,opacity .2s}
+.tilebar button:hover{background:var(--ink);color:#F4F0E8}
+.tilebar button:disabled{opacity:.25;cursor:default;background:transparent;color:var(--ink)}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 72px)/4.4);gap:18px;margin-top:20px;scroll-behavior:smooth;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px;scrollbar-width:thin}
 .tiles .tile{scroll-snap-align:start}
 .tile .tn{display:flex;align-items:center;gap:8px;font-family:"Instrument Serif",serif;font-style:italic;font-size:22px;color:var(--ink);line-height:1.1;margin:14px 0 2px}
 .tile .tn img{width:24px;height:24px;border-radius:6px;border:1px solid rgba(11,11,11,.14);flex:none}
@@ -204,16 +210,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <h1>Your business, <em>in their pocket.</em></h1>
   <p class="lead">We design and build custom iPhone and web apps for small businesses: branded shopping apps, booking and loyalty tools, member spaces, and the behind-the-scenes tools that keep you running. Clear prices, with no agency markup.</p>
   <div class="ctas"><a class="btn" href="#request">Tell us your idea</a><a class="btn ghost" href="#pricing">See pricing</a></div>
+  <div class="tilebar"><span>Swipe through 9 of our apps. Tap one to see every screen.</span><div class="arr"><button type="button" class="prev" aria-label="Previous apps">&larr;</button><button type="button" class="next" aria-label="More apps">&rarr;</button></div></div>
   <div class="tiles">
-    <a class="tile" href="#work" data-app="The Gatherist"><div class="shot"><img src="img/gatherist-screen.jpg" alt="The Gatherist app screen" loading="lazy"></div><span class="tn"><img src="img/gatherist-icon.png" alt="">The Gatherist</span>Events, RSVPs, and sign-ups</a>
-    <a class="tile" href="#work" data-app="Furplay"><div class="shot"><img src="img/furplay-screen.jpg" alt="Furplay app screen" loading="lazy"></div><span class="tn"><img src="img/furplay-icon.png" alt="">Furplay</span>A community for dog people</a>
-    <a class="tile" href="#work" data-app="The Okayist"><div class="shot"><img src="img/okayist-screen.jpg" alt="The Okayist app screen" loading="lazy"></div><span class="tn"><img src="img/okayist-icon.png" alt="">The Okayist</span>Daily check-ins and alerts</a>
-    <a class="tile" href="#work" data-app="The Recipist"><div class="shot"><img src="img/recipist-screen.jpg" alt="The Recipist app screen" loading="lazy"></div><span class="tn"><img src="img/recipist-icon.png" alt="">The Recipist</span>Recipes, plans, and groceries</a>
-    <a class="tile" href="#work" data-app="The Hourist"><div class="shot"><img src="img/hourist-screen.jpg" alt="The Hourist app screen" loading="lazy"></div><span class="tn"><img src="img/hourist-icon.png" alt="">The Hourist</span>Days, weeks, and family plans</a>
-    <a class="tile" href="#work" data-app="The Contentist"><div class="shot"><img src="img/contentist-screen.jpg" alt="The Contentist app screen" loading="lazy"></div><span class="tn"><img src="img/contentist-icon.png" alt="">The Contentist</span>Content plans and posts</a>
-    <a class="tile" href="#work" data-app="Fur Elise"><div class="shot"><img src="img/furelise-screen.jpg" alt="Fur Elise app screen" loading="lazy"></div><span class="tn"><img src="img/furelise-icon.png" alt="">Fur Elise</span>A branded shopping app</a>
-    <a class="tile" href="#work" data-app="Elise Galleria"><div class="shot"><img src="img/elisegalleria-screen.jpg" alt="Elise Galleria app screen" loading="lazy"></div><span class="tn"><img src="img/elisegalleria-icon.png" alt="">Elise Galleria</span>A multi-brand pet shop</a>
-    <a class="tile" href="#work" data-app="The Developist"><div class="shot"><img src="img/developist-screen.jpg" alt="The Developist app screen" loading="lazy"></div><span class="tn"><img src="img/developist-icon.png" alt="">The Developist</span>Our client app</a>
+    <a class="tile" href="#work" data-app="The Gatherist"><div class="shot"><img src="img/gatherist-screen.jpg" alt="The Gatherist app screen" ></div><span class="tn"><img src="img/gatherist-icon.png" alt="">The Gatherist</span>Events, RSVPs, and sign-ups</a>
+    <a class="tile" href="#work" data-app="Furplay"><div class="shot"><img src="img/furplay-screen.jpg" alt="Furplay app screen" ></div><span class="tn"><img src="img/furplay-icon.png" alt="">Furplay</span>A community for dog people</a>
+    <a class="tile" href="#work" data-app="The Okayist"><div class="shot"><img src="img/okayist-screen.jpg" alt="The Okayist app screen" ></div><span class="tn"><img src="img/okayist-icon.png" alt="">The Okayist</span>Daily check-ins and alerts</a>
+    <a class="tile" href="#work" data-app="The Recipist"><div class="shot"><img src="img/recipist-screen.jpg" alt="The Recipist app screen" ></div><span class="tn"><img src="img/recipist-icon.png" alt="">The Recipist</span>Recipes, plans, and groceries</a>
+    <a class="tile" href="#work" data-app="The Hourist"><div class="shot"><img src="img/hourist-screen.jpg" alt="The Hourist app screen" ></div><span class="tn"><img src="img/hourist-icon.png" alt="">The Hourist</span>Days, weeks, and family plans</a>
+    <a class="tile" href="#work" data-app="The Contentist"><div class="shot"><img src="img/contentist-screen.jpg" alt="The Contentist app screen" ></div><span class="tn"><img src="img/contentist-icon.png" alt="">The Contentist</span>Content plans and posts</a>
+    <a class="tile" href="#work" data-app="Fur Elise"><div class="shot"><img src="img/furelise-screen.jpg" alt="Fur Elise app screen" ></div><span class="tn"><img src="img/furelise-icon.png" alt="">Fur Elise</span>A branded shopping app</a>
+    <a class="tile" href="#work" data-app="Elise Galleria"><div class="shot"><img src="img/elisegalleria-screen.jpg" alt="Elise Galleria app screen" ></div><span class="tn"><img src="img/elisegalleria-icon.png" alt="">Elise Galleria</span>A multi-brand pet shop</a>
+    <a class="tile" href="#work" data-app="The Developist"><div class="shot"><img src="img/developist-screen.jpg" alt="The Developist app screen" ></div><span class="tn"><img src="img/developist-icon.png" alt="">The Developist</span>Our client app</a>
   </div>
 </div></header>
 
@@ -432,6 +439,13 @@ const SHOW = {"The Gatherist": {"id": "gatherist", "shots": ["img/gatherist-scre
   }));
   d.addEventListener('click',ev=>{ if(ev.target===d) d.close(); });
 })();
+</script>
+<script>
+(function(){var t=document.querySelector('.tiles'),p=document.querySelector('.tilebar .prev'),n=document.querySelector('.tilebar .next');if(!t)return;
+function step(){var a=t.querySelector('.tile');return a?(a.getBoundingClientRect().width+18)*2:300}
+function upd(){p.disabled=t.scrollLeft<4;n.disabled=t.scrollLeft+t.clientWidth>=t.scrollWidth-4}
+p.onclick=function(){t.scrollBy({left:-step(),behavior:'smooth'})};n.onclick=function(){t.scrollBy({left:step(),behavior:'smooth'})};
+t.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();})();
 </script>
 </body>
 </html>
