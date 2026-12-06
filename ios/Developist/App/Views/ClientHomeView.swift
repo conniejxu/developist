@@ -84,8 +84,10 @@ struct ClientHomeView: View {
             // Row Level Security only returns projects for this email (and every project for admins,
             // so filter by email to show an admin their own client view).
             let all: [Project] = try await API.shared.select("developist_projects", ["order": "created_at.desc"])
-            let me = state.email ?? ""
-            projects = all.filter { $0.clientEmail.lowercased() == me }
+            // Teammates (teams.sql) see the projects they were invited to. Until that's live this stays empty.
+            let mine: [Member] = (try? await API.shared.select("developist_members", ["email": "eq.\(me)"])) ?? []
+            let teamIDs = Set(mine.map(\.projectId))
+            projects = all.filter { $0.clientEmail.lowercased() == me || teamIDs.contains($0.id) }
             error = nil
         } catch {
             self.error = error.localizedDescription
