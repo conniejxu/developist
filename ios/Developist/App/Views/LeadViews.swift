@@ -4,6 +4,7 @@ import SwiftUI
 struct LeadChat: View {
     let request: AppRequest
     let studio: Bool
+    var onSent: () async -> Void = {}
     @State private var messages: [LeadMessage] = []
     @State private var draft = ""
     @State private var sending = false
@@ -13,7 +14,7 @@ struct LeadChat: View {
         VStack(alignment: .leading, spacing: 10) {
             Eyebrow(text: studio ? "Messages with \(request.name.split(separator: " ").first.map(String.init) ?? request.name)" : "Messages with the studio")
             if messages.isEmpty {
-                Text(studio ? "Reply here. If they have the app, they get a notification." : "Ask anything about your request. We reply within 1 business day.")
+                Text(studio ? "Reply here. They get a notification if they have the app, and the request moves to Replied." : "Ask anything about your request. We reply within 1 business day. No call needed.")
                     .font(Theme.sans(13)).foregroundStyle(Theme.graphite)
             }
             ForEach(messages) { m in
@@ -57,6 +58,7 @@ struct LeadChat: View {
         do {
             let m: LeadMessage = try await API.shared.insert("developist_lead_messages", row)
             messages.append(m); draft = ""; error = nil
+            await onSent()
             _ = try? await API.shared.function("developist-request", ["action": studio ? "tell" : "notify", "request_id": request.id.uuidString.lowercased(),
                                                                   "event": "lead_message", "detail": m.body], auth: true)
         } catch { self.error = error.localizedDescription }
@@ -108,8 +110,15 @@ struct LeadRoomView: View {
                     }.card()
                 }
                 LeadChat(request: request, studio: false)
-                Button { booking = true } label: { Label(booked ? "Call booked" : "Book a call", systemImage: "calendar.badge.plus") }
-                    .buttonStyle(SecondaryButtonStyle())
+                VStack(alignment: .leading, spacing: 8) {
+                    Button { booking = true } label: { Label(booked ? "Call booked" : "Book a call (optional)", systemImage: "calendar.badge.plus") }
+                        .buttonStyle(SecondaryButtonStyle())
+                    HStack(spacing: 2) {
+                        Text("Rather not talk on the phone? Just write above. You never need a call to get a quote or build your app.")
+                            .font(Theme.sans(12)).foregroundStyle(Theme.graphite).fixedSize(horizontal: false, vertical: true)
+                        InfoButton(topic: .talk)
+                    }
+                }
             }
             .padding(20)
         }

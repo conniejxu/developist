@@ -66,7 +66,10 @@ struct ProjectRoomView: View {
                     NavigationLink { FilesView(store: store) } label: {
                         RoomLine(title: "Brand files and uploads",
                                  detail: store.files.isEmpty ? "Logo, colors, photos, copy" : "\(store.files.count) file\(store.files.count == 1 ? "" : "s")",
-                                 alert: false, last: true)
+                                 alert: false)
+                    }
+                    NavigationLink { TeamView(store: store) } label: {
+                        RoomLine(title: "Team and how we talk", detail: teamStatus, alert: false, last: true)
                     }
                 }
                 if let error = store.error { Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay) }
@@ -102,6 +105,7 @@ struct ProjectRoomView: View {
             case .plan: PlanView(store: store)
             case .calls: MeetingsView(store: store)
             case .handoff: HandoffView(store: store)
+            case .team: TeamView(store: store)
             case .meeting(let id):
                 if let m = store.meetings.first(where: { $0.id == id }) {
                     MeetingDetailView(meeting: m, studio: store.studio) { await store.load() }
@@ -120,6 +124,7 @@ struct ProjectRoomView: View {
                     Text("\(p.stageInfo.label) · usually \(t)").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
                 }
                 if p.rush == true { HStack(spacing: 0) { Pill(text: "Rush", symbol: "bolt"); InfoButton(topic: .rush) } }
+                if store.studio, let badge = store.talk.badge { Pill(text: badge, symbol: store.talk == .messages ? "text.bubble" : "phone") }
             }
         }
         .padding(.top, 4)
@@ -142,7 +147,13 @@ struct ProjectRoomView: View {
         }
     }
 
-    private var needsSignature: Bool { !store.studio && p.agreementText != nil && p.agreementSignedAt == nil }
+    private var teamStatus: String {
+        let n = store.members.count + 1
+        let people = n == 1 ? "Just \(store.isMainClient ? "you" : p.clientName)" : "\(n) people"
+        return "\(people) · \(store.talk.label)"
+    }
+
+    private var needsSignature: Bool { !store.studio && store.canApprove && p.agreementText != nil && p.agreementSignedAt == nil }
     private var agreementStatus: String {
         if let at = p.agreementSignedAt { return "Signed \(Fmt.day(at))" }
         if p.agreementText != nil { return store.studio ? "Sent, waiting for signature" : "Ready for you to sign" }
@@ -299,6 +310,8 @@ struct ProposalView: View {
                     if let at = p.agreementSignedAt {
                         Label("Signed by \(p.agreementSignedName ?? "") on \(Fmt.day(at))", systemImage: "checkmark.seal")
                             .font(Theme.sans(15, weight: .medium)).foregroundStyle(Theme.moss)
+                    } else if !store.studio && !store.canApprove {
+                        OwnerOnlyNote(store: store, what: "sign the agreement")
                     } else if !store.studio {
                         VStack(alignment: .leading, spacing: 10) {
                             Field(label: "Type your full name to sign", text: $signName)

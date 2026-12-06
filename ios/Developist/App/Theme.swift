@@ -107,6 +107,13 @@ struct SecondaryButtonStyle: ButtonStyle {
     }
 }
 
+/// Lets one button switch between button styles.
+struct AnyButtonStyle: ButtonStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: ButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
+}
+
 struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content

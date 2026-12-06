@@ -89,7 +89,15 @@ const EVENTS: Record<string, string> = {
   signed: "signed the agreement", message: "sent a message", task: "checked off a task", files: "uploaded files",
   approved: "approved a checkpoint", changes: "asked for changes", change: "sent a change request", cancel: "asked to cancel their plan",
   change_ok: "approved a price", change_no: "declined a price", kept_plan: "kept their plan", booked: "booked a call", lead_message: "sent a message",
+  team: "added a teammate", talk: "changed how they like to talk",
 };
+// The main client plus teammates (teams.sql). Falls back to the main client until teams.sql is run.
+async function teamEmails(pid: string, main: string): Promise<string[]> {
+  const { data, error } = await db.rpc("developist_team_emails", { p: pid });
+  const list = !error && Array.isArray(data) ? data.map((x: unknown) => String(x).toLowerCase()) : [];
+  return Array.from(new Set([main.toLowerCase(), ...list]));
+}
+
 async function notify(req: Request, b: Record<string, unknown>) {
   const email = await caller(req);
   const event = s(b.event, 20), pid = s(b.project_id, 40), rid = s(b.request_id, 40);
@@ -97,7 +105,9 @@ async function notify(req: Request, b: Record<string, unknown>) {
   let who = "";
   if (/^[0-9a-f-]{36}$/.test(pid)) {
     const { data: p } = await db.from("developist_projects").select("business,client_email").eq("id", pid).single();
-    if (!p || p.client_email.toLowerCase() !== email) return { ok: false };
+    if (!p) return { ok: false };
+    const team = await teamEmails(pid, p.client_email);
+    if (!team.includes(email)) return { ok: false };
     who = p.business;
   } else if (/^[0-9a-f-]{36}$/.test(rid)) {
     const { data: r } = await db.from("developist_requests").select("name,business,email").eq("id", rid).single();
@@ -130,17 +140,17 @@ async function tell(req: Request, b: Record<string, unknown>) {
   if (!email || !(await adminEmails()).includes(email)) return { ok: false };
   const event = s(b.event, 20), pid = s(b.project_id, 40), rid = s(b.request_id, 40);
   if (!TELL[event]) return { ok: false };
-  let to = "";
+  let to: string[] = [];
   if (/^[0-9a-f-]{36}$/.test(pid)) {
     const { data: p } = await db.from("developist_projects").select("client_email").eq("id", pid).single();
-    to = p?.client_email ?? "";
+    if (p?.client_email) to = await teamEmails(pid, p.client_email);
   } else if (/^[0-9a-f-]{36}$/.test(rid)) {
     const { data: r } = await db.from("developist_requests").select("email").eq("id", rid).single();
-    to = r?.email ?? "";
+    if (r?.email) to = [r.email.toLowerCase()];
   }
-  if (!to) return { ok: false };
+  if (!to.length) return { ok: false };
   const [title, body] = TELL[event](s(b.detail, 300));
-  const sent = await push([to.toLowerCase()], title, body || "Open the app to see it.", pid ? { project: pid } : { request: rid });
+  const sent = await push(to, title, body || "Open the app to see it.", pid ? { project: pid } : { request: rid });
   return { ok: true, sent };
 }
 
@@ -189,6 +199,7 @@ Deno.serve(async (req) => {
     name: s(b.name, 120), email: s(b.email, 200).toLowerCase(), business: s(b.business, 160), website: s(b.website, 300),
     business_type: s(b.business_type, 80), details: s(b.details, 5000), plan: s(b.plan, 40), budget: s(b.budget, 40),
     timeline: s(b.timeline, 40), heard: s(b.heard, 200),
+    talk: ["messages", "calls", "either"].includes(s(b.talk, 10)) ? s(b.talk, 10) : null,
     wants: Array.isArray(b.wants) ? b.wants.filter((w) => typeof w === "string").slice(0, 10).map((w) => (w as string).slice(0, 60)) : [],
   };
   if (!r.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email) || r.details.length < 10) return out({ error: "missing fields" }, 400);

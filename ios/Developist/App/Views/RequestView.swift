@@ -15,6 +15,7 @@ struct RequestView: View {
     @State private var budget = ""
     @State private var timeline = ""
     @State private var heard = ""
+    @State private var talk = UserDefaults.standard.string(forKey: "developist.talk") ?? "either"
     @State private var sending = false
     @State private var error: String?
     @State private var sent = false
@@ -66,6 +67,15 @@ struct RequestView: View {
                 picker("Package", $plan, ["Web App", "Shop App", "Custom App"], none: "Not sure yet")
                 picker("Budget", $budget, Catalog.budgets)
                 picker("When do you want to start?", $timeline, Catalog.timelines)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 2) { Text("How do you like to talk?").font(Theme.sans(13, weight: .medium)).foregroundStyle(Theme.graphite); InfoButton(topic: .talk) }
+                    FlowLayout(spacing: 6) {
+                        ForEach(TalkPref.allCases) { t in
+                            Button { talk = t.rawValue } label: { Pill(text: t.label, selected: talk == t.rawValue) }.buttonStyle(.plain)
+                        }
+                    }
+                    Text(TalkPref(rawValue: talk)?.detail ?? "").font(Theme.sans(12)).foregroundStyle(Theme.graphite)
+                }
                 Field(label: "How did you hear about us? (optional)", text: $heard)
                 if let error { Text(error).font(Theme.sans(14)).foregroundStyle(Theme.clay) }
                 Button(sending ? "Sending..." : "Send request") { Task { await send() } }
@@ -82,7 +92,7 @@ struct RequestView: View {
             Spacer()
             Image(systemName: "checkmark.circle").font(.system(size: 44, weight: .light))
             SectionTitle(upright: "Thanks, we got", italic: "your request.", size: 34).multilineTextAlignment(.center)
-            Text("We'll email \(email) within two business days. If we move ahead, your proposal, contract, and payments show up under My project.")
+            Text("We'll reply \(talk == "messages" ? "in writing, " : "")within two business days at \(email). If we move ahead, your proposal, contract, and payments show up under My project.")
                 .font(Theme.sans(15)).foregroundStyle(Theme.graphite).multilineTextAlignment(.center)
             Spacer()
         }
@@ -117,8 +127,9 @@ struct RequestView: View {
                 "name": name.trimmed, "email": email.trimmed.lowercased(), "business": business.trimmed,
                 "website": website.trimmed, "business_type": businessType, "wants": Array(wants),
                 "details": details.trimmed, "plan": plan, "budget": budget, "timeline": timeline,
-                "heard": heard.trimmed.isEmpty ? "iPhone app" : heard.trimmed + " (iPhone app)",
+                "heard": heard.trimmed.isEmpty ? "iPhone app" : heard.trimmed + " (iPhone app)", "talk": talk,
             ], auth: false)
+            UserDefaults.standard.set(talk, forKey: "developist.talk")
             sent = true
         } catch {
             self.error = error.localizedDescription

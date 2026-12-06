@@ -39,6 +39,7 @@ struct Project: Codable, Identifiable, Hashable {
     var handoff: [String: String]?
     var handoffDoneAt: Date?
     var warrantyUntil: String?
+    var talk: String?
 
     var due: Date? { dueDate.flatMap(Day.parse) }
     var started: Date? { startDate.flatMap(Day.parse) }
@@ -134,6 +135,7 @@ struct AppRequest: Codable, Identifiable, Hashable {
     var quoteMonthly: Int?
     var notes: String?
     var followUp: String?
+    var talk: String?
 
     var title: String { (business?.isEmpty == false ? business : nil) ?? name }
     var isOpen: Bool { !["won", "lost", "spam"].contains(status) }
@@ -144,12 +146,89 @@ enum RequestStatus: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .new: "New"; case .replied: "Replied"; case .call: "Call booked"; case .quoted: "Quoted"
+        case .new: "New"; case .replied: "Replied"; case .call: "Talking"; case .quoted: "Quoted"
         case .won: "Won"; case .lost: "Lost"; case .spam: "Spam"
+        }
+    }
+    /// What the stage means, in one line.
+    var meaning: String {
+        switch self {
+        case .new: "Just came in. Nobody has answered yet."
+        case .replied: "You've answered once. Waiting to hear back."
+        case .call: "You're working out the details, by message or on a call."
+        case .quoted: "They have a price. Waiting for a yes."
+        case .won: "They said yes and the project has started."
+        case .lost: "They passed or went quiet. Kept for your records."
+        case .spam: "Not a real request. Hidden everywhere."
+        }
+    }
+    /// What the client sees on their side.
+    var clientSees: String {
+        switch self {
+        case .new: "\"We got it\""
+        case .replied, .call: "\"Talking it through\""
+        case .quoted: "Your quote, with a note to reply to go ahead"
+        case .won: "\"Project started\" and their project room"
+        case .lost: "\"Talking it through\" (nothing changes for them)"
+        case .spam: "Nothing new"
+        }
+    }
+    /// Where it shows up for you.
+    var listEffect: String {
+        switch self {
+        case .new: "Open list, and Today as a new request"
+        case .replied, .call, .quoted: "Open list. Today only when they write or a follow-up is due"
+        case .won: "Won list. The project lives under Projects"
+        case .lost: "All list only. Counts toward your win rate"
+        case .spam: "Nowhere. Not counted in your win rate"
+        }
+    }
+    /// The next thing to do from this stage.
+    var nextStep: String {
+        switch self {
+        case .new: "Reply in the chat below. It moves to Replied on its own."
+        case .replied: "If you're talking it over, set Talking. Set a follow-up so it doesn't go cold."
+        case .call: "When you know the scope, build the quote below and send it."
+        case .quoted: "Follow up in 3 days if you haven't heard. When they say yes, tap Start project."
+        case .won: "Everything happens in the project room now."
+        case .lost: "Nothing to do. You can reopen it by picking another stage."
+        case .spam: "Nothing to do."
         }
     }
 }
 
+/// How a client likes to talk: messages only, calls, or either.
+enum TalkPref: String, CaseIterable, Identifiable {
+    case messages, either, calls
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .messages: "Messages only"
+        case .either: "Either is fine"
+        case .calls: "I like a quick call"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .messages: "Everything in writing, here in the app. No calls, ever."
+        case .either: "Mostly messages, with a call when it saves time."
+        case .calls: "Talk things through on FaceTime, phone, or Meet."
+        }
+    }
+    var badge: String? { self == .messages ? "Prefers messages" : self == .calls ? "Likes calls" : nil }
+}
+
+/// A teammate on a client's project.
+struct Member: Codable, Identifiable, Hashable {
+    let id: UUID
+    var projectId: UUID
+    var email: String
+    var name: String?
+    var role: String
+    var createdAt: Date?
+    var isOwner: Bool { role == "owner" }
+    var display: String { (name?.isEmpty == false ? name : nil) ?? email }
+}
 
 /// Dates stored as plain days (yyyy-MM-dd).
 enum Day {

@@ -136,7 +136,7 @@ enum Catalog {
 
     static let steps: [(String, String)] = [
         ("Tell us about your business", "Send a request here. We reply within two business days."),
-        ("Get a clear quote", "A short call, then a fixed price and timeline in your project room."),
+        ("Get a clear quote", "We talk it through by message, or a short call if you prefer. Then a fixed price and timeline."),
         ("Sign and start", "Sign the agreement and pay half to begin. Upload your brand files."),
         ("Test it on your phone", "Try every screen before launch and tell us what to change."),
         ("Launch and grow", "We publish it and keep it updated on your monthly plan."),

@@ -66,6 +66,32 @@ enum Reminders {
         }
     }
 
+    /// The studio's follow-up nudge for a request: 9 AM on the chosen day. Passing nil clears it.
+    static func followUp(_ request: AppRequest, on day: Date?) {
+        let center = UNUserNotificationCenter.current()
+        let id = "\(prefix)studio.follow.\(request.id.uuidString)"
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        guard let day else { return }
+        let cal = Calendar.current
+        let fire = cal.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
+        guard fire > Date() else { return }
+        Task {
+            var settings = await center.notificationSettings()
+            if settings.authorizationStatus == .notDetermined {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+                settings = await center.notificationSettings()
+            }
+            guard settings.authorizationStatus == .authorized else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Follow up with \(request.title)"
+            content.body = "\(RequestStatus(rawValue: request.status)?.label ?? "Open") since \(request.createdAt.map(Fmt.day) ?? "recently"). A short note keeps it warm."
+            content.sound = .default
+            content.userInfo = ["request": request.id.uuidString.lowercased()]
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(60, fire.timeIntervalSinceNow), repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
+
     /// 10 AM local time, n days from now.
     private static func morning(inDays n: Int) -> Date {
         let cal = Calendar.current

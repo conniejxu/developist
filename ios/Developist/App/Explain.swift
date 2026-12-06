@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Plain-language answers behind every (i) in the app. The website uses the same words.
 enum Explain: String, Identifiable, CaseIterable {
-    case extras, connector, rush, membership, cancel, changes, checkpoints, payments, lateness, handoff, calls, recording, revenueShare, founding
+    case extras, connector, rush, membership, cancel, changes, checkpoints, payments, lateness, handoff, calls, recording, revenueShare, founding, requestStages, quoteGuide, team, talk
 
     var id: String { rawValue }
 
@@ -22,6 +22,10 @@ enum Explain: String, Identifiable, CaseIterable {
         case .recording: "Recording and notes"
         case .revenueShare: "Revenue share"
         case .founding: "Founding client price"
+        case .requestStages: "Request stages"
+        case .quoteGuide: "Pricing a quote"
+        case .team: "Your team"
+        case .talk: "Messages or calls"
         }
     }
 
@@ -85,6 +89,22 @@ enum Explain: String, Identifiable, CaseIterable {
         case .founding: [
             "Our first 5 clients get 20% off setup in exchange for letting us show the app as a case study.",
         ]
+        case .requestStages: [
+            "The stage is your own label for where a request stands. It never sends anything by itself.",
+            "It decides which list the request sits in, what shows on Today, and the small progress line the client sees on their side. Replying, sending a quote, and starting the project move it for you, so most of the time you won't tap these at all.",
+        ]
+        case .quoteGuide: [
+            "Start from the package that fits, then add a size for each thing they asked for that the package doesn't include. The numbers below update as you go.",
+            "Price the result for their business, not your hours. A rewards page that brings customers back is worth the same to them whether it took you a day or a week. Hours only matter as a floor, so you never work for less than $95 an hour.",
+        ]
+        case .team: [
+            "Add the people who help run the business, like a manager or a partner. Everyone on the team sees the project, messages, files, and calls, and gets the same notifications.",
+            "Owners can also approve designs and prices, sign, and change or cancel the plan. Staff can do everything else, and can ask an owner to approve.",
+        ]
+        case .talk: [
+            "Calls are always optional, including the first one. Everything, from your first question to launch, can happen in writing here in the app.",
+            "If you'd like a call, book one in times that work for you. If you'd rather not, choose Messages only and we'll never ask.",
+        ]
         }
     }
 
@@ -126,6 +146,28 @@ enum Explain: String, Identifiable, CaseIterable {
             "Calls are 15 to 60 minutes",
             "Book at least a day ahead, up to 3 weeks out",
             "You'll get a reminder before the call",
+        ]
+        case .requestStages: [
+            "New: just came in. Shows on Today. Client sees \"We got it\".",
+            "Replied: you've answered once. Set for you when you reply.",
+            "Talking: you're working out details, by message or call.",
+            "Quoted: they have a price. Set for you when you send a quote, and they see it.",
+            "Won: they said yes. Set for you by Start project.",
+            "Lost: they passed. Moves out of Open, counts in your win rate.",
+            "Spam: hidden everywhere and not counted.",
+        ]
+        case .quoteGuide: [
+            "Web App $1,500, Shop App $3,500, Custom App from $7,500",
+            "Small extra $500: a screen with no new data (FAQ, size guide)",
+            "Medium extra $1,000: saves data or talks to their store (wishlist, reviews, quiz)",
+            "Large extra from $2,000: accounts, payments, or another service (booking, loyalty)",
+            "Rush +25%, founding client −20%, both on setup only",
+            "If the total is far above their budget, offer a smaller first version and list the rest as later extras",
+        ]
+        case .team: [
+            "Up to 10 people per project",
+            "Owners: approve, sign, pay, change or cancel the plan, invite people",
+            "Staff: see everything, message, upload files, tick their checklist items, ask for changes, book calls",
         ]
         default: []
         }

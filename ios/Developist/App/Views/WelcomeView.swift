@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// First open: three quick questions, then a suggested package with its price. Skippable, shown once.
+/// First open: four quick questions, then a suggested package with its price. Skippable, shown once.
 struct WelcomeView: View {
     @Environment(AppState.self) private var state
     @State private var step = 0
     @State private var business: String?
     @State private var wants: Set<String> = []
     @State private var timing: String?
+    @State private var talk: String?
     @State private var forward = true
 
     private let businesses = [
@@ -44,6 +45,9 @@ struct WelcomeView: View {
                 case 2: question(upright: "When do you", italic: "need it?", note: nil) {
                     choices(timings, selected: { timing == $0 }) { timing = $0 }
                 }
+                case 3: question(upright: "How do you like", italic: "to talk?", note: "Calls are always optional, even the first one.") {
+                    choices(TalkPref.allCases.map { ($0.rawValue, $0.label) }, selected: { talk == $0 }) { talk = $0 }
+                }
                 default: suggestion
                 }
             }
@@ -59,7 +63,8 @@ struct WelcomeView: View {
         .sensoryFeedback(.selection, trigger: wants)
         .sensoryFeedback(.selection, trigger: business)
         .sensoryFeedback(.selection, trigger: timing)
-        .sensoryFeedback(.success, trigger: step) { _, new in new == 3 }
+        .sensoryFeedback(.selection, trigger: talk)
+        .sensoryFeedback(.success, trigger: step) { _, new in new == 4 }
     }
 
     // MARK: Pieces
@@ -76,14 +81,14 @@ struct WelcomeView: View {
                 StudioMark(size: 15)
             }
             Spacer()
-            if step < 3 {
+            if step < 4 {
                 HStack(spacing: 4) {
-                    ForEach(0..<3, id: \.self) { i in
+                    ForEach(0..<4, id: \.self) { i in
                         Capsule().fill(i <= step ? Theme.ink : Theme.sand).frame(width: i == step ? 22 : 10, height: 4)
                     }
                 }
                 .animation(.snappy, value: step)
-                .accessibilityLabel("Question \(step + 1) of 3")
+                .accessibilityLabel("Question \(step + 1) of 4")
                 Spacer()
                 Button("Skip") { finish() }
                     .font(Theme.sans(14, weight: .medium)).foregroundStyle(Theme.graphite)
@@ -131,8 +136,8 @@ struct WelcomeView: View {
 
     private var footer: some View {
         VStack(spacing: 14) {
-            if step < 3 {
-                Button(step == 2 ? "See what fits" : "Continue") { go(step + 1) }
+            if step < 4 {
+                Button(step == 3 ? "See what fits" : "Continue") { go(step + 1) }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(!canContinue)
                     .opacity(canContinue ? 1 : 0.35)
@@ -220,6 +225,11 @@ struct WelcomeView: View {
                 }
             }
             .padding(.top, 18)
+            if talk == "messages" {
+                Text("Got it: messages only. You can get a quote and build the whole app without a single call.")
+                    .font(Theme.sans(13)).foregroundStyle(Theme.graphite).padding(.top, 16)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if timing == "exploring" {
                 Text("No pressure. The estimate is free and nothing is booked until you sign.")
                     .font(Theme.sans(13)).foregroundStyle(Theme.graphite).padding(.top, 16)
@@ -234,6 +244,7 @@ struct WelcomeView: View {
         case 0: business != nil
         case 1: !wants.isEmpty
         case 2: timing != nil
+        case 3: talk != nil
         default: true
         }
     }
@@ -244,6 +255,7 @@ struct WelcomeView: View {
     }
 
     private func finish() {
+        if let talk { UserDefaults.standard.set(talk, forKey: "developist.talk") }
         UserDefaults.standard.set(true, forKey: "developist.welcomed")
         state.showWelcome = false
     }

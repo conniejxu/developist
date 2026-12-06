@@ -3,7 +3,7 @@ import PhotosUI
 
 /// Where a tap in the project room goes.
 enum RoomDest: Hashable {
-    case checkpoints, checkpoint(UUID), changes, change(UUID), payments, proposal, checklist, plan, calls, meeting(UUID), handoff
+    case checkpoints, checkpoint(UUID), changes, change(UUID), payments, proposal, checklist, plan, calls, meeting(UUID), handoff, team
 }
 
 /// "Needs you" at the top of the client's project, or "Back from the client" for the studio.
@@ -210,7 +210,7 @@ struct CheckpointDetailView: View {
                         }.card()
                     }
                     if let done { Label(done, systemImage: "paperplane").font(Theme.sans(14)).foregroundStyle(Theme.moss) }
-                    if !store.studio && cp.needsClient { decision(cp) }
+                    if !store.studio && cp.needsClient { if store.canApprove { decision(cp) } else { OwnerOnlyNote(store: store, what: "approve this checkpoint") } }
                     if store.studio { studioActions(cp) }
                     if let error { Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay) }
                 }

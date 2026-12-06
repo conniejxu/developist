@@ -143,20 +143,30 @@ struct ChangeDetailView: View {
         ScrollView {
             if let ch {
                 VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Eyebrow(text: "\(ch.kindLabel) · \(ch.statusLabel)")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Eyebrow(text: ch.kindLabel)
                         SectionTitle(upright: "", italic: ch.title, size: 32)
-                        if let at = ch.createdAt { Text("Requested \(Fmt.day(at))\(ch.requestedBy.map { " by \($0)" } ?? "")").font(Theme.sans(12)).foregroundStyle(Theme.graphite) }
+                        Pill(text: ch.statusLabel, selected: ch.isOpen)
                     }
-                    if let d = ch.detail, !d.isEmpty { Text(d).font(Theme.sans(15)).card() }
-                    if ch.status == "quoted" || (ch.status == "approved" && ch.kind != "cancel") { priceCard(ch) }
+                    if let d = ch.detail, !d.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Eyebrow(text: "What was asked")
+                            Text(d).font(Theme.sans(15)).fixedSize(horizontal: false, vertical: true)
+                        }.card()
+                    }
+                    if ch.status == "quoted" || ((ch.status == "approved" || ch.status == "done") && ch.kind != "cancel") { priceCard(ch) }
+                    history(ch)
                     if let done { Label(done, systemImage: "checkmark.circle").font(Theme.sans(14)).foregroundStyle(Theme.moss) }
                     if !store.studio && ch.status == "quoted" {
-                        Button(busy ? "Approving..." : "Approve \(Fmt.money(ch.price))") { Task { await decide(ch, true) } }
-                            .buttonStyle(PrimaryButtonStyle(color: Theme.moss)).disabled(busy)
-                        Button("No thanks") { Task { await decide(ch, false) } }.buttonStyle(SecondaryButtonStyle())
-                        Text("Approving adds it to your project. It's billed when it's delivered, due 7 days after.")
-                            .font(Theme.sans(12)).foregroundStyle(Theme.graphite)
+                        if store.canApprove {
+                            Button(busy ? "Approving..." : "Approve \(Fmt.money(ch.price))") { Task { await decide(ch, true) } }
+                                .buttonStyle(PrimaryButtonStyle(color: Theme.moss)).disabled(busy)
+                            Button("No thanks") { Task { await decide(ch, false) } }.buttonStyle(SecondaryButtonStyle())
+                            Text("Approving adds it to your project. It's billed when it's delivered, due 7 days after.")
+                                .font(Theme.sans(12)).foregroundStyle(Theme.graphite)
+                        } else {
+                            OwnerOnlyNote(store: store, what: "approve this price")
+                        }
                     }
                     if store.studio && ch.status == "requested" { quoteForm(ch) }
                     if store.studio && ch.status == "approved" && ch.kind != "cancel" {
@@ -165,19 +175,56 @@ struct ChangeDetailView: View {
                     if let error { Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay) }
                 }
                 .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
             }
         }
         .linenScreen()
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// Every step this request went through, with dates.
+    private func history(_ ch: ChangeRequest) -> some View {
+        let who = ch.requestedBy.map { $0 == API.shared.email ? "you" : $0 } ?? "the client"
+        var steps: [(String, String, Bool)] = [("Requested", "\(ch.createdAt.map(Fmt.day) ?? "") by \(who)", true)]
+        switch ch.status {
+        case "requested": steps.append(("Answer from the studio", "Within 1 business day", false))
+        case "quoted": steps.append(("Priced", ch.quotedAt.map(Fmt.day) ?? "", true)); steps.append(("Your OK", "Nothing happens until you approve", false))
+        case "approved": steps.append(("Approved", ch.decidedAt.map(Fmt.day) ?? "", true)); steps.append(("Delivered", "In progress", false))
+        case "done":
+            steps.append(((ch.price ?? 0) == 0 ? "Covered by the plan" : "Approved", (ch.decidedAt ?? ch.quotedAt).map(Fmt.day) ?? "", true))
+            steps.append(("Delivered", "Done", true))
+        case "declined": steps.append(("Declined", ch.decidedAt.map(Fmt.day) ?? "", true))
+        case "withdrawn": steps.append(("Withdrawn", ch.decidedAt.map(Fmt.day) ?? "", true))
+        default: break
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            Eyebrow(text: "History")
+            ForEach(Array(steps.enumerated()), id: \.offset) { _, s in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: s.2 ? "checkmark.circle.fill" : "circle").font(.system(size: 15))
+                        .foregroundStyle(s.2 ? Theme.ink : Theme.sand)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(s.0).font(Theme.sans(14, weight: .medium))
+                        if !s.1.isEmpty { Text(s.1).font(Theme.sans(12)).foregroundStyle(Theme.graphite) }
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .card()
+    }
+
     private func priceCard(_ ch: ChangeRequest) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Eyebrow(text: "Price")
             Text((ch.price ?? 0) == 0 ? "Covered by your plan" : Fmt.money(ch.price)).font(Theme.serif(30))
+                .fixedSize(horizontal: false, vertical: true)
             if let m = ch.monthly { Text("Monthly plan becomes \(Fmt.money(m))").font(Theme.sans(14, weight: .medium)) }
             if let d = ch.days, d > 0 { Text("Adds about \(d) working day\(d == 1 ? "" : "s")").font(Theme.sans(13)).foregroundStyle(Theme.graphite) }
             if let s = ch.size { Text("Size: \(s.capitalized)").font(Theme.sans(13)).foregroundStyle(Theme.graphite) }
+            if (ch.price ?? 0) == 0 { Text("Used your monthly tweak time. No charge.").font(Theme.sans(13)).foregroundStyle(Theme.graphite) }
         }.card()
     }
 

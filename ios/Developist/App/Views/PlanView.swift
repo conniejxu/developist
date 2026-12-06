@@ -262,6 +262,14 @@ struct PlanView: View {
     }
 
     @ViewBuilder private var clientActions: some View {
+        if !store.canApprove {
+            OwnerOnlyNote(store: store, what: "change or cancel the plan")
+        } else {
+            ownerActions
+        }
+    }
+
+    @ViewBuilder private var ownerActions: some View {
         VStack(spacing: 10) {
             Button("Change plan or add-ons") { switching = true }.buttonStyle(SecondaryButtonStyle())
             switch p.plan {

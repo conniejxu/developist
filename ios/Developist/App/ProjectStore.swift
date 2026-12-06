@@ -13,6 +13,7 @@ final class ProjectStore {
     var changes: [ChangeRequest] = []
     var charges: [Charge] = []
     var meetings: [Meeting] = []
+    var members: [Member] = []
     var loading = false
     var error: String?
     let studio: Bool
@@ -51,6 +52,8 @@ final class ProjectStore {
             changes = (try? await ch) ?? changes
             charges = (try? await cg) ?? charges
             meetings = (try? await mt) ?? meetings
+            // Teams need teams.sql; until it's live this quietly stays empty.
+            members = (try? await API.shared.select("developist_members", ["project_id": pid, "order": "created_at"])) ?? []
             if !studio { Reminders.schedule(for: self) }
             error = nil
         } catch {
@@ -76,6 +79,34 @@ final class ProjectStore {
                                            ["action": "notify", "project_id": project.id.uuidString.lowercased(), "event": event, "detail": detail],
                                            auth: true)
         }
+    }
+
+    // MARK: Team
+
+    /// The person using the app, as a teammate (nil for the main client and the studio).
+    var me: Member? { members.first { $0.email.lowercased() == (API.shared.email ?? "") } }
+    var isMainClient: Bool { project.clientEmail.lowercased() == (API.shared.email ?? "") }
+    /// Owners approve, sign, pay, and change the plan. Staff can do everything else.
+    var canApprove: Bool { studio || isMainClient || (me?.isOwner ?? false) }
+    var owners: [String] { [project.clientName] + members.filter(\.isOwner).map(\.display) }
+    var talk: TalkPref { project.talk.flatMap(TalkPref.init) ?? .either }
+
+    func invite(email: String, name: String, role: String) async throws {
+        try await API.shared.rpcVoid("developist_invite_member", ["p": project.id.uuidString.lowercased(), "e": email, "n": name, "r": role])
+        notifyStudio("team", "\(name.isEmpty ? email : name) joined as \(role)")
+        await load()
+    }
+
+    func remove(_ m: Member) async throws {
+        try await API.shared.rpcVoid("developist_remove_member", ["p": project.id.uuidString.lowercased(), "e": m.email])
+        await load()
+    }
+
+    func setTalk(_ t: TalkPref) async throws {
+        try await API.shared.rpcVoid("developist_set_talk", ["p": project.id.uuidString.lowercased(), "t": t.rawValue])
+        project.talk = t.rawValue
+        notifyStudio("talk", t.label)
+        if !studio { UserDefaults.standard.set(t.rawValue, forKey: "developist.talk") }
     }
 
     // MARK: Client actions

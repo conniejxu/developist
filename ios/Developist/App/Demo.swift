@@ -28,8 +28,15 @@ enum Demo {
     #endif
 
     static let clientEmail = "maya@bloomandbone.co"
+    static let staffEmail = "jess@bloomandbone.co"
     static let studioEmail = "info@thedevelopist.com"
-    static var email: String { role == "studio" ? studioEmail : clientEmail }
+    #if DEBUG
+    /// `-as staff` signs in as Jess, a staff teammate on Bloom & Bone, to see what staff can and can't do.
+    static let asStaff = UserDefaults.standard.string(forKey: "as") == "staff"
+    #else
+    static let asStaff = false
+    #endif
+    static var email: String { role == "studio" ? studioEmail : asStaff ? staffEmail : clientEmail }
 
     static var startTab: AppState.Tab {
         #if DEBUG
@@ -71,7 +78,7 @@ enum Demo {
              "agreement_signed_name": "Maya Chen", "agreement_signed_at": iso(daysAgo: 18),
              "deposit_link": "https://buy.stripe.com/test", "final_link": "", "deposit_paid_at": iso(daysAgo: 4),
              "test_link": "https://testflight.apple.com/", "next_step": "Review the product page designs we sent on Friday.",
-             "start_date": day(18), "due_date": day(-24), "plan_status": "none"],
+             "start_date": day(18), "due_date": day(-24), "plan_status": "none", "talk": "either"],
             ["id": harbor, "created_at": iso(daysAgo: 40), "updated_at": iso(daysAgo: 9), "client_name": "Jon Ruiz",
              "client_email": "jon@harborcoffee.com", "business": "Harbor Coffee", "package": "Web App",
              "timeline": "2 to 3 weeks", "quote_setup": 1500, "quote_monthly": 49, "stage": "testing",
@@ -80,7 +87,7 @@ enum Demo {
             ["id": kettle, "created_at": iso(daysAgo: 6), "updated_at": iso(daysAgo: 2), "client_name": "Priya Nair",
              "client_email": "priya@kettleandclay.com", "business": "Kettle & Clay", "package": "Custom App",
              "timeline": "6 to 10 weeks", "quote_setup": 7500, "quote_monthly": 249, "stage": "agreement",
-             "agreement_text": "(sample)"],
+             "agreement_text": "(sample)", "talk": "messages"],
             ["id": sol, "created_at": iso(daysAgo: 90), "updated_at": iso(daysAgo: 20), "client_name": "Ana Silva",
              "client_email": "ana@solstudio.co", "business": "Sol Pilates", "package": "Web App", "quote_setup": 1500,
              "quote_monthly": 49, "stage": "launched", "deposit_paid_at": iso(daysAgo: 80), "final_paid_at": iso(daysAgo: 60),
@@ -125,11 +132,11 @@ enum Demo {
             ["id": pawsRequest, "created_at": iso(daysAgo: 0.2), "name": "Leah Park", "email": "leah@pawsandpine.com",
              "business": "Paws & Pine", "business_type": "Online store (Shopify)", "wants": ["Shopping app", "Loyalty or rewards"],
              "details": "We sell handmade dog collars on Shopify and want our own app with rewards for repeat buyers.",
-             "plan": "Shop App", "budget": "$3,500 to $7,500", "timeline": "In 1 to 2 months", "status": "new"],
+             "plan": "Shop App", "budget": "$3,500 to $7,500", "timeline": "In 1 to 2 months", "status": "new", "talk": "messages"],
             ["id": UUID().uuidString, "created_at": iso(daysAgo: 2), "name": "Sam Ortiz", "email": "sam@ortizcuts.com",
              "business": "Ortiz Cuts", "business_type": "Studio, salon, or service business", "wants": ["Booking or scheduling"],
              "details": "Barbershop with 4 chairs. Need online booking and a loyalty card.", "plan": "Web App",
-             "status": "call", "follow_up": String(iso(daysAgo: -1).prefix(10))],
+             "status": "call", "follow_up": String(iso(daysAgo: -1).prefix(10)), "talk": "calls", "budget": "$1,500 to $3,500"],
             ["id": UUID().uuidString, "created_at": iso(daysAgo: 4), "name": "Dana Lee", "email": "dana@greenroomplants.com",
              "business": "Greenroom Plants", "details": "Plant shop wants a members app with care reminders.", "plan": "Custom App",
              "status": "quoted", "package": "Custom App", "quote_setup": 7500, "quote_monthly": 249],
@@ -167,8 +174,10 @@ enum Demo {
             ["id": quotedChange, "project_id": bloom, "created_at": iso(daysAgo: 2), "kind": "feature", "title": "Rewards page for repeat buyers",
              "detail": "Show points and a free treat after 5 orders.", "size": "medium", "price": 1000, "days": 5, "status": "quoted",
              "quoted_at": iso(daysAgo: 1), "requested_by": "maya@bloomandbone.co"],
-            ["id": UUID().uuidString, "project_id": bloom, "created_at": iso(daysAgo: 8), "kind": "tweak", "title": "Swap the home banner photo",
-             "size": "small", "price": 0, "status": "done", "requested_by": "maya@bloomandbone.co"],
+            ["id": tweakChange, "project_id": bloom, "created_at": iso(daysAgo: 8), "kind": "tweak", "title": "Swap the home banner photo",
+             "detail": "Use the new spring photo of Biscuit with the treat jar instead of the winter one.",
+             "size": "small", "price": 0, "status": "done", "quoted_at": iso(daysAgo: 7.8), "decided_at": iso(daysAgo: 7.8),
+             "requested_by": "maya@bloomandbone.co"],
             ["id": UUID().uuidString, "project_id": sol, "created_at": iso(daysAgo: 0.5), "kind": "screen", "title": "Class schedule page",
              "detail": "A weekly schedule with a Book button for each class.", "status": "requested", "requested_by": "ana@solstudio.co"],
         ]
@@ -205,6 +214,7 @@ enum Demo {
     static let reviewCheckpoint = "66666666-6666-4666-8666-666666666666"
     static let quotedChange = "77777777-7777-4777-8777-777777777777"
     static let kickoffMeeting = "88888888-8888-4888-8888-888888888888"
+    static let tweakChange = "99999999-9999-4999-8999-999999999999"
 
     /// `-screen checkpoint|change|plan|payments|calls|meeting|book|explain` opens that screen in the project room (Debug only).
     static var screen: String? {
@@ -219,6 +229,8 @@ enum Demo {
         case "checkpoint": return .checkpoint(UUID(uuidString: reviewCheckpoint)!)
         case "checkpoints": return .checkpoints
         case "change": return .change(UUID(uuidString: quotedChange)!)
+        case "tweak": return .change(UUID(uuidString: tweakChange)!)
+        case "team": return .team
         case "changes": return .changes
         case "plan", "explain": return .plan
         case "payments": return .payments
@@ -239,6 +251,12 @@ enum Demo {
             "developist_requests": requests, "developist_checkpoints": checkpoints, "developist_changes": changes,
             "developist_charges": charges, "developist_meetings": meetings, "developist_lead_messages": leadMessages,
             "developist_settings": [["id": 1, "availability": settingsAvailability]],
+            "developist_members": [
+                ["id": UUID().uuidString, "project_id": bloom, "email": staffEmail, "name": "Jess Rivera", "role": "staff",
+                 "invited_by": clientEmail, "created_at": iso(daysAgo: 15)],
+                ["id": UUID().uuidString, "project_id": bloom, "email": "tom@bloomandbone.co", "name": "Tom Chen", "role": "owner",
+                 "invited_by": clientEmail, "created_at": iso(daysAgo: 14)],
+            ],
         ]
     }
 
@@ -292,11 +310,16 @@ enum Demo {
         var list = (db[table] ?? []).filter { matches($0, query) }
         switch table {
         case "developist_projects" where role == "client":
-            list = list.filter { text($0["client_email"]) == clientEmail }
+            let mine = Set((db["developist_members"] ?? []).filter { text($0["email"]) == email }.map { text($0["project_id"]) })
+            list = list.filter { text($0["client_email"]) == email || mine.contains(text($0["id"])) }
         case "developist_requests" where role == "client":
             list = list.filter { text($0["email"]) == clientEmail }
         case "developist_meetings" where role == "client":
             list = list.filter { text($0["client_email"]) == clientEmail }
+        case "developist_members" where role == "client":
+            let mine = Set((db["developist_projects"] ?? []).filter { text($0["client_email"]) == email }.map { text($0["id"]) })
+                .union((db["developist_members"] ?? []).filter { text($0["email"]) == email }.map { text($0["project_id"]) })
+            list = list.filter { mine.contains(text($0["project_id"])) }
         default: break
         }
         list = sorted(list, query["order"])
@@ -376,6 +399,19 @@ enum Demo {
             return id
         case "developist_cancel_call":
             update("developist_meetings", ["id": "eq.\(text(p["m"]))"], ["status": "canceled"])
+        case "developist_invite_member":
+            let e = text(p["e"]).trimmed
+            guard e.contains("@"), e.contains(".") else { throw APIError(message: "Enter an email address") }
+            if (db["developist_members"] ?? []).filter({ text($0["project_id"]) == text(p["p"]) }).count >= 10 {
+                throw APIError(message: "A project can have up to 10 teammates")
+            }
+            delete("developist_members", ["project_id": "eq.\(text(p["p"]))", "email": "eq.\(e)"])
+            try insert("developist_members", ["project_id": text(p["p"]), "email": e, "name": (p["n"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? NSNull(),
+                                              "role": p["r"] ?? "staff", "invited_by": email])
+        case "developist_remove_member":
+            delete("developist_members", ["project_id": "eq.\(text(p["p"]))", "email": "eq.\(text(p["e"]))"])
+        case "developist_set_talk":
+            update("developist_projects", ["id": "eq.\(text(p["p"]))"], ["talk": p["t"] ?? "either"])
         case "developist_toggle_task":
             let done = p["done"] as? Bool ?? false
             update("developist_tasks", ["id": "eq.\(text(p["t"]))"], ["done_at": done ? now : NSNull()])

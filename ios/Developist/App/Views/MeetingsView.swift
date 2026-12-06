@@ -21,12 +21,21 @@ struct MeetingsView: View {
                     SectionTitle(upright: "Calls and", italic: "notes", size: 34)
                     InfoButton(topic: .calls)
                 }
-                Text(store.studio ? "Every call with this client, with recordings turned into notes." : "Book time with the studio. Notes from each call are saved here.")
+                Text(store.studio ? "Every call with this client, with recordings turned into notes." : "Calls are optional. Book one if it helps; notes from each call are saved here.")
                     .font(Theme.sans(14)).foregroundStyle(Theme.graphite)
                 if store.studio {
+                    if store.talk == .messages {
+                        Label("They prefer messages. Only schedule a call if they ask for one.", systemImage: "text.bubble")
+                            .font(Theme.sans(13, weight: .medium)).foregroundStyle(Theme.clay)
+                    }
                     Button { scheduling = true } label: { Label("Schedule a call", systemImage: "plus") }.buttonStyle(PrimaryButtonStyle())
                 } else {
-                    Button { booking = true } label: { Label("Book a call", systemImage: "calendar.badge.plus") }.buttonStyle(PrimaryButtonStyle())
+                    Button { booking = true } label: { Label("Book a call", systemImage: "calendar.badge.plus") }
+                        .buttonStyle(store.talk == .messages ? AnyButtonStyle(SecondaryButtonStyle()) : AnyButtonStyle(PrimaryButtonStyle()))
+                    if store.talk == .messages {
+                        Text("You've chosen messages only, so we'll never ask for a call. The button is here if you ever want one.")
+                            .font(Theme.sans(12)).foregroundStyle(Theme.graphite).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 if !upcoming.isEmpty {
                     Eyebrow(text: "Coming up")
@@ -124,6 +133,10 @@ struct BookCallView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     SectionTitle(upright: "Book a", italic: "call", size: 34)
+                    if booked == nil {
+                        Text("Totally optional. Anything we'd cover on a call can also happen in messages.")
+                            .font(Theme.sans(14)).foregroundStyle(Theme.graphite).fixedSize(horizontal: false, vertical: true)
+                    }
                     if let booked {
                         VStack(alignment: .leading, spacing: 10) {
                             Label("Booked for \(booked.formatted(.dateTime.weekday(.wide).month().day().hour().minute()))", systemImage: "checkmark.circle.fill")
