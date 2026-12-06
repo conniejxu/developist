@@ -1,0 +1,197 @@
+import SwiftUI
+
+/// Open to everyone: who we are, apps we've shipped, packages, how it works.
+struct ExploreView: View {
+    @Environment(AppState.self) private var state
+    @State private var showRequest = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    hero
+                    screens
+                    packages
+                    howItWorks
+                    shipped
+                    footer
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
+            }
+            .linenScreen()
+            .sheet(isPresented: $showRequest) { RequestView() }
+            .navigationDestination(for: Catalog.Package.self) { PackageDetailView(pkg: $0) }
+        }
+    }
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Eyebrow(text: "The Developist")
+                .padding(.top, 12)
+            SectionTitle(upright: "Apps for small", italic: "businesses, built by hand.", size: 42)
+            Text("Shopping apps, booking apps, and custom tools for shops and studios. One price up front, and we look after it after launch.")
+                .font(Theme.sans(16)).foregroundStyle(Theme.graphite)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Button("Start a request") { showRequest = true }.buttonStyle(PrimaryButtonStyle())
+                Button("Get an estimate") { state.selectedTab = .estimate }.buttonStyle(SecondaryButtonStyle())
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private var screens: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 14) {
+                ForEach(Catalog.portfolio.filter { $0.screen != nil }) { app in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Image(app.screen!).resizable().scaledToFill()
+                            .frame(width: 170, height: 340)
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.hairline))
+                        Text(app.name).font(Theme.sans(14, weight: .semibold))
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .padding(.horizontal, -20)
+    }
+
+    private var packages: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(upright: "What we", italic: "build", size: 30)
+            ForEach(Catalog.packages) { pkg in
+                NavigationLink(value: pkg) { PackageCard(pkg: pkg) }.buttonStyle(.plain)
+            }
+            Text("Plus a monthly plan: \(Catalog.monthlyIncludes.lowercased())")
+                .font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+        }
+    }
+
+    private var howItWorks: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(upright: "How it", italic: "works", size: 30)
+            ForEach(Array(Catalog.steps.enumerated()), id: \.offset) { i, step in
+                HStack(alignment: .top, spacing: 14) {
+                    Text("\(i + 1)").font(Theme.serif(26, italic: true)).frame(width: 26)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(step.0).font(Theme.sans(15, weight: .semibold))
+                        Text(step.1).font(Theme.sans(14)).foregroundStyle(Theme.graphite)
+                    }
+                }
+            }
+        }
+        .card()
+    }
+
+    private var shipped: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(upright: "Apps we've", italic: "made", size: 30)
+            ForEach(Catalog.portfolio) { app in
+                let row = HStack(spacing: 14) {
+                    Image(app.icon).resizable().scaledToFit().frame(width: 52, height: 52)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(app.name).font(Theme.sans(15, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text(app.line).font(Theme.sans(13)).foregroundStyle(Theme.graphite).multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 0)
+                    Text(app.tag).font(Theme.sans(11, weight: .medium)).foregroundStyle(Theme.graphite)
+                        .multilineTextAlignment(.trailing).frame(maxWidth: 74, alignment: .trailing)
+                }
+                if let link = app.link, let url = URL(string: link) {
+                    Link(destination: url) { row }
+                } else {
+                    row
+                }
+            }
+        }
+    }
+
+    private var footer: some View {
+        VStack(spacing: 12) {
+            SectionTitle(upright: "Have an idea for", italic: "an app?", size: 28)
+                .multilineTextAlignment(.center)
+            Button("Tell us about it") { showRequest = true }.buttonStyle(PrimaryButtonStyle())
+            Link("thedevelopist.com", destination: SupabaseConfig.site)
+                .font(Theme.sans(13, weight: .medium)).foregroundStyle(Theme.graphite)
+        }
+        .frame(maxWidth: .infinity)
+        .card()
+    }
+}
+
+struct PackageCard: View {
+    let pkg: Catalog.Package
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: pkg.symbol).font(.system(size: 18))
+                Text(pkg.name).font(Theme.serif(26))
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.graphite)
+            }
+            Text(pkg.blurb).font(Theme.sans(14)).foregroundStyle(Theme.graphite).multilineTextAlignment(.leading)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text((pkg.fromPrice ? "from " : "") + Fmt.money(pkg.setup)).font(Theme.sans(17, weight: .semibold))
+                Text("setup").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+                Text("+ \(Fmt.money(pkg.monthly))/mo").font(Theme.sans(15, weight: .medium)).padding(.leading, 6)
+                Spacer()
+                Text(pkg.timeline).font(Theme.sans(12, weight: .medium)).foregroundStyle(Theme.graphite)
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .card()
+    }
+}
+
+struct PackageDetailView: View {
+    let pkg: Catalog.Package
+    @Environment(AppState.self) private var state
+    @State private var showRequest = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                SectionTitle(upright: "The", italic: pkg.name, size: 40)
+                Text(pkg.blurb).font(Theme.sans(16)).foregroundStyle(Theme.graphite)
+                VStack(alignment: .leading, spacing: 10) {
+                    Eyebrow(text: "Included")
+                    ForEach(pkg.includes, id: \.self) { item in
+                        Label { Text(item).font(Theme.sans(15)) } icon: { Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)) }
+                    }
+                }.card()
+                VStack(alignment: .leading, spacing: 8) {
+                    Eyebrow(text: "Price")
+                    Text((pkg.fromPrice ? "From " : "") + Fmt.money(pkg.setup) + " setup").font(Theme.serif(30))
+                    Text("+ \(Fmt.money(pkg.monthly)) a month after launch, 3-month minimum").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
+                    Text("Half to start, half at launch. Usually \(pkg.timeline).").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
+                }.card()
+                VStack(alignment: .leading, spacing: 8) {
+                    Eyebrow(text: "Monthly plan")
+                    Text(Catalog.monthlyIncludes).font(Theme.sans(14))
+                }.card()
+                VStack(alignment: .leading, spacing: 8) {
+                    Eyebrow(text: "Extras")
+                    ForEach(Catalog.extras, id: \.0) { e in
+                        HStack { Text(e.0).font(Theme.sans(14)); Spacer(); Text(e.1).font(Theme.sans(14, weight: .medium)) }
+                    }
+                }.card()
+                if pkg.name == "Shop App" {
+                    Text("Your app is published under your own business name, so you'll need an Apple Developer account for your business. We'll walk you through it.")
+                        .font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+                }
+                Button("Request a \(pkg.name)") {
+                    state.requestDraftPlan = pkg.name
+                    showRequest = true
+                }.buttonStyle(PrimaryButtonStyle())
+            }
+            .padding(20)
+        }
+        .linenScreen()
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showRequest) { RequestView() }
+    }
+}

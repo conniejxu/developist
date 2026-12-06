@@ -1,0 +1,103 @@
+import SwiftUI
+
+/// "My project": sign in, then the client's project room (or a list if they have more than one).
+struct ClientHomeView: View {
+    @Environment(AppState.self) private var state
+    @State private var projects: [Project] = []
+    @State private var loaded = false
+    @State private var error: String?
+    @State private var showRequest = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if !state.signedIn {
+                    ScrollView { SignInView().padding(20).padding(.top, 20) }
+                } else if !loaded {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if projects.count == 1 {
+                    ProjectRoomView(project: projects[0], studio: false)
+                } else if projects.isEmpty {
+                    empty
+                } else {
+                    list
+                }
+            }
+            .linenScreen()
+            .navigationDestination(for: Project.self) { ProjectRoomView(project: $0, studio: false) }
+            .sheet(isPresented: $showRequest) { RequestView() }
+        }
+        .task(id: state.signedIn) { await load() }
+    }
+
+    private var empty: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                SectionTitle(upright: "No project", italic: "yet", size: 38).padding(.top, 24)
+                Text("When we send you a proposal for \(state.email ?? "this email"), it shows up here with your contract, payments, files, and messages.")
+                    .font(Theme.sans(15)).foregroundStyle(Theme.graphite)
+                Button("Start a request") { showRequest = true }.buttonStyle(PrimaryButtonStyle())
+                if let error { Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay) }
+            }
+            .padding(20)
+        }
+        .refreshable { await load() }
+    }
+
+    private var list: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle(upright: "Your", italic: "projects", size: 38).padding(.top, 12)
+                ForEach(projects) { p in
+                    NavigationLink(value: p) { ProjectRow(project: p) }.buttonStyle(.plain)
+                }
+            }
+            .padding(20)
+        }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        guard state.signedIn else { loaded = false; return }
+        do {
+            // Row Level Security only returns projects for this email (and every project for admins,
+            // so filter by email to show an admin their own client view).
+            let all: [Project] = try await API.shared.select("developist_projects", ["order": "created_at.desc"])
+            let me = state.email ?? ""
+            projects = all.filter { $0.clientEmail.lowercased() == me }
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+        loaded = true
+    }
+}
+
+struct ProjectRow: View {
+    let project: Project
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(project.business).font(Theme.serif(24))
+                Spacer()
+                Pill(text: project.stageInfo.label)
+            }
+            Text("\(project.package ?? "App") · \(Fmt.money(project.quoteSetup)) + \(Fmt.money(project.quoteMonthly))/mo")
+                .font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+            StageBar(stage: project.stageInfo)
+        }
+        .foregroundStyle(Theme.ink)
+        .card()
+    }
+}
+
+struct StageBar: View {
+    let stage: Stage
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(Stage.path) { s in
+                Capsule().fill(s.step <= stage.step && stage.isActive ? Theme.ink : Theme.sand).frame(height: 5)
+            }
+        }
+    }
+}
