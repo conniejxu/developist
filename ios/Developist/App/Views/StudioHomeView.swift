@@ -220,19 +220,23 @@ struct StudioHomeView: View {
 
     private var moneyStrip: some View {
         let month = data.paidByMonth.last?.1 ?? 0
-        return HStack(spacing: 10) {
-            stat("This month", Fmt.money(month), data.growth.map { ($0 >= 0 ? "+" : "") + "\(Int(($0 * 100).rounded()))%" })
+        // Three tiles, always the same width and height, tops lined up.
+        return HStack(alignment: .top, spacing: 10) {
+            stat("This month", Fmt.money(month), data.growth.map { ($0 >= 0 ? "+" : "") + "\(Int(($0 * 100).rounded()))%" } ?? "paid in")
             stat("Plans", Fmt.money(data.mrr), "a month")
             stat("Owed", Fmt.money(data.outstanding), "to collect")
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func stat(_ label: String, _ value: String, _ sub: String?) -> some View {
+    private func stat(_ label: String, _ value: String, _ sub: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Eyebrow(text: label)
-            Text(value).font(Theme.serif(22)).lineLimit(1).minimumScaleFactor(0.7)
-            if let sub { Text(sub).font(Theme.sans(11)).foregroundStyle(Theme.graphite) }
+            Eyebrow(text: label).lineLimit(1).minimumScaleFactor(0.8)
+            Text(value).font(Theme.serif(22)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(sub).font(Theme.sans(11)).foregroundStyle(Theme.graphite).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
     }
 
