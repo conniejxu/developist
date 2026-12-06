@@ -352,7 +352,7 @@ async function openProject(id) {
     sb.from('developist_messages').select('*').eq('project_id', id).order('created_at'),
     sb.storage.from('developist').list(id, { sortBy: { column: 'created_at', order: 'desc' } }),
   ]);
-  const portal = `https://thedevelopist.com/portal.html#${p.id}`;
+  const portal = `https://thedevelopist.app/portal.html#${p.id}`;
   const f = (k, label, type = 'text') => `<div><label>${label}</label><input id="p-${k}" type="${type}" value="${esc(p[k] ?? '')}"></div>`;
   const paid = (k, label) => `<label><input type="checkbox" data-paid="${k}" ${p[k] ? 'checked' : ''}>${label}${p[k] ? ' · ' + new Date(p[k]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</label>`;
   $('pdetail').innerHTML = `
