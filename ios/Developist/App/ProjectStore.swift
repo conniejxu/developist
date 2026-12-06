@@ -187,6 +187,8 @@ final class ProjectStore {
         for ch in changes where ch.status == "quoted" {
             items.append(NeedsItem(symbol: "plus.square.on.square", title: "Price ready: \(ch.title)", detail: "\(Fmt.money(ch.price))\(ch.days.map { ", adds \($0) days" } ?? "")", kind: .change(ch.id)))
         }
+        // Staff can't sign, pay, or approve, so those stay off their list.
+        if !canApprove { items.removeAll() }
         let open = tasks.filter { $0.isClient && !$0.isDone }
         if !open.isEmpty {
             items.append(NeedsItem(symbol: "checklist", title: open.count == 1 ? open[0].title : "\(open.count) checklist items", detail: "From your checklist", kind: .tasks))
