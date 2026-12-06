@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Developist</title>
+<meta name="apple-itunes-app" content="app-id=6843532584">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/legal.css">
+<style>
+  :root{--bg:#F4F0E8;--card:#FBF8F2;--ink:#0B0B0B;--stone:#D8D0C4;--mute:#6E675E;--line:#E2DACD}
+  .invite{max-width:460px;margin:56px auto 72px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:36px 30px;text-align:center}
+  .eyebrow{font:600 11px/1 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  .invite h1{margin:14px 0 8px;font-size:40px;line-height:1.05;text-wrap:balance}
+  .invite p{color:var(--mute);font-size:15px;line-height:1.5;margin:0 auto 22px;max-width:340px;text-wrap:balance}
+  .code{display:inline-block;font:500 17px/1 Inter,sans-serif;letter-spacing:.04em;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:12px 20px;margin-bottom:26px;user-select:all}
+  .btn{display:block;text-decoration:none;font:500 16px/1 Inter,sans-serif;border-radius:999px;padding:16px 20px;margin:0 auto 12px;max-width:320px}
+  .btn.primary{background:var(--ink);color:var(--card)}
+  .btn.ghost{border:1px solid var(--stone);color:var(--ink)}
+  .note{font-size:13px!important;margin-top:18px!important}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="logo" aria-hidden="true"><i class="d">d</i><i></i><i></i><i class="k"></i></span><a class="name" href="/">The <em>Developist</em></a><nav><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></div></header>
+<main><div class="wrap">
+
+<section class="invite" id="invite" hidden>
+  <div class="eyebrow">Studio invite</div>
+  <h1 id="title">Join this <em>studio</em></h1>
+  <p id="lead">Send your app request, see its prices, and follow your project in The&nbsp;Developist.</p>
+  <div class="code" id="code"></div>
+  <a class="btn primary" id="open" href="#">Open in The Developist</a>
+  <a class="btn ghost" href="https://apps.apple.com/us/app/id6843532584">Get the app</a>
+  <p class="note">New to the app? Download it, then enter this code under&nbsp;Account.</p>
+</section>
+
+<section class="invite" id="missing" hidden>
+  <div class="eyebrow">Page not found</div>
+  <h1>Nothing <em>here</em></h1>
+  <p>This page moved or never existed. The home page has everything&nbsp;else.</p>
+  <a class="btn primary" href="/">Go to The Developist</a>
+</section>
+
+</div></main>
+<script>
+(function () {
+  var m = location.pathname.match(/^\/s\/([^\/?#]+)\/?$/i);
+  if (!m) { document.getElementById('missing').hidden = false; document.title = 'Page not found · The Developist'; return; }
+  var code = decodeURIComponent(m[1]).trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  document.getElementById('invite').hidden = false;
+  document.getElementById('code').textContent = code;
+  document.getElementById('open').href = 'developist://s/' + encodeURIComponent(code);
+  document.title = 'Join a studio · The Developist';
+  // Show the studio's name when the code matches one. The key is the app's public, read-only key.
+  fetch('https://bkrhwgffmqufqlpgsssj.supabase.co/rest/v1/rpc/developist_studio_public', {
+    method: 'POST',
+    headers: { 'apikey': 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sl: code })
+  }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+    var s = rows && rows[0];
+    if (!s || !s.name) return;
+    var t = document.getElementById('title');
+    t.textContent = 'Join ';
+    var em = document.createElement('em'); em.textContent = s.name; t.appendChild(em);
+    document.title = 'Join ' + s.name + ' · The Developist';
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
