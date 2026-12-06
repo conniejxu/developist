@@ -223,7 +223,7 @@ struct StudioHomeView: View {
         return HStack(spacing: 10) {
             stat("This month", Fmt.money(month), data.growth.map { ($0 >= 0 ? "+" : "") + "\(Int(($0 * 100).rounded()))%" })
             stat("Plans", Fmt.money(data.mrr), "a month")
-            stat("Owed", Fmt.money(data.outstanding), nil)
+            stat("Owed", Fmt.money(data.outstanding), "to collect")
         }
     }
 
@@ -381,7 +381,7 @@ struct MoneyView: View {
                     .cornerRadius(6)
             }
             .chartXAxis { AxisMarks(values: .stride(by: .month)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated)) } }
-            .chartYAxis { AxisMarks(position: .leading) { v in AxisGridLine().foregroundStyle(Theme.hairline); AxisValueLabel { if let n = v.as(Int.self) { Text(n >= 1000 ? "$\(n / 1000)k" : "$\(n)") } } } }
+            .chartYAxis { AxisMarks(position: .leading) { v in AxisGridLine().foregroundStyle(Theme.hairline); AxisValueLabel { if let n = v.as(Int.self) { Text(n >= 1000 ? "$" + (Double(n) / 1000).formatted(.number.precision(.fractionLength(0...1))) + "k" : "$\(n)") } } } }
             .frame(height: 180)
         }
         .card()
