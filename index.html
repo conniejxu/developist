@@ -73,6 +73,30 @@ a.app:hover{border-color:var(--ink);transform:translateY(-2px)}
 .app a.cover::after{content:"";position:absolute;inset:0;border-radius:20px}
 .app a.tag{position:relative;z-index:1;color:inherit;text-decoration:none}
 .app a.tag:hover{background:var(--ink);color:var(--bg)}
+dialog.show{margin:auto;position:fixed;inset:0;border:0;padding:0;width:min(760px,94vw);max-height:92vh;border-radius:24px;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px -20px rgba(11,11,11,.45)}
+dialog.show::backdrop{background:rgba(11,11,11,.45)}
+.show .in{padding:26px 0 30px;overflow:auto;max-height:92vh}
+.show .hd{display:flex;align-items:center;gap:14px;padding:0 26px}
+.show .hd img{width:64px;height:64px;border-radius:15px;border:1px solid rgba(11,11,11,.14);box-shadow:0 1px 2px rgba(11,11,11,.08),0 6px 14px -6px rgba(11,11,11,.28)}
+.show .hd b{display:block;font-family:"Instrument Serif",serif;font-weight:400;font-size:32px;line-height:1.05}
+.show .hd span{font-size:13px;color:var(--mute)}
+.show .x{position:absolute;top:16px;right:16px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font:600 14px Inter,sans-serif;cursor:pointer;color:var(--ink)}
+.show .shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:22px 26px 24px;scrollbar-width:none}
+.show .shots::-webkit-scrollbar{display:none}
+.show .shots button{flex:0 0 214px;height:465px;padding:0;border:1px solid rgba(11,11,11,.10);border-radius:30px;overflow:hidden;background:var(--stone);box-shadow:0 8px 28px -10px rgba(11,11,11,.30);scroll-snap-align:start;cursor:zoom-in;transition:transform .18s}
+.show .shots button:active{transform:scale(.97)}
+.show .shots img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.show .bd{padding:0 26px}
+.show .bd p{font-size:16px;line-height:1.5;margin:0 0 18px}
+.show .get{display:inline-flex;align-items:center;gap:8px}
+.show .soon{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;font-weight:500}
+.show .soon:before{content:"";width:7px;height:7px;border-radius:50%;background:#5E6B4E}
+.show hr{border:0;border-top:1px solid var(--line);margin:24px 0 18px}
+.show h4{font-family:"Instrument Serif",serif;font-weight:400;font-size:28px;margin:0 0 6px}
+.show .sm{color:var(--mute);font-size:14px;margin:0 0 14px}
+dialog.zoom{margin:auto;position:fixed;inset:0;border:0;padding:0;background:transparent;max-width:none;max-height:none}
+dialog.zoom::backdrop{background:rgba(244,240,232,.96)}
+dialog.zoom img{height:88vh;max-width:92vw;object-fit:contain;border-radius:28px;border:1px solid rgba(11,11,11,.10);display:block}
 .app:has(a.cover):hover{border-color:var(--ink);transform:translateY(-2px)}
 .tag.soft{border-color:var(--stone);color:var(--mute)}
 .app .ic{width:52px;height:52px;border-radius:13px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:"Instrument Serif",serif;font-style:italic;font-size:26px;margin-bottom:14px}
@@ -199,17 +223,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <h2>We build <em>our own</em> apps, too.</h2>
   <p class="intro">The Developist makes its own family of apps, so every client project is built on tools we use and maintain every day.</p>
   <div class="work">
-    <div class="app"><img class="ic" src="img/gatherist-icon.png" alt=""><h3><a class="cover" href="https://thegatherist.app/" target="_blank" rel="noopener">The Gatherist</a></h3><p>Invites, RSVPs, and shared costs for hosts.</p><a class="tag" href="https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288" target="_blank" rel="noopener">On the App Store</a></div>
-    <div class="app"><img class="ic" src="img/furplay-icon.png" alt=""><h3><a class="cover" href="https://furplay.app/" target="_blank" rel="noopener">Furplay</a></h3><p>Playdates, new friends, and dogs to borrow nearby.</p><a class="tag" href="https://apps.apple.com/us/app/furplay-dog-playdates/id6842365030" target="_blank" rel="noopener">On the App Store</a></div>
-    <div class="app"><img class="ic" src="img/okayist-icon.png" alt=""><h3><a class="cover" href="https://theokayist.app/" target="_blank" rel="noopener">The Okayist</a></h3><p>A daily check-in, with a backup plan for your pets.</p><a class="tag" href="https://apps.apple.com/us/app/id6843539868" target="_blank" rel="noopener">On the App Store</a></div>
-    <div class="app"><img class="ic" src="img/recipist-icon.png" alt=""><h3><a class="cover" href="https://therecipist.app/" target="_blank" rel="noopener">The Recipist</a></h3><p>Save, organize, and cook from your recipes.</p><span class="tag soft">Coming soon</span></div>
-    <div class="app"><img class="ic" src="img/hourist-icon.png" alt=""><h3><a class="cover" href="https://thehourist.com/pages/app" target="_blank" rel="noopener">The Hourist</a></h3><p>A planner for busy days and shared family schedules.</p><span class="tag soft">Coming soon</span></div>
-    <div class="app"><img class="ic" src="img/contentist-icon.png" alt=""><h3><a class="cover" href="https://thecontentist.app/" target="_blank" rel="noopener">The Contentist</a></h3><p>Plan, create, and post content across platforms.</p><span class="tag soft">Coming soon</span></div>
-    <div class="app"><img class="ic" src="img/collabist-icon.png" alt=""><h3><a class="cover" href="https://thecollabist.app/" target="_blank" rel="noopener">The Collabist</a></h3><p>Ambassador programs and giveaways for Shopify brands.</p><span class="tag soft">Shopify app, coming soon</span></div>
-    <div class="app"><img class="ic" src="img/collectivist-icon.png" alt=""><h3><a class="cover" href="https://thecollectivist.app/" target="_blank" rel="noopener">The Collectivist</a></h3><p>Partner scorecards and returns for Shopify Collective.</p><span class="tag soft">Shopify app, coming soon</span></div>
-    <div class="app"><img class="ic" src="img/developist-icon.png" alt=""><h3><a class="cover" href="portal.html">The Developist</a></h3><p>Our client portal for proposals, payments, and files.</p><span class="tag">Client sign in</span></div>
-    <div class="app"><img class="ic" src="img/furelise-icon.png" alt=""><h3><a class="cover" href="https://furelisepets.com/" target="_blank" rel="noopener">Fur Elise</a></h3><p>Plush toys, walk gear, and treats for dogs.</p><span class="tag soft">Coming soon</span></div>
-    <div class="app"><img class="ic" src="img/elisegalleria-icon.png" alt=""><h3><a class="cover" href="https://elisegalleria.com/" target="_blank" rel="noopener">Elise Galleria</a></h3><p>Curated pet brands, all in one shop.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/gatherist-icon.png" alt=""><h3><a class="cover" data-app="The Gatherist" href="https://thegatherist.app/" target="_blank" rel="noopener">The Gatherist</a></h3><p>Invites, RSVPs, and shared costs for hosts.</p><a class="tag" href="https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288" target="_blank" rel="noopener">On the App Store</a></div>
+    <div class="app"><img class="ic" src="img/furplay-icon.png" alt=""><h3><a class="cover" data-app="Furplay" href="https://furplay.app/" target="_blank" rel="noopener">Furplay</a></h3><p>Playdates, new friends, and dogs to borrow nearby.</p><a class="tag" href="https://apps.apple.com/us/app/furplay-dog-playdates/id6842365030" target="_blank" rel="noopener">On the App Store</a></div>
+    <div class="app"><img class="ic" src="img/okayist-icon.png" alt=""><h3><a class="cover" data-app="The Okayist" href="https://theokayist.app/" target="_blank" rel="noopener">The Okayist</a></h3><p>A daily check-in, with a backup plan for your pets.</p><a class="tag" href="https://apps.apple.com/us/app/id6843539868" target="_blank" rel="noopener">On the App Store</a></div>
+    <div class="app"><img class="ic" src="img/recipist-icon.png" alt=""><h3><a class="cover" data-app="The Recipist" href="https://therecipist.app/" target="_blank" rel="noopener">The Recipist</a></h3><p>Save, organize, and cook from your recipes.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/hourist-icon.png" alt=""><h3><a class="cover" data-app="The Hourist" href="https://thehourist.com/pages/app" target="_blank" rel="noopener">The Hourist</a></h3><p>A planner for busy days and shared family schedules.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/contentist-icon.png" alt=""><h3><a class="cover" data-app="The Contentist" href="https://thecontentist.app/" target="_blank" rel="noopener">The Contentist</a></h3><p>Plan, create, and post content across platforms.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/collabist-icon.png" alt=""><h3><a class="cover" data-app="The Collabist" href="https://thecollabist.app/" target="_blank" rel="noopener">The Collabist</a></h3><p>Ambassador programs and giveaways for Shopify brands.</p><span class="tag soft">Shopify app, coming soon</span></div>
+    <div class="app"><img class="ic" src="img/collectivist-icon.png" alt=""><h3><a class="cover" data-app="The Collectivist" href="https://thecollectivist.app/" target="_blank" rel="noopener">The Collectivist</a></h3><p>Partner scorecards and returns for Shopify Collective.</p><span class="tag soft">Shopify app, coming soon</span></div>
+    <div class="app"><img class="ic" src="img/developist-icon.png" alt=""><h3><a class="cover" data-app="The Developist" href="portal.html">The Developist</a></h3><p>Our client portal for proposals, payments, and files.</p><span class="tag">Client sign in</span></div>
+    <div class="app"><img class="ic" src="img/furelise-icon.png" alt=""><h3><a class="cover" data-app="Fur Elise" href="https://furelisepets.com/" target="_blank" rel="noopener">Fur Elise</a></h3><p>Plush toys, walk gear, and treats for dogs.</p><span class="tag soft">Coming soon</span></div>
+    <div class="app"><img class="ic" src="img/elisegalleria-icon.png" alt=""><h3><a class="cover" data-app="Elise Galleria" href="https://elisegalleria.com/" target="_blank" rel="noopener">Elise Galleria</a></h3><p>Curated pet brands, all in one shop.</p><span class="tag soft">Coming soon</span></div>
   </div>
 </div></section>
 
@@ -367,6 +391,28 @@ form.addEventListener('submit', async e => {
     send.disabled = false; send.textContent = 'Send request';
   }
 });
+</script>
+<dialog class="show" id="show"><button class="x" type="button" onclick="this.closest('dialog').close()">Done</button><div class="in" id="showIn"></div></dialog>
+<dialog class="zoom" id="zoom" onclick="this.close()"><img id="zoomImg" alt=""></dialog>
+<script>
+const SHOW = {"The Gatherist": {"id": "gatherist", "shots": ["img/gatherist-screen.jpg"], "about": "Plan a party from one screen: invite cards, RSVPs, who's bringing what, and who owes whom. Guests reply from a link, no app needed.", "kind": "iPhone · iCloud sync · subscriptions", "store": "https://apps.apple.com/us/app/the-gatherist-party-planner/id6843156288", "site": "https://thegatherist.app/", "icon": "img/gatherist-icon.png"}, "Furplay": {"id": "furplay", "about": "Swipe on dogs nearby, chat, and plan a playdate. A live dog-park map, walks that earn treats, and treats that turn into real store credit.", "kind": "iPhone · maps · chat · rewards", "store": "https://apps.apple.com/us/app/furplay-dog-playdates/id6842365030", "site": "https://furplay.app/", "shots": ["img/show/show-furplay-1.jpg", "img/show/show-furplay-2.jpg", "img/show/show-furplay-3.jpg", "img/show/show-furplay-4.jpg"], "icon": "img/furplay-icon.png"}, "The Okayist": {"id": "okayist", "about": "One tap a day says you're okay. Miss it, and the people you choose get a text, with a care card for your pets.", "kind": "iPhone · Apple Watch · SMS alerts", "store": "https://apps.apple.com/us/app/id6843539868", "site": "https://theokayist.app/", "shots": ["img/show/show-okayist-1.jpg", "img/show/show-okayist-2.jpg", "img/show/show-okayist-3.jpg", "img/show/show-okayist-4.jpg"], "icon": "img/okayist-icon.png"}, "The Recipist": {"id": "recipist", "about": "Save recipes from anywhere, cook step by step with timers, and build a grocery list sorted by aisle.", "kind": "iPhone · import · cook mode", "site": "https://therecipist.app/", "shots": ["img/show/show-recipist-1.jpg", "img/show/show-recipist-2.jpg", "img/show/show-recipist-3.jpg", "img/show/show-recipist-4.jpg"], "icon": "img/recipist-icon.png"}, "The Hourist": {"id": "hourist", "about": "Today, week, and month views with habits, water, and mood, plus shared schedules for the whole family.", "kind": "iPhone · iPad · Pencil", "site": "https://thehourist.com/pages/app", "shots": ["img/show/show-hourist-1.jpg", "img/show/show-hourist-2.jpg", "img/show/show-hourist-3.jpg", "img/show/show-hourist-4.jpg"], "icon": "img/hourist-icon.png"}, "The Contentist": {"id": "contentist", "about": "A content calendar, a shot library, and post drafts in one place, with Instagram numbers alongside.", "kind": "iPhone · Instagram · Claude connector", "site": "https://thecontentist.app/", "shots": ["img/show/show-contentist-1.jpg", "img/show/show-contentist-2.jpg", "img/show/show-contentist-3.jpg", "img/show/show-contentist-4.jpg"], "icon": "img/contentist-icon.png"}, "The Collabist": {"id": "collabist", "shots": [], "about": "Brands run ambassador programs, gifted collabs, and giveaways from inside Shopify, with codes and payouts tracked.", "kind": "Shopify app · web", "site": "https://thecollabist.app/", "icon": "img/collabist-icon.png"}, "The Collectivist": {"id": "collectivist", "shots": [], "about": "Scorecards for Shopify Collective partners: who ships on time, who gets returns, and who to grow with.", "kind": "Shopify app · web", "site": "https://thecollectivist.app/", "icon": "img/collectivist-icon.png"}, "The Developist": {"id": "developist", "about": "Our own client app. Request an app, get a quote, approve each checkpoint, and follow the build from start to launch.", "kind": "iPhone · client portal · studio tools", "site": "portal.html", "siteLabel": "Client sign in", "shots": ["img/show/show-developist-1.jpg", "img/show/show-developist-2.jpg", "img/show/show-developist-3.jpg", "img/show/show-developist-4.jpg"], "icon": "img/developist-icon.png"}, "Fur Elise": {"id": "furelise", "about": "A Shopify store as its own iPhone app: collections, product pages, bundles, saved items, and checkout.", "kind": "Shop App · Shopify", "site": "https://furelisepets.com/", "shots": ["img/show/show-furelise-1.jpg", "img/show/show-furelise-2.jpg", "img/show/show-furelise-3.jpg", "img/show/show-furelise-4.jpg"], "icon": "img/furelise-icon.png"}, "Elise Galleria": {"id": "elisegalleria", "about": "A multi-brand pet boutique on Shopify, with edits, shop-the-look pages, and one bag across every brand.", "kind": "Shop App · Shopify Collective", "site": "https://elisegalleria.com/", "shots": ["img/show/show-elisegalleria-1.jpg", "img/show/show-elisegalleria-2.jpg", "img/show/show-elisegalleria-3.jpg", "img/show/show-elisegalleria-4.jpg"], "icon": "img/elisegalleria-icon.png"}};
+(function(){
+  const d=document.getElementById('show'), box=document.getElementById('showIn'), z=document.getElementById('zoom'), zi=document.getElementById('zoomImg');
+  const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  document.querySelectorAll('a.cover[data-app]').forEach(a=>a.addEventListener('click',ev=>{
+    const n=a.dataset.app, x=SHOW[n]; if(!x) return; ev.preventDefault();
+    const get = x.store ? `<a class="btn get" href="${x.store}" target="_blank" rel="noopener">View on the App Store</a>`
+      : x.siteLabel ? `<a class="btn get" href="${x.site}">${e(x.siteLabel)}</a>`
+      : `<div class="soon">Coming soon</div>`;
+    const site = x.store || x.siteLabel ? '' : `<p class="sm" style="margin-top:10px"><a href="${x.site}" target="_blank" rel="noopener">Visit the site</a></p>`;
+    box.innerHTML = `<div class="hd"><img src="${x.icon}" alt=""><div><b>${e(n)}</b><span>${e(x.kind)}</span></div></div>`
+      + (x.shots.length ? `<div class="shots">${x.shots.map(s=>`<button type="button" data-z="${s}" aria-label="${e(n)} screen"><img src="${s}" alt="" loading="lazy"></button>`).join('')}</div>` : '<div style="height:22px"></div>')
+      + `<div class="bd"><p>${e(x.about)}</p>${get}${site}<hr><h4>Want one like <em>this?</em></h4><p class="sm">We build apps like ${e(n)} for small businesses, at a fixed price.</p><a class="btn ghost" href="#request" onclick="document.getElementById('show').close()">Start a request</a></div>`;
+    box.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zi.src=b.dataset.z; z.showModal();});
+    d.showModal(); box.scrollTop=0;
+  }));
+  d.addEventListener('click',ev=>{ if(ev.target===d) d.close(); });
+})();
 </script>
 </body>
 </html>
