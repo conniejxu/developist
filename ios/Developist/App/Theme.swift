@@ -84,7 +84,7 @@ struct Pill: View {
 }
 
 struct PrimaryButtonStyle: ButtonStyle {
-    var color: Color = Theme.ink
+    var color: Color = Brand.accent
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.sans(15, weight: .semibold))

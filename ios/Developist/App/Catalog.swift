@@ -14,7 +14,8 @@ enum Catalog {
         let symbol: String
     }
 
-    static let packages: [Package] = [
+    /// The Developist's own packages. Another studio's packages replace these through `custom`.
+    static let defaultPackages: [Package] = [
         Package(name: "Web App", setup: 1500, monthly: 49, fromPrice: false, timeline: "2 to 3 weeks",
                 blurb: "A mobile-friendly web app your customers can save to their home screen.",
                 includes: ["Up to 5 screens in your branding", "Booking, request, or order forms", "Loyalty card or member area",
@@ -28,6 +29,12 @@ enum Catalog {
                 includes: ["The features your business needs", "Accounts and sign-in", "Your own database and admin dashboard",
                            "Claude connector included"], symbol: "square.stack.3d.up"),
     ]
+
+    /// Set by Studios.apply when the current studio has its own packages.
+    static var custom: [Package]?
+    static var packages: [Package] { custom ?? defaultPackages }
+    /// The current studio's hourly rate for work outside a size.
+    static var hourly = 95
 
     static func package(_ name: String?) -> Package? { packages.first { $0.name == name } }
 

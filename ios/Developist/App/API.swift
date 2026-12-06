@@ -149,7 +149,16 @@ final class API: @unchecked Sendable {
 
     // MARK: Database
 
+    /// Set when someone works at more than one studio: their studio lists show only the studio they picked.
+    static var studioScope: String?
+    static let studioTables: Set<String> = ["developist_requests", "developist_projects", "developist_meetings", "developist_charges",
+                                            "developist_changes", "developist_checkpoints"]
+
     func select<T: Decodable>(_ table: String, _ query: [String: String] = [:]) async throws -> [T] {
+        var query = query
+        if let scope = API.studioScope, API.studioTables.contains(table), query["studio_id"] == nil, query["id"] == nil {
+            query["studio_id"] = "eq.\(scope)"
+        }
         #if DEBUG
         if Demo.role != nil { return try decoder.decode([T].self, from: Demo.rows(table, query)) }
         #endif

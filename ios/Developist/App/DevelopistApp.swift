@@ -55,12 +55,22 @@ final class AppState {
 
     @MainActor
     func refreshRole() async {
-        guard API.shared.isSignedIn else { isAdmin = false; return }
+        guard API.shared.isSignedIn else {
+            isAdmin = false
+            await Studios.shared.restoreClientStudio()
+            return
+        }
+        // Studios this person works at (studios.sql). Before that's live, fall back to the admin check.
+        await Studios.shared.load()
         if Demo.role != nil { isAdmin = Demo.role == "studio"; return }
-        if let admin: Bool = try? await API.shared.rpc("is_developist_admin") {
+        if Studios.shared.live {
+            isAdmin = !Studios.shared.mine.isEmpty
+            UserDefaults.standard.set(isAdmin, forKey: "developist.isAdmin")
+        } else if let admin: Bool = try? await API.shared.rpc("is_developist_admin") {
             isAdmin = admin
             UserDefaults.standard.set(admin, forKey: "developist.isAdmin")
         }
+        if !isAdmin { await Studios.shared.restoreClientStudio() }
         Push.registerIfAllowed()
     }
 
@@ -76,7 +86,10 @@ final class AppState {
             isAdmin = role == "studio"
             studioMode = true
             selectedTab = role == "studio" ? .today : .project
+            Studios.shared.reset()
+            Task { await refreshRole() }
         } else {
+            Studios.shared.reset()
             isAdmin = UserDefaults.standard.bool(forKey: "developist.isAdmin")
             selectedTab = isAdmin && studioMode ? .today : .explore
             Task { await refreshRole() }
@@ -91,6 +104,7 @@ final class AppState {
         if Demo.role != nil { setSample(nil); return }
         #endif
         API.shared.signOut()
+        Studios.shared.reset()
         signedIn = false; email = nil; isAdmin = false
         UserDefaults.standard.set(false, forKey: "developist.isAdmin")
         selectedTab = .explore

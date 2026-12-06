@@ -452,7 +452,7 @@ struct RequestDetailView: View {
                 checkLine("plus.forwardslash.minus", breakdown(pkg), tone: .plain)
                 if let b = budgetCheck(total) { checkLine(b.ok ? "checkmark.circle" : "exclamationmark.triangle", b.text, tone: b.ok ? .good : .warn) }
                 checkLine("clock", timelineCheck(pkg), tone: .plain)
-                checkLine("hourglass", "Pays for about \(total / 95) hours at $95. If it'll take longer, raise the price or trim the scope.", tone: .plain)
+                checkLine("hourglass", "Pays for about \(total / max(Catalog.hourly, 1)) hours at $\(Catalog.hourly). If it'll take longer, raise the price or trim the scope.", tone: .plain)
                 checkLine("arrow.triangle.2.circlepath", "\(Fmt.money(Int(monthly) ?? pkg.monthly)) a month starts at launch: hosting, updates, \(Explain.tweakMinutes(pkg.name) >= 60 ? "\(Explain.tweakMinutes(pkg.name) / 60) hr" : "30 min") of tweaks.", tone: .plain)
             }
             .padding(12)

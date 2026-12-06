@@ -211,16 +211,13 @@ struct BookCallView: View {
     }
 
     private func load() async {
-        if let s: [StudioSettings] = try? await API.shared.select("developist_settings", ["id": "eq.1"]), let a = s.first?.availability {
+        if let a = await Studios.shared.availability() {
             availability = a
             if !a.callLengths.contains(minutes) { minutes = a.callLengths.contains(30) ? 30 : (a.callLengths.first ?? 30) }
             if !a.meetPlaces.contains(place) { place = a.meetPlaces.first ?? "facetime" }
         }
-        struct Busy: Decodable { let startsAt: Date; let minutes: Int }
         let from = API.iso(Date()), to = API.iso(Date().addingTimeInterval(Double(availability.weeks * 7 + 1) * 86_400))
-        if let b: [Busy] = try? await API.shared.rpc("developist_busy", ["from_ts": from, "to_ts": to]) {
-            busy = b.map { ($0.startsAt, $0.minutes) }
-        }
+        busy = await Studios.shared.busy(from: from, to: to).map { ($0.startsAt, $0.minutes) }
     }
 
     private func book() async {
@@ -994,7 +991,7 @@ struct AvailabilityView: View {
     // MARK: Load and save
 
     private func load() async {
-        if let s: [StudioSettings] = try? await API.shared.select("developist_settings", ["id": "eq.1"]), let v = s.first?.availability {
+        if let v = await Studios.shared.availability() {
             a = v
         }
         // Normalize so an untouched page isn't marked as changed.
@@ -1002,17 +999,14 @@ struct AvailabilityView: View {
         a.daysOff = a.daysOff ?? []
         saved = a
         loaded = true
-        struct Busy: Decodable { let startsAt: Date; let minutes: Int }
         let from = API.iso(Date()), to = API.iso(Date().addingTimeInterval(Double(9 * 7) * 86_400))
-        if let b: [Busy] = try? await API.shared.rpc("developist_busy", ["from_ts": from, "to_ts": to]) {
-            busy = b.map { ($0.startsAt, $0.minutes) }
-        }
+        busy = await Studios.shared.busy(from: from, to: to).map { ($0.startsAt, $0.minutes) }
     }
 
     private func save() async {
         saving = true; error = nil; defer { saving = false }
         do {
-            try await API.shared.updateWhere("developist_settings", ["id": "eq.1"], ["availability": a.json, "updated_at": API.iso(Date())])
+            try await Studios.shared.saveAvailability(a)
             saved = a
             savedTick += 1
             withAnimation(.spring(duration: 0.3)) { showSaved = true }

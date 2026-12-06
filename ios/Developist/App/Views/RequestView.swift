@@ -44,7 +44,8 @@ struct RequestView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 SectionTitle(upright: "Tell us about", italic: "your business", size: 34)
-                Text("We reply within two business days. No spam, ever.")
+                Text(Studios.shared.current.isHouse ? "We reply within two business days. No spam, ever."
+                                                    : "This goes to \(Studios.shared.current.name). No spam, ever.")
                     .font(Theme.sans(14)).foregroundStyle(Theme.graphite)
                 Field(label: "Your name", text: $name)
                 Field(label: "Email", text: $email, keyboard: .emailAddress)
@@ -128,6 +129,7 @@ struct RequestView: View {
                 "website": website.trimmed, "business_type": businessType, "wants": Array(wants),
                 "details": details.trimmed, "plan": plan, "budget": budget, "timeline": timeline,
                 "heard": heard.trimmed.isEmpty ? "iPhone app" : heard.trimmed + " (iPhone app)", "talk": talk,
+                "studio": Studios.shared.current.isHouse ? "" : Studios.shared.current.slug,
             ], auth: false)
             UserDefaults.standard.set(talk, forKey: "developist.talk")
             sent = true

@@ -3,6 +3,7 @@ import Foundation
 /// Mirrors developist_projects (backend/portal.sql).
 struct Project: Codable, Identifiable, Hashable {
     let id: UUID
+    var studioId: UUID? = nil
     var createdAt: Date?
     var updatedAt: Date?
     var requestId: UUID?
@@ -117,6 +118,7 @@ struct ProjectFile: Codable, Identifiable, Hashable {
 /// developist_requests (studio only).
 struct AppRequest: Codable, Identifiable, Hashable {
     let id: UUID
+    var studioId: UUID? = nil
     var createdAt: Date?
     var name: String
     var email: String

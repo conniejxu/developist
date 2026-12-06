@@ -36,7 +36,7 @@ enum Demo {
     #else
     static let asStaff = false
     #endif
-    static var email: String { role == "studio" ? studioEmail : asStaff ? staffEmail : clientEmail }
+    static var email: String { role == "studio" ? (asPine ? pineOwner : studioEmail) : asStaff ? staffEmail : clientEmail }
 
     static var startTab: AppState.Tab {
         #if DEBUG
@@ -244,6 +244,43 @@ enum Demo {
 
     static var db: [String: [[String: Any]]] = [:]
 
+    // MARK: Studios (studios.sql)
+
+    static let house = "00000000-0000-4000-8000-000000000001"
+    static let pine = "55555555-5555-4555-8555-555555555555"
+    static let pineOwner = "sam@pineandpixel.co"
+    #if DEBUG
+    /// `-studio pine` shows the studio side as Sam at Pine & Pixel, a sample agency using The Developist.
+    static let asPine = UserDefaults.standard.string(forKey: "studio") == "pine"
+    #else
+    static let asPine = false
+    #endif
+    private static var studioUser: String { asPine ? pineOwner : studioEmail }
+
+    private static var houseStudio: [String: Any] {
+        ["id": house, "slug": "thedevelopist", "name": "The Developist", "tagline": "Custom apps for small businesses", "accent": "#0B0B0B",
+         "reply_email": studioEmail, "website": "https://thedevelopist.com", "hourly": 95, "plan": "house", "fee_bps": 0,
+         "availability": settingsAvailability, "created_at": iso(daysAgo: 30)]
+    }
+
+    private static var pineStudio: [String: Any] {
+        ["id": pine, "slug": "pine-pixel", "name": "Pine & Pixel", "tagline": "Apps for neighborhood shops", "accent": "#2F5D50",
+         "reply_email": "hello@pineandpixel.co", "website": "https://pineandpixel.co", "hourly": 110, "plan": "studio", "fee_bps": 100,
+         "packages": [
+            ["name": "Starter App", "setup": 2000, "monthly": 59, "from": false, "timeline": "3 weeks",
+             "blurb": "A simple app your regulars can book and order from.", "includes": ["Up to 6 screens", "Booking or ordering", "Hosting"]],
+            ["name": "Shop App", "setup": 4200, "monthly": 189, "from": false, "timeline": "5 to 6 weeks",
+             "blurb": "Your Shopify store as an iPhone app.", "includes": ["Shopify sync", "Push notifications", "App Store listing"]],
+         ],
+         "agreement": "Pine & Pixel builds the app described in the proposal. Half is due to start and half at launch. You own the app once it's paid in full.",
+         "availability": settingsAvailability, "created_at": iso(daysAgo: 20)]
+    }
+
+    private static func studiosFor(_ who: String) -> [[String: Any]] {
+        let ids = Set((db["developist_studio_staff"] ?? []).filter { text($0["email"]) == who }.map { text($0["studio_id"]) })
+        return (db["developist_studios"] ?? []).filter { ids.contains(text($0["id"])) }
+    }
+
     private static func seed() {
         guard db.isEmpty else { return }
         db = [
@@ -251,6 +288,12 @@ enum Demo {
             "developist_requests": requests, "developist_checkpoints": checkpoints, "developist_changes": changes,
             "developist_charges": charges, "developist_meetings": meetings, "developist_lead_messages": leadMessages,
             "developist_settings": [["id": 1, "availability": settingsAvailability]],
+            "developist_studios": [houseStudio, pineStudio],
+            "developist_studio_staff": [
+                ["id": UUID().uuidString, "studio_id": house, "email": studioEmail, "name": "Connie", "role": "owner", "created_at": iso(daysAgo: 1)],
+                ["id": UUID().uuidString, "studio_id": pine, "email": pineOwner, "name": "Sam Okafor", "role": "owner", "created_at": iso(daysAgo: 1)],
+                ["id": UUID().uuidString, "studio_id": pine, "email": "lee@pineandpixel.co", "name": "Lee Park", "role": "developer", "created_at": iso(daysAgo: 1)],
+            ],
             "developist_members": [
                 ["id": UUID().uuidString, "project_id": bloom, "email": staffEmail, "name": "Jess Rivera", "role": "staff",
                  "invited_by": clientEmail, "created_at": iso(daysAgo: 15)],
@@ -258,6 +301,7 @@ enum Demo {
                  "invited_by": clientEmail, "created_at": iso(daysAgo: 14)],
             ],
         ]
+        for t in API.studioTables { db[t] = db[t]?.map { r in var r = r; if r["studio_id"] == nil { r["studio_id"] = house }; return r } }
     }
 
     private static var settingsAvailability: [String: Any] {
@@ -358,6 +402,39 @@ enum Demo {
         let now = API.iso(Date())
         switch name {
         case "is_developist_admin": return role == "studio"
+        case "developist_my_studios":
+            return role == "studio" ? studiosFor(studioUser) : []
+        case "developist_studio_public":
+            let sl = text(p["sl"])
+            return (db["developist_studios"] ?? []).filter { text($0["slug"]) == sl }.map { r in
+                r.filter { ["id", "slug", "name", "tagline", "accent", "logo_path", "website", "packages", "addons", "hourly", "plan"].contains($0.key) }
+            }
+        case "developist_create_studio":
+            let n = text(p["n"]).trimmed, sl = text(p["sl"])
+            guard n.count >= 2 else { throw APIError(message: "Give your studio a name") }
+            guard sl.count >= 3 else { throw APIError(message: "Pick a link name with at least 3 letters") }
+            if (db["developist_studios"] ?? []).contains(where: { text($0["slug"]) == sl }) { throw APIError(message: "That link is taken. Try another.") }
+            let id = UUID().uuidString.lowercased()
+            try insert("developist_studios", ["id": id, "slug": sl, "name": n, "accent": "#0B0B0B", "plan": "starter", "fee_bps": 200,
+                                              "hourly": 95, "availability": settingsAvailability])
+            try insert("developist_studio_staff", ["studio_id": id, "email": studioUser, "role": "owner"])
+            return id
+        case "developist_invite_staff":
+            let e = text(p["e"]).trimmed
+            guard e.contains("@"), e.contains(".") else { throw APIError(message: "Enter an email address") }
+            let sid = text(p["s"])
+            let plan = text((db["developist_studios"] ?? []).first { text($0["id"]) == sid }?["plan"])
+            let seats = StudioPlan(rawValue: plan)?.seats ?? 1
+            let count = (db["developist_studio_staff"] ?? []).filter { text($0["studio_id"]) == sid }.count
+            if count >= seats { throw APIError(message: "Your plan has \(seats) seat\(seats == 1 ? "" : "s"). Move up a plan to add more people.") }
+            delete("developist_studio_staff", ["studio_id": "eq.\(sid)", "email": "eq.\(e)"])
+            try insert("developist_studio_staff", ["studio_id": sid, "email": e, "name": (p["n"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? NSNull(),
+                                                   "role": p["r"] ?? "developer"])
+        case "developist_remove_staff":
+            delete("developist_studio_staff", ["studio_id": "eq.\(text(p["s"]))", "email": "eq.\(text(p["e"]))"])
+        case "developist_busy_for":
+            return (db["developist_meetings"] ?? []).filter { text($0["status"]) == "confirmed" && text($0["studio_id"]) == text(p["s"]) }
+                .map { ["starts_at": $0["starts_at"] ?? now, "minutes": $0["minutes"] ?? 30] }
         case "developist_decide_checkpoint":
             let ok = p["approve"] as? Bool ?? false
             let note = (p["note"] as? String ?? "").trimmed

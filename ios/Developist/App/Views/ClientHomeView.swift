@@ -89,6 +89,10 @@ struct ClientHomeView: View {
             let teamIDs = Set(mine.map(\.projectId))
             projects = all.filter { $0.clientEmail.lowercased() == me || teamIDs.contains($0.id) }
             error = nil
+            // A client of another studio sees that studio's name, color and prices.
+            if !state.showStudio {
+                await Studios.shared.useClientStudio(projects.first?.studioId ?? myRequests.first?.studioId)
+            }
         } catch {
             self.error = error.localizedDescription
         }

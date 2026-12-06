@@ -7,6 +7,10 @@ struct AccountView: View {
     @State private var deleting = false
     @State private var showExplore = false
     @State private var openHours = Demo.screen == "availability"
+    @State private var openStudio = Demo.screen == "studio"
+    @State private var startStudio = Demo.screen == "start"
+    @State private var joinStudio = Demo.screen == "join"
+    @State private var studios = Studios.shared
 
     var body: some View {
         @Bindable var state = state
@@ -29,6 +33,10 @@ struct AccountView: View {
                             }.card()
                         }
                         if state.isAdmin && state.studioMode {
+                            Button { openStudio = true } label: {
+                                RoomRow(symbol: "paintpalette", title: studios.current.name,
+                                        detail: "Name, prices, agreement, team, plan", alert: false)
+                            }.buttonStyle(.plain)
                             Button { openHours = true } label: {
                                 RoomRow(symbol: "calendar", title: "When clients can book", detail: "Hours, call lengths, notice, days off", alert: false)
                             }.buttonStyle(.plain)
@@ -36,10 +44,18 @@ struct AccountView: View {
                                 RoomRow(symbol: "globe", title: "Your public studio page", detail: "What new clients see", alert: false)
                             }.buttonStyle(.plain)
                         }
+                        if !(state.isAdmin && state.studioMode) { clientStudioRow }
+                        if studios.live || state.inSample {
+                            Button { startStudio = true } label: {
+                                RoomRow(symbol: "building.2", title: state.isAdmin ? "Start another studio" : "Run your own studio",
+                                        detail: "For developers and agencies. Starts free.", alert: false)
+                            }.buttonStyle(.plain)
+                        }
                         Button("Turn on notifications") { Push.requestAndRegister() }.buttonStyle(SecondaryButtonStyle())
                         Button("Sign out") { state.signOut() }.buttonStyle(SecondaryButtonStyle())
                     } else {
                         SignInView(title: "Sign in to your project.")
+                        clientStudioRow
                     }
 
                     #if DEBUG
@@ -70,6 +86,9 @@ struct AccountView: View {
             .linenScreen()
             .sheet(isPresented: $showExplore) { ExploreView() }
             .navigationDestination(isPresented: $openHours) { AvailabilityView() }
+            .navigationDestination(isPresented: $openStudio) { StudioSetupView() }
+            .sheet(isPresented: $startStudio) { StartStudioView { state.isAdmin = true; state.studioMode = true; openStudio = true } }
+            .sheet(isPresented: $joinStudio) { JoinStudioView() }
             .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete account", role: .destructive) { Task { await deleteAccount() } }
             } message: {
@@ -79,6 +98,26 @@ struct AccountView: View {
     }
 
     private var studioLogo: some View { StudioMark(size: 22) }
+
+    /// Clients: which studio their requests go to, or a way to join one.
+    @ViewBuilder private var clientStudioRow: some View {
+        if !studios.current.isHouse && studios.mine.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Eyebrow(text: "Your studio")
+                Text(studios.current.name).font(Theme.serif(26))
+                Text("Your requests and projects go to them.").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+                if studios.current.planInfo == .starter {
+                    Text("Powered by The Developist").font(Theme.sans(11)).foregroundStyle(Theme.graphite)
+                }
+                Button("Switch studio") { joinStudio = true }.font(Theme.sans(14, weight: .semibold)).padding(.top, 4)
+            }
+            .card()
+        } else if !state.isAdmin {
+            Button { joinStudio = true } label: {
+                RoomRow(symbol: "link", title: "Working with another studio?", detail: "Add their link or code", alert: false)
+            }.buttonStyle(.plain)
+        }
+    }
 
     private func deleteAccount() async {
         deleting = true; error = nil; defer { deleting = false }
