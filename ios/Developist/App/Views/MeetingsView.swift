@@ -431,7 +431,6 @@ struct RecordMeetingView: View {
     @State private var phase = Phase.ready
     @State private var error: String?
     @State private var level: Float = 0
-    private let timer = Timer.publish(every: 0.2, on: .main, in: .common).autoconnect()
 
     enum Phase { case ready, recording, transcribing, summarizing, done }
 
@@ -491,10 +490,15 @@ struct RecordMeetingView: View {
             .toolbar {
                 if phase == .ready { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             }
-            .onReceive(timer) { _ in
-                guard let r = recorder, r.isRecording else { return }
-                r.updateMeters()
-                level = max(0, min(1, (r.averagePower(forChannel: 0) + 50) / 50))
+            .task(id: phase) {
+                // Updates the level meter and the clock while recording.
+                while phase == .recording && !Task.isCancelled {
+                    if let r = recorder, r.isRecording {
+                        r.updateMeters()
+                        level = max(0, min(1, (r.averagePower(forChannel: 0) + 50) / 50))
+                    }
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
             }
             .interactiveDismissDisabled(phase != .ready && phase != .done)
         }
@@ -512,7 +516,7 @@ struct RecordMeetingView: View {
         guard speech == .authorized else { error = "Allow speech recognition in Settings so the app can write the transcript."; return }
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
             try session.setActive(true)
             let r = try AVAudioRecorder(url: fileURL, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 16_000,
                                                                 AVNumberOfChannelsKey: 1, AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue])
