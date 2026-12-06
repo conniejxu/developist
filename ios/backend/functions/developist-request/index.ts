@@ -65,20 +65,50 @@ async function adminEmails(): Promise<string[]> {
   const { data } = await db.from("developist_admins").select("email");
   return (data ?? []).map((r: { email: string }) => r.email.toLowerCase());
 }
+// Studios (studios.sql). Everything falls back to The Developist's own team until that's live.
+const HOUSE = "00000000-0000-4000-8000-000000000001";
+async function studioOf(pid: string, rid: string): Promise<string> {
+  if (/^[0-9a-f-]{36}$/.test(pid)) {
+    const { data, error } = await db.from("developist_projects").select("studio_id").eq("id", pid).single();
+    if (!error && data?.studio_id) return data.studio_id;
+  }
+  if (/^[0-9a-f-]{36}$/.test(rid)) {
+    const { data, error } = await db.from("developist_requests").select("studio_id").eq("id", rid).single();
+    if (!error && data?.studio_id) return data.studio_id;
+  }
+  return HOUSE;
+}
+async function staffEmails(studio: string): Promise<string[]> {
+  const { data, error } = await db.rpc("developist_staff_emails", { s: studio });
+  if (!error && Array.isArray(data) && data.length) return data.map((x: unknown) => String(x).toLowerCase());
+  return studio === HOUSE ? await adminEmails() : [];
+}
+async function isStaffAnywhere(email: string): Promise<boolean> {
+  const { data, error } = await db.from("developist_studio_staff").select("id").ilike("email", email).limit(1);
+  if (!error && data?.length) return true;
+  return (await adminEmails()).includes(email);
+}
+/** Where a studio's request emails go: its reply address, or The Developist's inbox. */
+async function studioInbox(studio: string): Promise<{ to: string; name: string }> {
+  const fallback = { to: Deno.env.get("NOTIFY_TO") ?? "info@thedevelopist.com", name: "The Developist" };
+  if (studio === HOUSE) return fallback;
+  const { data } = await db.from("developist_studios").select("name,reply_email").eq("id", studio).single();
+  return data?.reply_email ? { to: data.reply_email, name: data.name } : fallback;
+}
 async function caller(req: Request): Promise<string | null> {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const { data: u } = await db.auth.getUser(token);
   return u?.user?.email?.toLowerCase() ?? null;
 }
-async function emailStudio(subject: string, detail: string, replyTo: string) {
+async function emailStudio(subject: string, detail: string, replyTo: string, to?: string) {
   const rk = Deno.env.get("RESEND_API_KEY");
   if (!rk) return;
   await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${rk}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: Deno.env.get("NOTIFY_FROM") ?? "The Developist <hello@furelisepets.com>",
-      to: [Deno.env.get("NOTIFY_TO") ?? "info@thedevelopist.com"], reply_to: replyTo, subject,
+      to: [to ?? Deno.env.get("NOTIFY_TO") ?? "info@thedevelopist.com"], reply_to: replyTo, subject,
       html: `<div style="font-family:Inter,Arial,sans-serif;color:#0B0B0B;background:#F4F0E8;padding:24px"><h2 style="font-family:Georgia,serif;font-weight:400;margin:0 0 10px">${esc(subject)}</h2>${detail ? `<p style="white-space:pre-wrap;background:#fff;border:1px solid #E2DACD;border-radius:12px;padding:14px">${esc(detail)}</p>` : ""}<p style="font-size:13px;color:#6E675E">Open it in The Developist app.</p></div>`,
     }),
   }).catch(() => {});
@@ -115,9 +145,11 @@ async function notify(req: Request, b: Record<string, unknown>) {
     who = r.business || r.name;
   } else return { ok: false };
   const detail = s(b.detail, 600);
+  const studio = await studioOf(pid, rid);
+  const inbox = await studioInbox(studio);
   await Promise.all([
-    emailStudio(`${who} ${EVENTS[event]}`, detail, email),
-    push(await adminEmails(), `${who} ${EVENTS[event]}`, detail || "Open the app to see it.", pid ? { project: pid } : { request: rid }),
+    emailStudio(`${who} ${EVENTS[event]}`, detail, email, inbox.to),
+    push(await staffEmails(studio), `${who} ${EVENTS[event]}`, detail || "Open the app to see it.", pid ? { project: pid } : { request: rid }),
   ]);
   return { ok: true };
 }
@@ -137,8 +169,8 @@ const TELL: Record<string, (d: string) => [string, string]> = {
 };
 async function tell(req: Request, b: Record<string, unknown>) {
   const email = await caller(req);
-  if (!email || !(await adminEmails()).includes(email)) return { ok: false };
   const event = s(b.event, 20), pid = s(b.project_id, 40), rid = s(b.request_id, 40);
+  if (!email || !(await staffEmails(await studioOf(pid, rid))).includes(email)) return { ok: false };
   if (!TELL[event]) return { ok: false };
   let to: string[] = [];
   if (/^[0-9a-f-]{36}$/.test(pid)) {
@@ -157,7 +189,7 @@ async function tell(req: Request, b: Record<string, unknown>) {
 // Studio: turn a call transcript into a summary, decisions and to-dos with Claude.
 async function summarize(req: Request, b: Record<string, unknown>) {
   const email = await caller(req);
-  if (!email || !(await adminEmails()).includes(email)) return { error: "not allowed" };
+  if (!email || !(await isStaffAnywhere(email))) return { error: "not allowed" };
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   const transcript = s(b.transcript, 150000);
   if (!key || transcript.length < 20) return { error: "nothing to summarize" };
@@ -212,7 +244,17 @@ Deno.serve(async (req) => {
     if ((count ?? 0) >= 5) return out({ error: "too many requests, try again later" }, 429);
   }
 
-  const { data, error } = await db.from("developist_requests").insert({ ...r, ip_hash }).select("id").single();
+  // A request sent from another studio's page carries its link name (slug).
+  let studio = HOUSE;
+  const slug = s(b.studio, 40).toLowerCase();
+  if (slug && slug !== "thedevelopist") {
+    const { data: st } = await db.from("developist_studios").select("id").eq("slug", slug).single();
+    if (!st) return out({ error: "unknown studio" }, 400);
+    studio = st.id;
+  }
+  const row: Record<string, unknown> = { ...r, ip_hash };
+  if (studio !== HOUSE) row.studio_id = studio;
+  const { data, error } = await db.from("developist_requests").insert(row).select("id").single();
   if (error) { console.error(error); return out({ error: "save failed" }, 500); }
 
   const rk = Deno.env.get("RESEND_API_KEY");
@@ -224,17 +266,17 @@ Deno.serve(async (req) => {
       <table style="border-collapse:collapse;font-size:14px">${rows.filter(([, v]) => v).map(([k, v]) =>
         `<tr><td style="padding:5px 16px 5px 0;color:#6E675E">${k}</td><td style="padding:5px 0">${esc(v)}</td></tr>`).join("")}</table>
       <p style="white-space:pre-wrap;font-size:14px;background:#fff;border:1px solid #E2DACD;border-radius:12px;padding:14px;margin-top:16px">${esc(r.details)}</p>
-      <p style="font-size:13px;color:#6E675E">Review it in the requests app: https://thedevelopist.com/admin.html#${data.id}</p></div>`;
+      <p style="font-size:13px;color:#6E675E">${studio === HOUSE ? `Review it in the requests app: https://thedevelopist.com/admin.html#${data.id}` : "Open it in The Developist app, under Requests."}</p></div>`;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${rk}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: Deno.env.get("NOTIFY_FROM") ?? "The Developist <hello@furelisepets.com>",
-        to: [Deno.env.get("NOTIFY_TO") ?? "info@thedevelopist.com"], reply_to: r.email,
+        to: [(await studioInbox(studio)).to], reply_to: r.email,
         subject: `New app request: ${r.business || r.name}`, html,
       }),
     });
     if (!res.ok) console.error("resend", res.status, await res.text());
   }
-  await push(await adminEmails(), `New app request: ${r.business || r.name}`, r.details, { request: data.id }).catch(() => 0);
+  await push(await staffEmails(studio), `New app request: ${r.business || r.name}`, r.details, { request: data.id }).catch(() => 0);
   return out({ ok: true });
 });
