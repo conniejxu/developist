@@ -21,7 +21,7 @@ struct EstimateView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     SectionTitle(upright: "Price your", italic: "app", size: 40).padding(.top, 12)
-                    Text("A quick estimate. We confirm the final price after a short call.")
+                    Text("A quick estimate. We confirm the final price in writing once we know what you need. No call required.")
                         .font(Theme.sans(15)).foregroundStyle(Theme.graphite)
 
                     VStack(alignment: .leading, spacing: 10) {
