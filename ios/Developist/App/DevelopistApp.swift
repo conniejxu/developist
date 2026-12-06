@@ -102,7 +102,19 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var state = state
-        TabView(selection: $state.selectedTab) {
+        VStack(spacing: 0) {
+            #if DEBUG
+            if state.inSample && !Demo.launchedForScreens { SampleBar() }
+            #endif
+            tabs
+        }
+        .background(Theme.linen.ignoresSafeArea())
+        .fullScreenCover(isPresented: $state.showWelcome) { WelcomeView() }
+    }
+
+    private var tabs: some View {
+        @Bindable var state = state
+        return TabView(selection: $state.selectedTab) {
             if state.showStudio {
                 StudioHomeView()
                     .tabItem { Label("Today", systemImage: "sun.max") }.tag(AppState.Tab.today)
@@ -125,10 +137,6 @@ struct RootView: View {
         }
         .id(state.sampleEpoch)
         .sensoryFeedback(.selection, trigger: state.selectedTab)
-        #if DEBUG
-        .safeAreaInset(edge: .top, spacing: 0) { if state.inSample && !Demo.launchedForScreens { SampleBar() } }
-        #endif
-        .fullScreenCover(isPresented: $state.showWelcome) { WelcomeView() }
         .onAppear {
             let look = UITabBarAppearance()
             look.configureWithOpaqueBackground()

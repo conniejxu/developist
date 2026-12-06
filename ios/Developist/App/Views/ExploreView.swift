@@ -75,7 +75,7 @@ struct ExploreView: View {
             ForEach(Catalog.packages) { pkg in
                 NavigationLink(value: pkg) { PackageCard(pkg: pkg) }.buttonStyle(.plain)
             }
-            Text("Plus a monthly plan: \(Catalog.monthlyIncludes.lowercased())")
+            Text("Plus a monthly plan: " + Catalog.monthlyIncludes.prefix(1).lowercased() + Catalog.monthlyIncludes.dropFirst())
                 .font(Theme.sans(13)).foregroundStyle(Theme.graphite)
         }
     }
