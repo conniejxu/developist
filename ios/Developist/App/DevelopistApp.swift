@@ -21,12 +21,12 @@ struct DevelopistApp: App {
 final class AppState {
     var signedIn = API.shared.isSignedIn
     var email: String? = API.shared.email
-    var isAdmin = UserDefaults.standard.bool(forKey: "developist.isAdmin")
+    var isAdmin = Demo.role.map { $0 == "studio" } ?? UserDefaults.standard.bool(forKey: "developist.isAdmin")
     /// Admins can flip to see the app as a client would.
     var studioMode = UserDefaults.standard.object(forKey: "developist.studioMode") as? Bool ?? true {
         didSet { UserDefaults.standard.set(studioMode, forKey: "developist.studioMode") }
     }
-    var selectedTab: Tab = .explore
+    var selectedTab: Tab = Demo.startTab
     /// Prefill for the request form when someone taps "Request this" on an estimate.
     var requestDraftPlan: String?
     var requestDraftNote: String?

@@ -65,6 +65,12 @@ final class API: @unchecked Sendable {
 
     init() {
         if let data = Keychain.load(sessionKey) { session = try? JSONDecoder().decode(AuthSession.self, from: data) }
+        #if DEBUG
+        if let role = Demo.role {
+            session = AuthSession(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture, userID: UUID(),
+                                  email: role == "studio" ? "info@thedevelopist.com" : "maya@bloomandbone.co")
+        }
+        #endif
     }
 
     var isSignedIn: Bool { session != nil }
@@ -136,6 +142,9 @@ final class API: @unchecked Sendable {
     // MARK: Database
 
     func select<T: Decodable>(_ table: String, _ query: [String: String] = [:]) async throws -> [T] {
+        #if DEBUG
+        if Demo.role != nil { return try decoder.decode([T].self, from: Demo.rows(table, query)) }
+        #endif
         var q = query; if q["select"] == nil { q["select"] = "*" }
         let data = try await send(restURL(table, q), method: "GET")
         return try decoder.decode([T].self, from: data)
@@ -166,6 +175,12 @@ final class API: @unchecked Sendable {
     }
 
     func rpc<R: Decodable>(_ function: String, _ params: [String: Any] = [:]) async throws -> R {
+        #if DEBUG
+        if Demo.role != nil {
+            let value: Any = function == "is_developist_admin" ? (Demo.role == "studio") : "ok"
+            return try decoder.decode(R.self, from: JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed))
+        }
+        #endif
         let body = try JSONSerialization.data(withJSONObject: params)
         let data = try await send(restURL("rpc/\(function)"), method: "POST", body: body)
         return try decoder.decode(R.self, from: data)
@@ -174,6 +189,9 @@ final class API: @unchecked Sendable {
     // MARK: Files (private bucket, one folder per project)
 
     func listFiles(project: UUID) async throws -> [ProjectFile] {
+        #if DEBUG
+        if Demo.role != nil { return try decoder.decode([ProjectFile].self, from: Demo.files) }
+        #endif
         let body = try JSONSerialization.data(withJSONObject: [
             "prefix": project.uuidString.lowercased(), "limit": 200,
             "sortBy": ["column": "created_at", "order": "desc"]])
