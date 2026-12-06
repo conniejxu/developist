@@ -38,13 +38,16 @@ nav .btn{padding:9px 16px;font-size:14px}
 .hero h1{font-size:clamp(48px,8vw,96px);max-width:900px;margin:18px 0 24px}
 .hero p.lead{font-size:19px;max-width:600px;color:#2d2a26}
 .hero .ctas{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:72px}
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 72px)/4.4);gap:18px;margin-top:72px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px;scrollbar-width:thin}
+.tiles .tile{scroll-snap-align:start}
+.tile .tn{display:flex;align-items:center;gap:8px;font-family:"Instrument Serif",serif;font-style:italic;font-size:22px;color:var(--ink);line-height:1.1;margin:14px 0 2px}
+.tile .tn img{width:24px;height:24px;border-radius:6px;border:1px solid rgba(11,11,11,.14);flex:none}
 .tile{display:block;text-decoration:none;color:var(--mute);font-size:13px}
 .tile .shot{border-radius:26px;overflow:hidden;background:var(--stone);border:1px solid var(--line);aspect-ratio:540/1155;box-shadow:0 18px 40px -24px rgba(11,11,11,.35);transition:transform .25s}
 .tile:hover .shot{transform:translateY(-4px)}
 .tile img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .tile b{display:block;font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;font-size:24px;color:var(--ink);line-height:1.1;margin:14px 0 2px}
-@media(max-width:720px){.tiles{grid-template-columns:repeat(2,1fr);gap:14px}}
+@media(max-width:720px){.tiles{grid-auto-columns:44%;gap:14px}}
 section{padding:88px 0;border-top:1px solid var(--line)}
 section h2{font-size:clamp(38px,5vw,60px);margin:14px 0 18px;max-width:760px}
 section .intro{color:var(--mute);max-width:620px;font-size:17px}
@@ -202,10 +205,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <p class="lead">We design and build custom iPhone and web apps for small businesses: branded shopping apps, booking and loyalty tools, member spaces, and the behind-the-scenes tools that keep you running. Clear prices, with no agency markup.</p>
   <div class="ctas"><a class="btn" href="#request">Tell us your idea</a><a class="btn ghost" href="#pricing">See pricing</a></div>
   <div class="tiles">
-    <a class="tile" href="https://thegatherist.app/" target="_blank" rel="noopener"><div class="shot"><img src="img/gatherist-screen.jpg" alt="The Gatherist home screen" loading="lazy"></div><b>The Gatherist</b>Events, RSVPs, and sign-ups</a>
-    <a class="tile" href="https://furplay.app/" target="_blank" rel="noopener"><div class="shot"><img src="img/furplay-screen.jpg" alt="Furplay app screen" loading="lazy"></div><b>Furplay</b>A community for dog people</a>
-    <a class="tile" href="https://theokayist.app/" target="_blank" rel="noopener"><div class="shot"><img src="img/okayist-screen.jpg" alt="The Okayist welcome screen" loading="lazy"></div><b>The Okayist</b>Daily check-ins and alerts</a>
-    <a class="tile" href="https://therecipist.app/" target="_blank" rel="noopener"><div class="shot"><img src="img/recipist-screen.jpg" alt="The Recipist recipe box screen" loading="lazy"></div><b>The Recipist</b>Recipes, plans, and groceries</a>
+    <a class="tile" href="#work" data-app="The Gatherist"><div class="shot"><img src="img/gatherist-screen.jpg" alt="The Gatherist app screen" loading="lazy"></div><span class="tn"><img src="img/gatherist-icon.png" alt="">The Gatherist</span>Events, RSVPs, and sign-ups</a>
+    <a class="tile" href="#work" data-app="Furplay"><div class="shot"><img src="img/furplay-screen.jpg" alt="Furplay app screen" loading="lazy"></div><span class="tn"><img src="img/furplay-icon.png" alt="">Furplay</span>A community for dog people</a>
+    <a class="tile" href="#work" data-app="The Okayist"><div class="shot"><img src="img/okayist-screen.jpg" alt="The Okayist app screen" loading="lazy"></div><span class="tn"><img src="img/okayist-icon.png" alt="">The Okayist</span>Daily check-ins and alerts</a>
+    <a class="tile" href="#work" data-app="The Recipist"><div class="shot"><img src="img/recipist-screen.jpg" alt="The Recipist app screen" loading="lazy"></div><span class="tn"><img src="img/recipist-icon.png" alt="">The Recipist</span>Recipes, plans, and groceries</a>
+    <a class="tile" href="#work" data-app="The Hourist"><div class="shot"><img src="img/hourist-screen.jpg" alt="The Hourist app screen" loading="lazy"></div><span class="tn"><img src="img/hourist-icon.png" alt="">The Hourist</span>Days, weeks, and family plans</a>
+    <a class="tile" href="#work" data-app="The Contentist"><div class="shot"><img src="img/contentist-screen.jpg" alt="The Contentist app screen" loading="lazy"></div><span class="tn"><img src="img/contentist-icon.png" alt="">The Contentist</span>Content plans and posts</a>
+    <a class="tile" href="#work" data-app="Fur Elise"><div class="shot"><img src="img/furelise-screen.jpg" alt="Fur Elise app screen" loading="lazy"></div><span class="tn"><img src="img/furelise-icon.png" alt="">Fur Elise</span>A branded shopping app</a>
+    <a class="tile" href="#work" data-app="Elise Galleria"><div class="shot"><img src="img/elisegalleria-screen.jpg" alt="Elise Galleria app screen" loading="lazy"></div><span class="tn"><img src="img/elisegalleria-icon.png" alt="">Elise Galleria</span>A multi-brand pet shop</a>
+    <a class="tile" href="#work" data-app="The Developist"><div class="shot"><img src="img/developist-screen.jpg" alt="The Developist app screen" loading="lazy"></div><span class="tn"><img src="img/developist-icon.png" alt="">The Developist</span>Our client app</a>
   </div>
 </div></header>
 
@@ -410,7 +418,7 @@ const SHOW = {"The Gatherist": {"id": "gatherist", "shots": ["img/gatherist-scre
 (function(){
   const d=document.getElementById('show'), box=document.getElementById('showIn'), z=document.getElementById('zoom'), zi=document.getElementById('zoomImg');
   const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-  document.querySelectorAll('a.cover[data-app]').forEach(a=>a.addEventListener('click',ev=>{
+  document.querySelectorAll('a.cover[data-app], a.tile[data-app]').forEach(a=>a.addEventListener('click',ev=>{
     const n=a.dataset.app, x=SHOW[n]; if(!x) return; ev.preventDefault();
     const get = x.store ? `<a class="btn get" href="${x.store}" target="_blank" rel="noopener">View on the App Store</a>`
       : x.siteLabel ? `<a class="btn get" href="${x.site}">${e(x.siteLabel)}</a>`
