@@ -90,6 +90,7 @@ struct RequestDetailView: View {
                     Text("\(request.name) · \(request.email)").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
                 }
                 info
+                LeadChat(request: request, studio: true)
                 statusCard
                 quoteCard
                 if let message { Text(message).font(Theme.sans(13)).foregroundStyle(Theme.graphite) }

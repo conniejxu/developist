@@ -31,7 +31,7 @@ enum Catalog {
 
     static func package(_ name: String?) -> Package? { packages.first { $0.name == name } }
 
-    static let monthlyIncludes = "Hosting, updates for every new iPhone release, small fixes, text or photo changes, and email support."
+    static let monthlyIncludes = "Hosting, updates for every new iPhone release, bug and security fixes, a monthly report, and a little tweak time each month."
 
     struct Addon: Identifiable, Hashable {
         let id: String
@@ -46,7 +46,7 @@ enum Catalog {
     ]
 
     static let extras: [(String, String)] = [
-        ("Extra feature or screen", "from $500"),
+        ("Extra screen or feature", "$500, $1,000, or from $2,000"),
         ("Changes outside your plan", "$95 an hour"),
         ("Plan and mockups", "$350, credited to your build"),
         ("Android", "quoted on request"),
@@ -145,13 +145,37 @@ enum Catalog {
         return common + (pkg == "Web App" ? web : apple) + (pkg == "Shop App" ? shop : []) + studio + [("studio", "Launch", "")]
     }
 
-    static let agreementVersion = "2026-12-1"
+    /// The usual checkpoints for a build: (kind, title, what to look for, week from start).
+    static func checkpointTemplate(for pkg: String?) -> [(String, String, String, Int)] {
+        switch pkg {
+        case "Web App":
+            return [("design", "Home and main screens", "Colors, fonts, layout, and the words on each screen.", 1),
+                    ("build", "Working preview", "Try every form and link on your phone.", 2),
+                    ("launch", "Launch on your domain", "Your app goes live at your web address.", 3)]
+        case "Custom App":
+            return [("design", "Plan and screen designs", "Every screen and how people move between them.", 2),
+                    ("build", "First working version", "The main features working with sample data.", 5),
+                    ("testflight", "Test build on your phone", "Install it from TestFlight and try everything.", 7),
+                    ("review", "App Store review", "We submit it to Apple. Review usually takes 1 to 3 days.", 9),
+                    ("launch", "Launch", "Live on the App Store.", 10)]
+        default:
+            return [("design", "Home and product page designs", "Colors, fonts, layout, and what leads on the home screen.", 1),
+                    ("build", "Your products in the app", "Products, collections, and checkout synced with your store.", 3),
+                    ("testflight", "Test build on your phone", "Install it from TestFlight, place a test order, try every screen.", 4),
+                    ("review", "App Store review", "We submit it to Apple. Review usually takes 1 to 3 days.", 5),
+                    ("launch", "Launch", "Live on the App Store under your business name.", 6)]
+        }
+    }
+
+    static let agreementVersion = "2026-12-2"
 
     /// Same text as admin.html agreementText(). Have a lawyer review it before real clients sign.
     static func agreementText(_ p: Project) -> String {
         let setup = p.quoteSetup ?? 0
         let half = Int((Double(setup) / 2).rounded())
         let n = { (v: Int) in v.formatted(.number.grouping(.automatic)) }
+        let mins = Explain.tweakMinutes(p.package)
+        let tweak = mins >= 60 ? "\(mins / 60) hour\(mins >= 120 ? "s" : "") a month" : "\(mins) minutes a month"
         return """
         APP SERVICES AGREEMENT
         Version \(agreementVersion)
@@ -162,15 +186,23 @@ enum Catalog {
 
         2. Fees. Setup is $\(n(setup)). You pay $\(n(half)) (half) to start, and the rest when the App is ready to launch. The monthly plan is $\(n(p.quoteMonthly ?? 0)) a month, starting at launch, billed automatically. Payments are due within 7 days of each invoice. App Store, domain, and other third-party fees are paid directly by you.
 
-        3. Monthly plan. It covers hosting, security updates, updates for new iPhone software, small fixes, small text or photo changes, and email support. New features and redesigns are quoted separately. The first three months are a minimum. After that you can cancel anytime with 30 days' notice.
+        3. Monthly plan. It covers hosting for the parts we run, updates for new iPhone software and Apple rule changes, bug and security fixes, a monthly report, and a set amount of small tweaks each month (\(tweak)). New features, new screens, and redesigns are quoted separately as change requests. The first three months are a minimum. After that you can cancel anytime in the app, and it ends at the end of the month you've already paid for.
+
+        3a. Changes. You can request changes anytime in your project portal. We'll tell you if a change is covered by your plan or send a price and timing first. We only do paid extras after you approve them in the portal, and approved extras are billed when they're delivered.
+
+        3b. Approvals. When we send a checkpoint (such as designs or a test build), you can approve it or request changes in the portal. Approvals are recorded with the date. Changes to something you've already approved may be quoted as an extra.
 
         4. Your part. You'll provide your content (logo, photos, copy, product details), accounts the App needs (such as your Apple Developer account, Shopify store, or domain), and timely feedback. Timelines are estimates and depend on getting these from you. If the project is paused for more than 30 days while waiting on you, we may reschedule it.
 
-        5. Ownership. Your brand, content, and customer data are always yours. Once you've paid the setup in full, you own the App's design and the parts built only for you. We keep ownership of our own reusable code, tools, and templates, and we give you a permanent license to use them as part of your App. If you leave, we'll hand over your content and data and help you move the App.
+        4a. Late payments. We'll remind you before payments are due. If a payment is more than 7 days late, work pauses until it's paid, and the timeline moves by the same amount. If the monthly plan is more than 14 days late, we may pause updates and the services we host after giving you written notice in the portal or by email.
+
+        5. Ownership. Your brand, content, and customer data are always yours. Once you've paid the setup and any approved extras in full, you own the App's design and the parts built only for you. We keep ownership of our own reusable code, tools, and templates, and we give you a permanent license to use them as part of your App. At handoff we move the code to your own accounts, confirm the App is under your Apple developer account, and share logins through a password manager. If you leave, we'll hand over your content and data and give you 30 days to move what we host.
 
         6. Approval by app stores. We'll follow Apple's and other platforms' rules and handle the review, but we can't guarantee their approval or timing. If a platform rejects the App, we'll make reasonable changes to get it approved at no extra cost.
 
         7. Fixes after launch. For 30 days after launch, we'll fix bugs in the work we delivered at no charge. After that, fixes are covered by the monthly plan.
+
+        7a. Calls and recordings. With everyone's consent, calls may be recorded and transcribed so we can share accurate notes and summaries in your portal. We'll ask before every recording, and you can say no.
 
         8. Confidentiality. We each keep the other's private business information confidential. We may show the finished App in our portfolio unless you ask us not to.
 

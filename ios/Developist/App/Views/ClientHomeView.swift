@@ -7,6 +7,7 @@ struct ClientHomeView: View {
     @State private var loaded = false
     @State private var error: String?
     @State private var showRequest = false
+    @State private var myRequests: [AppRequest] = []
 
     var body: some View {
         NavigationStack {
@@ -15,7 +16,7 @@ struct ClientHomeView: View {
                     ScrollView { SignInView().padding(20).padding(.top, 20) }
                 } else if !loaded {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if projects.count == 1 {
+                } else if projects.count == 1 && myRequests.filter(\.isOpen).isEmpty {
                     ProjectRoomView(project: projects[0], studio: false)
                 } else if projects.isEmpty {
                     empty
@@ -25,6 +26,7 @@ struct ClientHomeView: View {
             }
             .linenScreen()
             .navigationDestination(for: Project.self) { ProjectRoomView(project: $0, studio: false) }
+            .navigationDestination(for: AppRequest.self) { LeadRoomView(request: $0) }
             .sheet(isPresented: $showRequest) { RequestView() }
         }
         .task(id: state.signedIn) { await load() }
@@ -34,6 +36,7 @@ struct ClientHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 SectionTitle(upright: "No project", italic: "yet", size: 38).padding(.top, 24)
+                requestCards
                 Text("When we send you a proposal for \(state.email ?? "this email"), it shows up here with your contract, payments, files, and messages.")
                     .font(Theme.sans(15)).foregroundStyle(Theme.graphite)
                 Button("Start a request") { showRequest = true }.buttonStyle(PrimaryButtonStyle())
@@ -48,6 +51,7 @@ struct ClientHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(upright: "Your", italic: "projects", size: 38).padding(.top, 12)
+                requestCards
                 ForEach(projects) { p in
                     NavigationLink(value: p) { ProjectRow(project: p) }.buttonStyle(.plain)
                 }
@@ -57,8 +61,25 @@ struct ClientHomeView: View {
         .refreshable { await load() }
     }
 
+    @ViewBuilder private var requestCards: some View {
+        ForEach(myRequests.filter(\.isOpen)) { r in
+            NavigationLink(value: r) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Eyebrow(text: "Your request")
+                    Text(r.title).font(Theme.serif(24))
+                    Text(r.status == "quoted" ? "Your quote is ready" : r.status == "new" ? "We got it. We reply within 2 business days." : "We're talking it through")
+                        .font(Theme.sans(13)).foregroundStyle(r.status == "quoted" ? Theme.clay : Theme.graphite)
+                }
+                .foregroundStyle(Theme.ink).card()
+            }.buttonStyle(.plain)
+        }
+    }
+
     private func load() async {
         guard state.signedIn else { loaded = false; return }
+        let me = state.email ?? ""
+        let reqs: [AppRequest] = (try? await API.shared.select("developist_requests", ["email": "eq.\(me)", "order": "created_at.desc"])) ?? []
+        myRequests = reqs.filter { $0.email.lowercased() == me }
         do {
             // Row Level Security only returns projects for this email (and every project for admins,
             // so filter by email to show an admin their own client view).

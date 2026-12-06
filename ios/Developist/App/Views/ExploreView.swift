@@ -170,11 +170,12 @@ struct PackageDetailView: View {
                     Text("Half to start, half at launch. Usually \(pkg.timeline).").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
                 }.card()
                 VStack(alignment: .leading, spacing: 8) {
-                    Eyebrow(text: "Monthly plan")
+                    HStack(spacing: 0) { Eyebrow(text: "Monthly plan"); InfoButton(topic: .membership) }
                     Text(Catalog.monthlyIncludes).font(Theme.sans(14))
+                    HStack(spacing: 0) { Text("Cancel anytime in the app after 3 months.").font(Theme.sans(13)).foregroundStyle(Theme.graphite); InfoButton(topic: .cancel) }
                 }.card()
                 VStack(alignment: .leading, spacing: 8) {
-                    Eyebrow(text: "Extras")
+                    HStack(spacing: 0) { Eyebrow(text: "Extras"); InfoButton(topic: .extras) }
                     ForEach(Catalog.extras, id: \.0) { e in
                         HStack { Text(e.0).font(Theme.sans(14)); Spacer(); Text(e.1).font(Theme.sans(14, weight: .medium)) }
                     }

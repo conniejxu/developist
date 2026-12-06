@@ -169,6 +169,21 @@ final class API: @unchecked Sendable {
                        headers: ["Prefer": "return=minimal"])
     }
 
+    func updateWhere(_ table: String, _ query: [String: String], _ patch: [String: Any]) async throws {
+        #if DEBUG
+        if Demo.role != nil { return }
+        #endif
+        let body = try JSONSerialization.data(withJSONObject: patch)
+        try await send(restURL(table, query), method: "PATCH", body: body, headers: ["Prefer": "return=minimal"])
+    }
+
+    func delete(_ table: String, id: UUID) async throws {
+        #if DEBUG
+        if Demo.role != nil { return }
+        #endif
+        try await send(restURL(table, ["id": "eq.\(id.uuidString.lowercased())"]), method: "DELETE", headers: ["Prefer": "return=minimal"])
+    }
+
     func rpcVoid(_ function: String, _ params: [String: Any] = [:]) async throws {
         let body = try JSONSerialization.data(withJSONObject: params)
         try await send(restURL("rpc/\(function)"), method: "POST", body: body)
@@ -206,6 +221,31 @@ final class API: @unchecked Sendable {
         let path = "\(project.uuidString.lowercased())/\(stamp)-\(safe)"
         try await send(SupabaseConfig.url.appendingPathComponent("storage/v1/object/\(SupabaseConfig.bucket)/\(path)"),
                        method: "POST", body: data, contentType: contentType)
+    }
+
+    /// Uploads into a subfolder of the project (for checkpoint pictures) and returns the stored path.
+    func uploadImage(_ data: Data, project: UUID, folder: String) async throws -> String {
+        let stamp = Int(Date().timeIntervalSince1970 * 1000)
+        let path = "\(project.uuidString.lowercased())/\(folder)/\(stamp).jpg"
+        #if DEBUG
+        if Demo.role != nil { return path }
+        #endif
+        try await send(SupabaseConfig.url.appendingPathComponent("storage/v1/object/\(SupabaseConfig.bucket)/\(path)"),
+                       method: "POST", body: data, contentType: "image/jpeg")
+        return path
+    }
+
+    /// A link that works for an hour, for any stored path.
+    func signedURL(path: String) async throws -> URL {
+        let body = try JSONSerialization.data(withJSONObject: ["expiresIn": 3600])
+        let data = try await send(SupabaseConfig.url.appendingPathComponent("storage/v1/object/sign/\(SupabaseConfig.bucket)/\(path)"),
+                                  method: "POST", body: body)
+        struct Reply: Decodable { let signedURL: String }
+        let reply = try JSONDecoder().decode(Reply.self, from: data)
+        guard let url = URL(string: SupabaseConfig.url.absoluteString + "/storage/v1" + reply.signedURL) else {
+            throw APIError(message: "Couldn't open that picture.")
+        }
+        return url
     }
 
     /// A link that works for five minutes.

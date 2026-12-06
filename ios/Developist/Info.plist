@@ -67,5 +67,9 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The studio records calls (with everyone's OK) to write accurate meeting notes.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns a recorded call into text on your phone so it can be summarized into notes.</string>
 </dict>
 </plist>

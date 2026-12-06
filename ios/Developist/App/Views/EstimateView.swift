@@ -44,15 +44,18 @@ struct EstimateView: View {
                         Eyebrow(text: "Extras")
                         Stepper(value: $features, in: 0...20) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Extra features or screens: \(features)").font(Theme.sans(15))
-                                Text("+$500 each").font(Theme.sans(12)).foregroundStyle(Theme.graphite)
+                                HStack(spacing: 0) { Text("Extra features or screens: \(features)").font(Theme.sans(15)); InfoButton(topic: .extras) }
+                                Text("from $500 each, depending on size").font(Theme.sans(12)).foregroundStyle(Theme.graphite)
                             }
                         }
                         ForEach(Catalog.addons) { a in
                             Toggle(isOn: Binding(get: { addons.contains(a.id) },
                                                  set: { on in if on { addons.insert(a.id) } else { addons.remove(a.id) } })) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(a.label).font(Theme.sans(15))
+                                    HStack(spacing: 0) {
+                                        Text(a.label).font(Theme.sans(15))
+                                        InfoButton(topic: a.id == "connector" ? .connector : a.id == "rush" ? .rush : .founding)
+                                    }
                                     Text(a.note).font(Theme.sans(12)).foregroundStyle(Theme.graphite)
                                 }
                             }
@@ -66,7 +69,10 @@ struct EstimateView: View {
                             Text((pkg.fromPrice ? "from " : "") + Fmt.money(quote.setup)).font(Theme.serif(40))
                             Text("setup").font(Theme.sans(14)).foregroundStyle(Theme.graphite)
                         }
-                        Text("+ \(Fmt.money(quote.monthly)) a month after launch").font(Theme.sans(16, weight: .medium))
+                        HStack(spacing: 0) {
+                            Text("+ \(Fmt.money(quote.monthly)) a month after launch").font(Theme.sans(16, weight: .medium))
+                            InfoButton(topic: .membership)
+                        }
                         Text("\(Fmt.money(quote.setup / 2)) to start, the rest at launch. Usually \(pkg.timeline)\(addons.contains("rush") ? ", faster with rush" : "").")
                             .font(Theme.sans(13)).foregroundStyle(Theme.graphite)
                     }.card()

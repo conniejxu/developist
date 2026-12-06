@@ -31,7 +31,7 @@ final class AppState {
     var requestDraftPlan: String?
     var requestDraftNote: String?
 
-    enum Tab: Hashable { case explore, estimate, project, requests, projects, account }
+    enum Tab: Hashable { case explore, estimate, project, today, requests, projects, money, account }
 
     var showStudio: Bool { isAdmin && studioMode }
 
@@ -40,7 +40,7 @@ final class AppState {
         signedIn = true
         email = API.shared.email
         await refreshRole()
-        selectedTab = showStudio ? .requests : .project
+        selectedTab = showStudio ? .today : .project
         Push.requestAndRegister()
     }
 
@@ -70,12 +70,14 @@ struct RootView: View {
         @Bindable var state = state
         TabView(selection: $state.selectedTab) {
             if state.showStudio {
+                StudioHomeView()
+                    .tabItem { Label("Today", systemImage: "sun.max") }.tag(AppState.Tab.today)
                 StudioRequestsView()
                     .tabItem { Label("Requests", systemImage: "tray") }.tag(AppState.Tab.requests)
                 StudioProjectsView()
                     .tabItem { Label("Projects", systemImage: "square.grid.2x2") }.tag(AppState.Tab.projects)
-                ExploreView()
-                    .tabItem { Label("Studio", systemImage: "sparkles") }.tag(AppState.Tab.explore)
+                MoneyView()
+                    .tabItem { Label("Money", systemImage: "chart.bar") }.tag(AppState.Tab.money)
             } else {
                 ExploreView()
                     .tabItem { Label("Studio", systemImage: "sparkles") }.tag(AppState.Tab.explore)

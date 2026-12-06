@@ -19,6 +19,7 @@ struct ProjectRoomView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
+                NeedsCard(items: store.studio ? store.studioOwes : store.needsClient, studio: store.studio)
                 ProgressCard(progress: store.progress, studio: store.studio,
                              onAskUpdate: { Task { try? await store.askForUpdate(); asked = true } },
                              onPostUpdate: { openUpdate = true })
@@ -27,10 +28,22 @@ struct ProjectRoomView: View {
                         .font(Theme.sans(13)).foregroundStyle(Theme.moss)
                 }
                 links
+                if let m = store.nextMeeting { NextCallCard(meeting: m) }
+                NavigationLink(value: RoomDest.checkpoints) {
+                    RoomRow(symbol: "flag.checkered", title: "Checkpoints", detail: checkpointStatus,
+                            alert: !store.studio && store.checkpoints.contains(where: \.needsClient))
+                }
+                NavigationLink(value: RoomDest.changes) {
+                    RoomRow(symbol: "plus.square.on.square", title: "Changes and extras", detail: changeStatus,
+                            alert: store.studio ? store.changes.contains { $0.status == "requested" } : store.changes.contains { $0.status == "quoted" })
+                }
+                NavigationLink(value: RoomDest.calls) {
+                    RoomRow(symbol: "calendar", title: "Calls and notes", detail: callStatus, alert: false)
+                }
                 NavigationLink { ProposalView(store: store) } label: {
                     RoomRow(symbol: "doc.text", title: "Proposal and contract", detail: agreementStatus, alert: needsSignature)
                 }
-                NavigationLink { PaymentsView(store: store) } label: {
+                NavigationLink(value: RoomDest.payments) {
                     RoomRow(symbol: "creditcard", title: "Payments", detail: paymentStatus, alert: paymentDue)
                 }
                 NavigationLink { ChecklistView(store: store) } label: {
@@ -39,6 +52,9 @@ struct ProjectRoomView: View {
                 NavigationLink { FilesView(store: store) } label: {
                     RoomRow(symbol: "folder", title: "Brand files and uploads",
                             detail: store.files.isEmpty ? "Logo, colors, photos, copy" : "\(store.files.count) file\(store.files.count == 1 ? "" : "s")", alert: false)
+                }
+                NavigationLink(value: RoomDest.plan) {
+                    RoomRow(symbol: "arrow.triangle.2.circlepath", title: "Monthly plan", detail: planStatus, alert: false)
                 }
                 NavigationLink { MessagesView(store: store) } label: {
                     RoomRow(symbol: "bubble.left.and.bubble.right", title: "Messages and updates",
@@ -58,6 +74,20 @@ struct ProjectRoomView: View {
         }
         .sheet(isPresented: $editing) { ProjectEditorView(store: store) }
         .navigationDestination(isPresented: $openUpdate) { MessagesView(store: store, startAsUpdate: true) }
+        .navigationDestination(for: RoomDest.self) { d in
+            switch d {
+            case .checkpoints: CheckpointsView(store: store)
+            case .checkpoint(let id): CheckpointDetailView(store: store, id: id)
+            case .changes: ChangesView(store: store)
+            case .change(let id): ChangeDetailView(store: store, id: id)
+            case .payments: PaymentsView(store: store)
+            case .proposal: ProposalView(store: store)
+            case .checklist: ChecklistView(store: store)
+            case .plan: PlanView(store: store)
+            case .calls: MeetingsView(store: store)
+            case .handoff: HandoffView(store: store)
+            }
+        }
         .task { await store.load() }
         .refreshable { await store.load() }
     }
@@ -66,7 +96,14 @@ struct ProjectRoomView: View {
         VStack(alignment: .leading, spacing: 10) {
             Eyebrow(text: store.studio ? "\(p.clientName) · \(p.clientEmail)" : "Your project")
             SectionTitle(upright: p.business + ",", italic: p.package ?? "your app", size: 36)
-            if let t = p.timeline { Text("\(p.stageInfo.label) · usually \(t)").font(Theme.sans(13)).foregroundStyle(Theme.graphite) }
+            HStack(spacing: 6) {
+                if let due = p.due, p.stageInfo != .launched && p.stageInfo != .closed {
+                    Pill(text: "Launch target \(due.formatted(.dateTime.month(.abbreviated).day()))", symbol: "flag")
+                } else if let t = p.timeline {
+                    Text("\(p.stageInfo.label) · usually \(t)").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
+                }
+                if p.rush == true { HStack(spacing: 0) { Pill(text: "Rush", symbol: "bolt"); InfoButton(topic: .rush) } }
+            }
         }
         .padding(.top, 4)
     }
@@ -95,15 +132,43 @@ struct ProjectRoomView: View {
         return store.studio ? "Agreement not sent yet" : "\(Fmt.money(p.quoteSetup)) setup + \(Fmt.money(p.quoteMonthly))/mo"
     }
     private var paymentDue: Bool {
-        guard !store.studio else { return false }
+        if store.studio { return store.charges.contains(where: \.isLate) }
         return (p.depositLink?.isEmpty == false && p.depositPaidAt == nil) || (p.finalLink?.isEmpty == false && p.finalPaidAt == nil)
+            || store.charges.contains { $0.paidAt == nil && $0.link?.isEmpty == false }
     }
     private var paymentStatus: String {
         let paid = [p.depositPaidAt, p.finalPaidAt].compactMap { $0 }.count
         if p.monthlyStartedAt != nil { return "Setup paid, monthly plan active" }
+        if let late = store.charges.first(where: \.isLate) { return "\(late.label) is past due" }
         if paid == 2 { return "Setup paid in full" }
         if paid == 1 { return "Deposit paid" }
         return paymentDue ? "Deposit ready to pay" : "Nothing due yet"
+    }
+    private var checkpointStatus: String {
+        if store.checkpoints.isEmpty { return store.studio ? "Add the plan for this build" : "Starts with your build" }
+        let done = store.checkpoints.filter { $0.state == .approved || $0.state == .done }.count
+        if let waiting = store.checkpoints.first(where: \.needsClient) { return store.studio ? "\(waiting.title): waiting on client" : "\(waiting.title) is ready for you" }
+        return "\(done) of \(store.checkpoints.count) done"
+    }
+    private var changeStatus: String {
+        let open = store.changes.filter(\.isOpen).count
+        if let q = store.changes.first(where: { $0.status == "quoted" }), !store.studio { return "Price ready: \(q.title)" }
+        if open > 0 { return "\(open) open" }
+        return store.studio ? "No open requests" : "Ask for anything"
+    }
+    private var callStatus: String {
+        if let m = store.nextMeeting { return "Next: " + m.startsAt.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()) }
+        let notes = store.meetings.filter(\.hasNotes).count
+        return notes > 0 ? "\(notes) call\(notes == 1 ? "" : "s") with notes" : (store.studio ? "No calls yet" : "Book a time with us")
+    }
+    private var planStatus: String {
+        switch p.plan {
+        case .active: "\(Fmt.money(p.quoteMonthly))/mo, active"
+        case .cancelRequested: "Ends \(p.planEnds.map(Fmt.day) ?? "soon")"
+        case .canceled: "Ended"
+        case .paused: "Paused"
+        case .none: "\(Fmt.money(p.quoteMonthly))/mo after launch"
+        }
     }
     private var openClientTasks: Int { store.tasks.filter { $0.isClient && !$0.isDone }.count }
     private var checklistStatus: String {
@@ -240,62 +305,3 @@ enum AgreementPDF {
     }
 }
 
-// MARK: Payments
-
-struct PaymentsView: View {
-    let store: ProjectStore
-    private var p: Project { store.project }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                SectionTitle(upright: "Your", italic: "payments", size: 36)
-                PaymentRow(title: "Deposit", note: "Half of setup, to start", amount: p.depositAmount, link: p.depositLink, paidAt: p.depositPaidAt, studio: store.studio)
-                PaymentRow(title: "Final payment", note: "The rest of setup, at launch", amount: p.finalAmount, link: p.finalLink, paidAt: p.finalPaidAt, studio: store.studio)
-                PaymentRow(title: "Monthly plan", note: "\(Fmt.money(p.quoteMonthly)) a month after launch", amount: p.quoteMonthly ?? 0,
-                           link: p.monthlyLink, paidAt: p.monthlyStartedAt, studio: store.studio, paidLabel: "Active since")
-                Text("Payments are handled securely by Stripe in Safari. Card or bank transfer. Receipts are emailed to you.")
-                    .font(Theme.sans(12)).foregroundStyle(Theme.graphite)
-            }
-            .padding(20)
-        }
-        .linenScreen()
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct PaymentRow: View {
-    let title: String
-    let note: String
-    let amount: Int
-    let link: String?
-    let paidAt: Date?
-    let studio: Bool
-    var paidLabel = "Paid"
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(Theme.sans(16, weight: .semibold))
-                    Text(note).font(Theme.sans(13)).foregroundStyle(Theme.graphite)
-                }
-                Spacer()
-                Text(Fmt.money(amount)).font(Theme.serif(26))
-            }
-            if let paidAt {
-                Label("\(paidLabel) \(Fmt.day(paidAt))", systemImage: "checkmark.circle.fill")
-                    .font(Theme.sans(14, weight: .medium)).foregroundStyle(Theme.moss)
-            } else if let link, let url = URL(string: link), !link.isEmpty {
-                if studio {
-                    Text("Link added, not paid yet").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
-                } else {
-                    Link(destination: url) { Text("Pay \(Fmt.money(amount))") }.buttonStyle(PrimaryButtonStyle())
-                }
-            } else {
-                Text(studio ? "No payment link yet. Add one in Edit." : "Not due yet").font(Theme.sans(13)).foregroundStyle(Theme.graphite)
-            }
-        }
-        .card()
-    }
-}

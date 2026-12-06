@@ -17,6 +17,8 @@ enum Demo {
         case "project": return .project
         case "requests": return .requests
         case "projects": return .projects
+        case "today": return .today
+        case "money": return .money
         case "account": return .account
         default: return .explore
         }
@@ -26,6 +28,12 @@ enum Demo {
     }
 
     private static func iso(daysAgo: Double) -> String { API.iso(Date().addingTimeInterval(-daysAgo * 86_400)) }
+    private static func day(_ daysAgo: Int) -> String { Day.string(Date().addingTimeInterval(Double(-daysAgo) * 86_400)) }
+    /// A time n days from now at a given hour.
+    private static func at(days: Int, hour: Int) -> String {
+        let d = Calendar.current.date(byAdding: .day, value: days, to: Calendar.current.startOfDay(for: Date()))!
+        return API.iso(Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: d)!)
+    }
 
     static let bloom = "11111111-1111-4111-8111-111111111111"
     static let harbor = "22222222-2222-4222-8222-222222222222"
@@ -41,11 +49,13 @@ enum Demo {
              "agreement_text": "APP SERVICES AGREEMENT\nVersion \(Catalog.agreementVersion)\n\n(sample)",
              "agreement_signed_name": "Maya Chen", "agreement_signed_at": iso(daysAgo: 18),
              "deposit_link": "https://buy.stripe.com/test", "final_link": "", "deposit_paid_at": iso(daysAgo: 17),
-             "test_link": "https://testflight.apple.com/", "next_step": "Review the product page designs we sent on Friday."],
+             "test_link": "https://testflight.apple.com/", "next_step": "Review the product page designs we sent on Friday.",
+             "start_date": day(18), "due_date": day(-24), "plan_status": "none"],
             ["id": harbor, "created_at": iso(daysAgo: 40), "updated_at": iso(daysAgo: 9), "client_name": "Jon Ruiz",
              "client_email": "jon@harborcoffee.com", "business": "Harbor Coffee", "package": "Web App",
              "timeline": "2 to 3 weeks", "quote_setup": 1500, "quote_monthly": 49, "stage": "testing",
-             "agreement_signed_name": "Jon Ruiz", "agreement_signed_at": iso(daysAgo: 35), "deposit_paid_at": iso(daysAgo: 34)],
+             "agreement_signed_name": "Jon Ruiz", "agreement_signed_at": iso(daysAgo: 35), "deposit_paid_at": iso(daysAgo: 34),
+             "final_link": "https://buy.stripe.com/test", "start_date": day(33), "due_date": day(-3)],
             ["id": kettle, "created_at": iso(daysAgo: 6), "updated_at": iso(daysAgo: 2), "client_name": "Priya Nair",
              "client_email": "priya@kettleandclay.com", "business": "Kettle & Clay", "package": "Custom App",
              "timeline": "6 to 10 weeks", "quote_setup": 7500, "quote_monthly": 249, "stage": "agreement",
@@ -53,7 +63,9 @@ enum Demo {
             ["id": sol, "created_at": iso(daysAgo: 90), "updated_at": iso(daysAgo: 20), "client_name": "Ana Silva",
              "client_email": "ana@solstudio.co", "business": "Sol Pilates", "package": "Web App", "quote_setup": 1500,
              "quote_monthly": 49, "stage": "launched", "deposit_paid_at": iso(daysAgo: 80), "final_paid_at": iso(daysAgo: 60),
-             "monthly_started_at": iso(daysAgo: 60), "live_link": "https://thedevelopist.com"],
+             "monthly_started_at": iso(daysAgo: 60), "live_link": "https://thedevelopist.com", "plan_status": "active",
+             "agreement_signed_at": iso(daysAgo: 85), "minimum_until": day(-30), "handoff": ["paid": day(60), "code": day(59), "apple": day(59), "logins": day(58), "video": day(58), "warranty": day(58)],
+             "handoff_done_at": iso(daysAgo: 58), "warranty_until": day(28)],
         ]
     }
 
@@ -89,7 +101,7 @@ enum Demo {
 
     private static var requests: [[String: Any]] {
         [
-            ["id": UUID().uuidString, "created_at": iso(daysAgo: 0.2), "name": "Leah Park", "email": "leah@pawsandpine.com",
+            ["id": pawsRequest, "created_at": iso(daysAgo: 0.2), "name": "Leah Park", "email": "leah@pawsandpine.com",
              "business": "Paws & Pine", "business_type": "Online store (Shopify)", "wants": ["Shopping app", "Loyalty or rewards"],
              "details": "We sell handmade dog collars on Shopify and want our own app with rewards for repeat buyers.",
              "plan": "Shop App", "budget": "$3,500 to $7,500", "timeline": "In 1 to 2 months", "status": "new"],
@@ -103,6 +115,67 @@ enum Demo {
         ]
     }
 
+    private static let checkpoints: [[String: Any]] = {
+        [
+            ["id": UUID().uuidString, "project_id": bloom, "sort": 0, "kind": "design", "title": "Home and product page designs",
+             "detail": "Colors, fonts, layout, and what leads on the home screen.", "images": ["demo:home"], "due_date": day(11),
+             "status": "approved", "sent_at": iso(daysAgo: 12), "decided_at": iso(daysAgo: 10), "decided_by": "maya@bloomandbone.co",
+             "client_note": "Love it. Treats up top!"],
+            ["id": UUID().uuidString, "project_id": bloom, "sort": 1, "kind": "build", "title": "Your products in the app",
+             "detail": "Every product, collection, and price is synced from your Shopify store. Check the treat pages and the new collection banner.",
+             "images": ["demo:home", "demo:product"], "due_date": day(-1), "status": "needs_review", "sent_at": iso(daysAgo: 1)],
+            ["id": UUID().uuidString, "project_id": bloom, "sort": 2, "kind": "testflight", "title": "Test build on your phone",
+             "detail": "Install it from TestFlight, place a test order, try every screen.", "images": [], "due_date": day(-9), "status": "upcoming"],
+            ["id": UUID().uuidString, "project_id": bloom, "sort": 3, "kind": "review", "title": "App Store review", "images": [], "due_date": day(-17), "status": "upcoming"],
+            ["id": UUID().uuidString, "project_id": bloom, "sort": 4, "kind": "launch", "title": "Launch", "images": [], "due_date": day(-24), "status": "upcoming"],
+            ["id": UUID().uuidString, "project_id": harbor, "sort": 0, "kind": "testflight", "title": "Working preview", "images": [],
+             "due_date": day(5), "status": "changes", "sent_at": iso(daysAgo: 6), "decided_at": iso(daysAgo: 0.3), "decided_by": "jon@harborcoffee.com",
+             "client_note": "Can the order-ahead button be bigger? And add oat milk."],
+            ["id": UUID().uuidString, "project_id": harbor, "sort": 1, "kind": "launch", "title": "Launch on your domain", "images": [], "due_date": day(-3), "status": "upcoming"],
+        ]
+    }()
+
+    private static let changes: [[String: Any]] = {
+        [
+            ["id": UUID().uuidString, "project_id": bloom, "created_at": iso(daysAgo: 2), "kind": "feature", "title": "Rewards page for repeat buyers",
+             "detail": "Show points and a free treat after 5 orders.", "size": "medium", "price": 1000, "days": 5, "status": "quoted",
+             "quoted_at": iso(daysAgo: 1), "requested_by": "maya@bloomandbone.co"],
+            ["id": UUID().uuidString, "project_id": bloom, "created_at": iso(daysAgo: 8), "kind": "tweak", "title": "Swap the home banner photo",
+             "size": "small", "price": 0, "status": "done", "requested_by": "maya@bloomandbone.co"],
+            ["id": UUID().uuidString, "project_id": sol, "created_at": iso(daysAgo: 0.5), "kind": "screen", "title": "Class schedule page",
+             "detail": "A weekly schedule with a Book button for each class.", "status": "requested", "requested_by": "ana@solstudio.co"],
+        ]
+    }()
+
+    private static let charges: [[String: Any]] = {
+        [["id": UUID().uuidString, "project_id": sol, "created_at": iso(daysAgo: 30), "kind": "extra", "label": "Extra: Instructor bios",
+          "unlocks": "Pays for: Instructor bios", "amount": 500, "due_date": day(23), "paid_at": iso(daysAgo: 24)]]
+    }()
+
+    private static let meetings: [[String: Any]] = {
+        [
+            ["id": UUID().uuidString, "project_id": bloom, "client_email": "maya@bloomandbone.co", "client_name": "Maya Chen",
+             "starts_at": at(days: 2, hour: 11), "minutes": 30, "topic": "Walk through the product pages", "place": "facetime",
+             "status": "confirmed", "record_ok": true],
+            ["id": UUID().uuidString, "project_id": bloom, "client_email": "maya@bloomandbone.co", "client_name": "Maya Chen",
+             "starts_at": at(days: -18, hour: 14), "minutes": 45, "topic": "Kickoff", "place": "meet", "status": "done", "record_ok": true,
+             "consent_at": at(days: -18, hour: 14), "shared_at": iso(daysAgo: 17.8),
+             "summary": "Kicked off the Bloom & Bone Shop App. Maya wants the app to feel like the boutique: warm, simple, treats first.",
+             "decisions": "• Treat collection leads the home screen\n• Launch before Valentine's Day\n• Rewards come later as an extra",
+             "actions": "• Maya: upload logo files and product photos\n• Maya: start the Apple Developer enrollment\n• Studio: send home and product designs by Friday",
+             "transcript": "(sample transcript)"],
+            ["id": UUID().uuidString, "project_id": harbor, "client_email": "jon@harborcoffee.com", "client_name": "Jon Ruiz",
+             "starts_at": at(days: 1, hour: 15), "minutes": 15, "topic": "Preview changes", "place": "phone", "status": "confirmed", "record_ok": false],
+        ]
+    }()
+
+    private static let leadMessages: [[String: Any]] = {
+        [["id": UUID().uuidString, "request_id": pawsRequest, "created_at": iso(daysAgo: 0.1), "from_studio": false,
+          "sender_email": "leah@pawsandpine.com", "body": "Hi! Do you also do the App Store listing, or do I need to?"]]
+    }()
+
+    static let pawsRequest = "55555555-5555-4555-8555-555555555555"
+
     static func rows(_ table: String, _ query: [String: String]) throws -> Data {
         var list: [[String: Any]]
         switch table {
@@ -113,13 +186,24 @@ enum Demo {
         case "developist_messages": list = messages
             if query["kind"] == "eq.update" { list = Array(list.filter { ($0["kind"] as? String) == "update" }.reversed()) }
         case "developist_requests": list = requests
+            if role == "client" { list = [] }
+        case "developist_checkpoints": list = checkpoints
+        case "developist_changes": list = changes
+        case "developist_charges": list = charges
+        case "developist_meetings": list = meetings
+        case "developist_lead_messages": list = leadMessages
+        case "developist_settings": list = [["id": 1, "availability": ["days": [2, 3, 4], "start": "10:00", "end": "16:00", "slot": 30,
+                                                                     "tz": TimeZone.current.identifier, "lead_hours": 24, "weeks": 3]]]
         default: list = []
         }
         if let pid = query["project_id"]?.replacingOccurrences(of: "eq.", with: "") {
             list = list.filter { ($0["project_id"] as? String)?.lowercased() == pid }
         }
+        if let rid = query["request_id"]?.replacingOccurrences(of: "eq.", with: "") {
+            list = list.filter { ($0["request_id"] as? String)?.lowercased() == rid }
+        }
         if let id = query["id"]?.replacingOccurrences(of: "eq.", with: "") {
-            list = list.filter { ($0["id"] as? String)?.lowercased() == id }
+            list = list.filter { "\($0["id"] ?? "")".lowercased() == id }
         }
         return try JSONSerialization.data(withJSONObject: list)
     }

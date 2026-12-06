@@ -5,6 +5,7 @@ struct AccountView: View {
     @State private var confirmDelete = false
     @State private var error: String?
     @State private var deleting = false
+    @State private var showExplore = false
 
     var body: some View {
         @Bindable var state = state
@@ -25,6 +26,14 @@ struct AccountView: View {
                                     Text("Turn off to see the app the way clients do.").font(Theme.sans(12)).foregroundStyle(Theme.graphite)
                                 }
                             }.card()
+                        }
+                        if state.isAdmin && state.studioMode {
+                            NavigationLink { AvailabilityView() } label: {
+                                RoomRow(symbol: "calendar.badge.clock", title: "When clients can book", detail: "Days, hours, and notice", alert: false)
+                            }.buttonStyle(.plain)
+                            Button { showExplore = true } label: {
+                                RoomRow(symbol: "sparkles", title: "Your public studio page", detail: "What new clients see", alert: false)
+                            }.buttonStyle(.plain)
                         }
                         Button("Turn on notifications") { Push.requestAndRegister() }.buttonStyle(SecondaryButtonStyle())
                         Button("Sign out") { state.signOut() }.buttonStyle(SecondaryButtonStyle())
@@ -54,6 +63,7 @@ struct AccountView: View {
                 .padding(20)
             }
             .linenScreen()
+            .sheet(isPresented: $showExplore) { ExploreView() }
             .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete account", role: .destructive) { Task { await deleteAccount() } }
             } message: {
