@@ -131,7 +131,7 @@ enum Demo {
         [
             ["id": pawsRequest, "created_at": iso(daysAgo: 0.2), "name": "Leah Park", "email": "leah@pawsandpine.com",
              "business": "Paws & Pine", "business_type": "Online store (Shopify)", "wants": ["Shopping app", "Loyalty or rewards"],
-             "details": "We sell handmade dog collars on Shopify and want our own app with rewards for repeat buyers.",
+             "details": "We sell handmade dog collars on Shopify and want our own app with rewards for repeat buyers, a size guide, and booking for custom fittings.",
              "plan": "Shop App", "budget": "$3,500 to $7,500", "timeline": "In 1 to 2 months", "status": "new", "talk": "messages"],
             ["id": UUID().uuidString, "created_at": iso(daysAgo: 2), "name": "Sam Ortiz", "email": "sam@ortizcuts.com",
              "business": "Ortiz Cuts", "business_type": "Studio, salon, or service business", "wants": ["Booking or scheduling"],
