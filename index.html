@@ -133,7 +133,22 @@ dialog.zoom img{height:88vh;max-width:92vw;object-fit:contain;border-radius:28px
 .box ul{list-style:none;font-size:14.5px}
 .box li{padding:9px 0;border-top:1px solid var(--line)}
 @media(max-width:820px){.extras{grid-template-columns:1fr}}
-.compare{margin-top:16px}.compare td span{color:var(--mute);font-size:13.5px}.compare td b{font-weight:500}.compare tr.us td{font-weight:600}.compare tr.us td b{font-weight:600}
+.compare{margin-top:16px}
+.compare .cmpi{color:var(--mute);font-size:14.5px;margin:-4px 0 18px}
+.cmps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cmp{border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--card);display:flex;flex-direction:column}
+.cmp b{font-size:15px;font-weight:600}
+.cmp p{color:var(--mute);font-size:13.5px;margin:4px 0 14px;min-height:2.8em}
+.cmp .cp{font-family:"Instrument Serif",serif;font-size:34px;line-height:1}
+.cmp small{display:block;color:var(--mute);font-size:12.5px;margin:4px 0 14px}
+.cmp ul{list-style:none;margin:auto 0 0;font-size:13.5px}
+.cmp li{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.cmp li i{font-style:normal;font-weight:700;width:14px;flex:none;text-align:center}
+.cmp li i.y{color:#4E6B52}.cmp li i.n{color:#A39A8C}
+.cmp.us{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cmp.us p,.cmp.us small{color:#bdb5a8}.cmp.us li{border-color:#2a2a2a}.cmp.us li i.y{color:#B9CDB0}
+@media (max-width:900px){.cmps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.cmps{grid-template-columns:1fr}.cmp p{min-height:0}}
 .founding{margin-top:16px;background:var(--stone);border-radius:22px;padding:26px 30px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
 .founding h3{font-size:30px;margin-bottom:6px}
 .founding p{color:#3b3731;font-size:15px;max-width:620px}
@@ -288,12 +303,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <li>App Store, domain, and third-party fees are paid directly by you, at cost.</li>
     </ul></div>
   </div>
-  <div class="box compare"><h3>How we <em>compare</em></h3><table>
-      <tr><td><b>App builder subscriptions</b><br><span>You design and set it up yourself.</span></td><td>$150 to $1,300 a month</td></tr>
-      <tr><td><b>Premium shopping app platforms</b><br><span>Done with you, on their templates.</span></td><td>$500 to $2,850 a month</td></tr>
-      <tr><td><b>App agencies</b><br><span>Fully custom, built for larger budgets.</span></td><td>$40,000 and up</td></tr>
-      <tr class="us"><td><b>The Developist</b><br><span>Designed, built, launched, and cared for, for you.</span></td><td>$1,500 and up, from $49 a month</td></tr>
-    </table></div>
+  <div class="box compare"><h3>How we <em>compare</em></h3><p class="cmpi">What the same kind of app costs, and what you get.</p><div class="cmps"><div class="cmp us"><b>The Developist</b><p>We design, build, launch, and look after it.</p><div class="cp">$1,500+</div><small>setup, then from $49 a month</small><ul><li><i class="y" aria-label="Yes">✓</i><span>Built for you</span></li><li><i class="y" aria-label="Yes">✓</i><span>Your own design</span></li><li><i class="y" aria-label="Yes">✓</i><span>Updates included</span></li></ul></div><div class="cmp"><b>App builders</b><p>Monthly software you set up yourself.</p><div class="cp">$150–$1,300</div><small>a month, every month</small><ul><li><i class="n" aria-label="No">✕</i><span>You build it yourself</span></li><li><i class="n" aria-label="No">✕</i><span>Templates only</span></li><li><i class="y" aria-label="Yes">✓</i><span>Updates included</span></li></ul></div><div class="cmp"><b>Shopping app platforms</b><p>Set up with you, on their templates.</p><div class="cp">$500–$2,850</div><small>a month, every month</small><ul><li><i class="n" aria-label="Partly">~</i><span>Partly built for you</span></li><li><i class="n" aria-label="No">✕</i><span>Templates only</span></li><li><i class="y" aria-label="Yes">✓</i><span>Updates included</span></li></ul></div><div class="cmp"><b>App agencies</b><p>Fully custom, priced for big budgets.</p><div class="cp">$40,000+</div><small>up front, updates billed extra</small><ul><li><i class="y" aria-label="Yes">✓</i><span>Built for you</span></li><li><i class="y" aria-label="Yes">✓</i><span>Your own design</span></li><li><i class="n" aria-label="No">✕</i><span>Updates billed extra</span></li></ul></div></div></div>
   <div class="founding">
     <div><h3>Founding client <em>offer</em></h3><p>Our first five client projects get 20% off setup in exchange for a short case study and an honest review.</p></div>
     <a class="btn" href="#request">Claim a spot</a>
