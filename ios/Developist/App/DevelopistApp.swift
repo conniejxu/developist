@@ -11,6 +11,7 @@ struct DevelopistApp: App {
             RootView()
                 .environment(state)
                 .tint(Theme.ink)
+                .keyboardDismissable()
                 .task { await state.refreshRole() }
         }
     }
@@ -109,6 +110,7 @@ struct RootView: View {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        Keyboard.install()
         return true
     }
 
