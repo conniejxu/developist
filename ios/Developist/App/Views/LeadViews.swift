@@ -57,7 +57,7 @@ struct LeadChat: View {
         do {
             let m: LeadMessage = try await API.shared.insert("developist_lead_messages", row)
             messages.append(m); draft = ""; error = nil
-            try? await API.shared.function("developist-request", ["action": studio ? "tell" : "notify", "request_id": request.id.uuidString.lowercased(),
+            _ = try? await API.shared.function("developist-request", ["action": studio ? "tell" : "notify", "request_id": request.id.uuidString.lowercased(),
                                                                   "event": "lead_message", "detail": m.body], auth: true)
         } catch { self.error = error.localizedDescription }
     }
@@ -118,7 +118,7 @@ struct LeadRoomView: View {
         .sheet(isPresented: $booking) {
             BookCallView(projectId: nil, requestId: request.id) {
                 booked = true
-                try? await API.shared.function("developist-request", ["action": "notify", "request_id": request.id.uuidString.lowercased(), "event": "booked"], auth: true)
+                _ = try? await API.shared.function("developist-request", ["action": "notify", "request_id": request.id.uuidString.lowercased(), "event": "booked"], auth: true)
             }
         }
     }

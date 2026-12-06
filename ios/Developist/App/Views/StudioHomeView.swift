@@ -86,7 +86,8 @@ final class StudioData {
         for cp in checkpoints where cp.state == .changes {
             out.append(Item(symbol: "arrow.uturn.backward.circle", title: "\(project(cp.projectId)?.business ?? "Client") wants changes", detail: "\(cp.title): \(cp.clientNote ?? "")", urgent: true, project: project(cp.projectId), request: nil))
         }
-        for cp in checkpoints where cp.state == .approved, let at = cp.decidedAt, Date().timeIntervalSince(at) < 3 * 86_400 {
+        for cp in checkpoints where cp.state == .approved {
+            guard let at = cp.decidedAt, Date().timeIntervalSince(at) < 3 * 86_400 else { continue }
             out.append(Item(symbol: "checkmark.circle", title: "\(project(cp.projectId)?.business ?? "Client") approved \(cp.title)", detail: Fmt.ago(at), urgent: false, project: project(cp.projectId), request: nil))
         }
         for ch in changes where ch.status == "requested" {
@@ -101,7 +102,8 @@ final class StudioData {
         for p in projects where progress(p).needsCheckIn {
             out.append(Item(symbol: "clock.badge.exclamationmark", title: "Check in with \(p.business)", detail: lastUpdates[p.id].map { "Last update \(Fmt.ago($0))" } ?? "No update yet", urgent: false, project: p, request: nil))
         }
-        for r in requests where r.isOpen, let f = r.followUp.flatMap(Day.parse), Day.until(f) <= 0 {
+        for r in requests where r.isOpen {
+            guard let f = r.followUp.flatMap(Day.parse), Day.until(f) <= 0 else { continue }
             out.append(Item(symbol: "bell", title: "Follow up with \(r.title)", detail: Day.label(f), urgent: false, project: nil, request: r))
         }
         return out
@@ -220,7 +222,7 @@ struct StudioHomeView: View {
         let month = data.paidByMonth.last?.1 ?? 0
         return HStack(spacing: 10) {
             stat("This month", Fmt.money(month), data.growth.map { ($0 >= 0 ? "+" : "") + "\(Int(($0 * 100).rounded()))%" })
-            stat("Monthly plans", Fmt.money(data.mrr), "a month")
+            stat("Plans", Fmt.money(data.mrr), "a month")
             stat("Owed", Fmt.money(data.outstanding), nil)
         }
     }

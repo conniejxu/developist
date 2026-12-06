@@ -360,7 +360,7 @@ struct MeetingDetailView: View {
         if let text, !text.trimmed.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Eyebrow(text: title)
-                Text(text).font(Theme.sans(15)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                BulletText(text: text)
             }.card()
         }
     }
@@ -375,7 +375,7 @@ struct MeetingDetailView: View {
             try await API.shared.update("developist_meetings", id: meeting.id, ["shared_at": API.iso(Date()), "status": "done"])
             meeting.sharedAt = Date(); meeting.status = "done"
             if let pid = meeting.projectId {
-                try? await API.shared.function("developist-request", ["action": "tell", "project_id": pid.uuidString.lowercased(), "event": "notes", "detail": meeting.topic ?? "your call"], auth: true)
+                _ = try? await API.shared.function("developist-request", ["action": "tell", "project_id": pid.uuidString.lowercased(), "event": "notes", "detail": meeting.topic ?? "your call"], auth: true)
             }
             await onChange()
         } catch { self.error = error.localizedDescription }
@@ -526,7 +526,7 @@ struct RecordMeetingView: View {
             guard r.record() else { error = "Couldn't start recording."; return }
             recorder = r; startedAt = Date(); phase = .recording
             UIApplication.shared.isIdleTimerDisabled = true
-            try? await API.shared.update("developist_meetings", id: meeting.id, ["consent_at": API.iso(Date())])
+            _ = try? await API.shared.update("developist_meetings", id: meeting.id, ["consent_at": API.iso(Date())])
         } catch { self.error = error.localizedDescription }
     }
 
@@ -693,5 +693,27 @@ struct AvailabilityView: View {
             try await API.shared.updateWhere("developist_settings", ["id": "eq.1"], ["availability": dict, "updated_at": API.iso(Date())])
             message = "Saved."
         } catch { message = error.localizedDescription }
+    }
+}
+
+
+/// Text where lines starting with "• " or "- " become bullets with a hanging indent.
+struct BulletText: View {
+    let text: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(text.components(separatedBy: "\n").enumerated()), id: \.offset) { _, raw in
+                let line = raw.trimmed
+                if line.hasPrefix("• ") || line.hasPrefix("- ") {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("•").font(Theme.sans(15))
+                        Text(String(line.dropFirst(2))).font(Theme.sans(15)).fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if !line.isEmpty {
+                    Text(line).font(Theme.sans(15)).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .textSelection(.enabled)
     }
 }

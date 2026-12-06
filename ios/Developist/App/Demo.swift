@@ -48,7 +48,7 @@ enum Demo {
              "founding": true, "stage": "building", "agreement_version": Catalog.agreementVersion,
              "agreement_text": "APP SERVICES AGREEMENT\nVersion \(Catalog.agreementVersion)\n\n(sample)",
              "agreement_signed_name": "Maya Chen", "agreement_signed_at": iso(daysAgo: 18),
-             "deposit_link": "https://buy.stripe.com/test", "final_link": "", "deposit_paid_at": iso(daysAgo: 17),
+             "deposit_link": "https://buy.stripe.com/test", "final_link": "", "deposit_paid_at": iso(daysAgo: 4),
              "test_link": "https://testflight.apple.com/", "next_step": "Review the product page designs we sent on Friday.",
              "start_date": day(18), "due_date": day(-24), "plan_status": "none"],
             ["id": harbor, "created_at": iso(daysAgo: 40), "updated_at": iso(daysAgo: 9), "client_name": "Jon Ruiz",
@@ -112,6 +112,12 @@ enum Demo {
             ["id": UUID().uuidString, "created_at": iso(daysAgo: 4), "name": "Dana Lee", "email": "dana@greenroomplants.com",
              "business": "Greenroom Plants", "details": "Plant shop wants a members app with care reminders.", "plan": "Custom App",
              "status": "quoted", "package": "Custom App", "quote_setup": 7500, "quote_monthly": 249],
+            ["id": UUID().uuidString, "created_at": iso(daysAgo: 25), "name": "Maya Chen", "email": "maya@bloomandbone.co",
+             "business": "Bloom & Bone", "details": "Shopify treat shop wants its own app.", "plan": "Shop App", "status": "won"],
+            ["id": UUID().uuidString, "created_at": iso(daysAgo: 45), "name": "Jon Ruiz", "email": "jon@harborcoffee.com",
+             "business": "Harbor Coffee", "details": "Order-ahead app for two cafes.", "plan": "Web App", "status": "won"],
+            ["id": UUID().uuidString, "created_at": iso(daysAgo: 30), "name": "Rae Kim", "email": "rae@example.com",
+             "business": "Kim Florals", "details": "Wanted a marketplace app.", "status": "lost"],
         ]
     }
 

@@ -319,16 +319,16 @@ struct DemoScreen: View {
         ZStack(alignment: .top) {
             LinearGradient(colors: name == "product" ? [Color(hex: 0xF6E9DF), Color(hex: 0xEED8C8)] : [Color(hex: 0xEAF0E6), Color(hex: 0xDCE6D6)],
                            startPoint: .top, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 9) {
                 Text(name == "product" ? "Peanut Butter Bites" : "New treats").font(Theme.serif(20))
-                RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.7)).frame(height: 120)
+                RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.7)).frame(height: 104)
                     .overlay(Image(systemName: "pawprint.fill").font(.system(size: 34)).foregroundStyle(Color(hex: 0xB9876A)))
                 Text(name == "product" ? "$14 · 8 oz bag" : "Shop the collection").font(Theme.sans(11, weight: .medium))
-                ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.6)).frame(height: 26) }
+                ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.6)).frame(height: 22) }
                 Capsule().fill(Color(hex: 0x3B2A20)).frame(height: 30)
                     .overlay(Text(name == "product" ? "Add to bag" : "Shop now").font(Theme.sans(11, weight: .semibold)).foregroundStyle(.white))
             }
-            .padding(14).padding(.top, 18)
+            .padding(14).padding(.top, 14)
         }
     }
 }

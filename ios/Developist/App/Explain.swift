@@ -36,7 +36,7 @@ enum Explain: String, Identifiable, CaseIterable {
         case .connector: [
             "The connector lets you and your staff ask Claude about your own app in plain English.",
             "Claude can read everything in your app, but it asks you before changing anything your customers see, it never deletes anything, and every change it makes is logged so you can see or undo it.",
-            "It's +$49 a month on the Web App and Shop App plans, and included with a Custom App.",
+            "It's +$49 a month on the Web App and Shop App plans, and included with a Custom App. You'll need your own Claude plan to use it.",
         ]
         case .rush: [
             "We start within 3 business days and your project goes to the front of the line, so it launches about a third sooner. A 6-week build becomes about 4 weeks.",
