@@ -1,0 +1,2 @@
+# Plain HTML site. Serve the .well-known folder (app links) as is.
+include: [".well-known"]
