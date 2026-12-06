@@ -171,6 +171,7 @@ struct PlanView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var done: String?
+    @State private var explain = false
     private var p: Project { store.project }
 
     var body: some View {
@@ -217,6 +218,8 @@ struct PlanView: View {
             Text("It ends \(endDateText). You won't be charged after that. We'll hand over your code and help you move hosting within 30 days.")
         }
         .sheet(isPresented: $switching) { SwitchPlanSheet(store: store) }
+        .sheet(isPresented: $explain) { ExplainSheet(topic: .membership).presentationDetents([.large]) }
+        .onAppear { if Demo.screen == "explain" { explain = true } }
     }
 
     private var monthlyDay: Int { p.monthlyStartedAt.map { Calendar.current.component(.day, from: $0) } ?? 1 }

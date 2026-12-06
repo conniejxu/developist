@@ -8,6 +8,8 @@ struct ProjectRoomView: View {
     @State private var editing = false
     @State private var openUpdate = false
     @State private var asked = false
+    @State private var demoDest: RoomDest?
+    @State private var demoShown = false
 
     init(project: Project, studio: Bool) {
         _store = State(initialValue: ProjectStore(project: project, studio: studio))
@@ -74,7 +76,14 @@ struct ProjectRoomView: View {
         }
         .sheet(isPresented: $editing) { ProjectEditorView(store: store) }
         .navigationDestination(isPresented: $openUpdate) { MessagesView(store: store, startAsUpdate: true) }
-        .navigationDestination(for: RoomDest.self) { d in
+        .navigationDestination(for: RoomDest.self) { destination($0) }
+        .navigationDestination(item: $demoDest) { destination($0) }
+        .onAppear { if demoDest == nil, let d = Demo.screenDest, !demoShown { demoShown = true; demoDest = d } }
+        .task { await store.load() }
+        .refreshable { await store.load() }
+    }
+
+    @ViewBuilder private func destination(_ d: RoomDest) -> some View {
             switch d {
             case .checkpoints: CheckpointsView(store: store)
             case .checkpoint(let id): CheckpointDetailView(store: store, id: id)
@@ -86,10 +95,11 @@ struct ProjectRoomView: View {
             case .plan: PlanView(store: store)
             case .calls: MeetingsView(store: store)
             case .handoff: HandoffView(store: store)
+            case .meeting(let id):
+                if let m = store.meetings.first(where: { $0.id == id }) {
+                    MeetingDetailView(meeting: m, studio: store.studio) { await store.load() }
+                } else { ProgressView().task { await store.load() } }
             }
-        }
-        .task { await store.load() }
-        .refreshable { await store.load() }
     }
 
     private var header: some View {

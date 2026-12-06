@@ -46,6 +46,7 @@ struct MeetingsView: View {
             BookCallView(projectId: store.project.id, requestId: nil) { await store.load(); store.notifyStudio("booked") }
         }
         .sheet(isPresented: $scheduling) { StudioScheduleSheet(store: store) }
+        .onAppear { if Demo.screen == "book" && !store.studio { booking = true } }
     }
 }
 

@@ -3,7 +3,7 @@ import PhotosUI
 
 /// Where a tap in the project room goes.
 enum RoomDest: Hashable {
-    case checkpoints, checkpoint(UUID), changes, change(UUID), payments, proposal, checklist, plan, calls, handoff
+    case checkpoints, checkpoint(UUID), changes, change(UUID), payments, proposal, checklist, plan, calls, meeting(UUID), handoff
 }
 
 /// "Needs you" at the top of the client's project, or "Back from the client" for the studio.

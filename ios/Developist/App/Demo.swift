@@ -121,7 +121,7 @@ enum Demo {
              "detail": "Colors, fonts, layout, and what leads on the home screen.", "images": ["demo:home"], "due_date": day(11),
              "status": "approved", "sent_at": iso(daysAgo: 12), "decided_at": iso(daysAgo: 10), "decided_by": "maya@bloomandbone.co",
              "client_note": "Love it. Treats up top!"],
-            ["id": UUID().uuidString, "project_id": bloom, "sort": 1, "kind": "build", "title": "Your products in the app",
+            ["id": reviewCheckpoint, "project_id": bloom, "sort": 1, "kind": "build", "title": "Your products in the app",
              "detail": "Every product, collection, and price is synced from your Shopify store. Check the treat pages and the new collection banner.",
              "images": ["demo:home", "demo:product"], "due_date": day(-1), "status": "needs_review", "sent_at": iso(daysAgo: 1)],
             ["id": UUID().uuidString, "project_id": bloom, "sort": 2, "kind": "testflight", "title": "Test build on your phone",
@@ -137,7 +137,7 @@ enum Demo {
 
     private static let changes: [[String: Any]] = {
         [
-            ["id": UUID().uuidString, "project_id": bloom, "created_at": iso(daysAgo: 2), "kind": "feature", "title": "Rewards page for repeat buyers",
+            ["id": quotedChange, "project_id": bloom, "created_at": iso(daysAgo: 2), "kind": "feature", "title": "Rewards page for repeat buyers",
              "detail": "Show points and a free treat after 5 orders.", "size": "medium", "price": 1000, "days": 5, "status": "quoted",
              "quoted_at": iso(daysAgo: 1), "requested_by": "maya@bloomandbone.co"],
             ["id": UUID().uuidString, "project_id": bloom, "created_at": iso(daysAgo: 8), "kind": "tweak", "title": "Swap the home banner photo",
@@ -157,7 +157,7 @@ enum Demo {
             ["id": UUID().uuidString, "project_id": bloom, "client_email": "maya@bloomandbone.co", "client_name": "Maya Chen",
              "starts_at": at(days: 2, hour: 11), "minutes": 30, "topic": "Walk through the product pages", "place": "facetime",
              "status": "confirmed", "record_ok": true],
-            ["id": UUID().uuidString, "project_id": bloom, "client_email": "maya@bloomandbone.co", "client_name": "Maya Chen",
+            ["id": kickoffMeeting, "project_id": bloom, "client_email": "maya@bloomandbone.co", "client_name": "Maya Chen",
              "starts_at": at(days: -18, hour: 14), "minutes": 45, "topic": "Kickoff", "place": "meet", "status": "done", "record_ok": true,
              "consent_at": at(days: -18, hour: 14), "shared_at": iso(daysAgo: 17.8),
              "summary": "Kicked off the Bloom & Bone Shop App. Maya wants the app to feel like the boutique: warm, simple, treats first.",
@@ -175,6 +175,31 @@ enum Demo {
     }()
 
     static let pawsRequest = "55555555-5555-4555-8555-555555555555"
+    static let reviewCheckpoint = "66666666-6666-4666-8666-666666666666"
+    static let quotedChange = "77777777-7777-4777-8777-777777777777"
+    static let kickoffMeeting = "88888888-8888-4888-8888-888888888888"
+
+    /// `-screen checkpoint|change|plan|payments|calls|meeting|book|explain` opens that screen in the project room (Debug only).
+    static var screen: String? {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: "screen")
+        #else
+        return nil
+        #endif
+    }
+    static var screenDest: RoomDest? {
+        switch screen {
+        case "checkpoint": return .checkpoint(UUID(uuidString: reviewCheckpoint)!)
+        case "checkpoints": return .checkpoints
+        case "change": return .change(UUID(uuidString: quotedChange)!)
+        case "changes": return .changes
+        case "plan", "explain": return .plan
+        case "payments": return .payments
+        case "calls", "book": return .calls
+        case "meeting": return .meeting(UUID(uuidString: kickoffMeeting)!)
+        default: return nil
+        }
+    }
 
     static func rows(_ table: String, _ query: [String: String]) throws -> Data {
         var list: [[String: Any]]
