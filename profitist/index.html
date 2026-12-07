@@ -294,6 +294,15 @@ section.col>:not(h2){display:none!important}
 .hkpis{margin-bottom:6px}.hk{text-align:left;font:inherit;color:inherit}.hk .d{font-size:12.5px;color:var(--mute);margin-top:4px}.hk .d.up{color:var(--up)}.hk .d.down{color:var(--down)}.spk{display:block;width:100%;height:30px;margin-top:8px}
 .olhd{display:flex;gap:10px;align-items:center}.olread{font-size:16px;line-height:1.5;margin:10px 0 0}.olas{margin-top:10px;font-size:13.5px}.olas summary{cursor:pointer;color:var(--mute)}
 @media(max-width:640px){.wtab tr:first-child{display:none}.wtab tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}.wtab td{display:block;border:0!important;padding:0!important;text-align:left!important;min-width:0!important}.wtab td:first-child,.wtab td:nth-child(4),.wtab td:nth-child(5){grid-column:1/-1}.wtab td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}.wtab td:empty{display:none}}
+/* compact top of the page (Connie, Dec 7): key numbers above the fold */
+header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px}.tabs{margin-top:8px}
+[data-view=overview]>.colbar{display:none}
+.hkpis{grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 4px}.hk{padding:10px 12px;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}.hk .v{font-size:22px}.hk .d{margin-top:2px;font-size:12px}.hk .spk{height:20px;margin-top:4px}
+[data-view=overview]>section:first-of-type{margin-top:14px}
+@media (max-width:760px){.hkpis{grid-template-columns:1fr 1fr}.hk .v{font-size:20px}.top h1{font-size:22px}.top h1 svg{width:26px;height:26px}.top .meta .btn{padding:4px 10px!important}.bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}.bar>*{flex:none}.demo{padding:8px 12px;font-size:13px;margin-bottom:8px}}
+.pill.mid{background:#F6E7C8;color:#7A5212}
+.bline{padding:4px 0;border-bottom:1px solid var(--line)}.bline:last-of-type{border-bottom:0}.buse{margin:2px 0 6px 26px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.buse small{color:var(--mute);font-size:12px}
+.chctl{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:6px 0 2px}
 .rng{position:relative;height:8px;background:var(--soft);border-radius:999px;margin-top:6px}.rng i{position:absolute;top:0;bottom:0;background:#BFDCCB;border-radius:999px}.rng b{position:absolute;top:-3px;width:3px;height:14px;background:var(--up);border-radius:2px;transform:translateX(-50%)}
 .hx{display:flex;justify-content:space-around;font-size:11.5px;color:var(--mute);margin-top:4px}
 .tips{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.tips li{margin:4px 0}
@@ -349,7 +358,7 @@ section.col>:not(h2){display:none!important}
         <div class="card mn" id="mAcc"></div></section>
       <section id="pbSec" class="hide"><h2>Possibly business <small>Charges and income on personal accounts that look like they belong to a company</small></h2><div class="card mn" id="mPB"></div></section>
       <section id="cardSec"><h2>Credit cards <small>Fees, rewards, benefits, and cards you don't use</small></h2><div class="card mn" id="mCards"></div></section>
-      <section><h2>Cash flow <small>Money in and out each month</small></h2><div class="card mn" id="mFlow"></div></section>
+      <section><h2>Cash flow <small>Money in and out each month</small><label class="ppill" style="margin-left:auto"><select id="flowPer" aria-label="Period"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option></select></label></h2><div class="card mn" id="mFlow"></div></section>
       <section><h2>Spending <small>Business costs and personal spending, side by side</small></h2>
         <div class="card spend">
           <div class="ctl3"><label class="ppill"><select id="sPeriod" aria-label="Period"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="mtd">This month</option><option value="lm">Last month</option><option value="ytd">Year to date</option><option value="ly">Last year</option></select></label><label class="ppill"><select id="sBy" aria-label="Break down by"><option value="biz">By business</option><option value="platform">By platform</option><option value="product">By product</option><option value="merchant">By merchant</option></select></label><span class="sp"></span><button class="btn ghost" id="sImp">Import a statement</button><button class="btn" id="sAdd">Add an expense</button></div>
@@ -396,7 +405,7 @@ section.col>:not(h2){display:none!important}
 
     <section><h2><span id="splitTitle">By business</span><small id="splitNote"></small></h2><div class="card split" id="split"></div></section>
 
-    <section><h2>By channel <small>Last 90 days: what each channel earns after product cost and fees</small></h2><div class="card mn" id="chSales"></div></section>
+    <section><h2>By channel <small>What each channel earns after product cost and fees</small><label class="ppill" style="margin-left:auto"><select id="chPer" aria-label="Period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></h2><div class="card mn" id="chSales"></div></section>
 
     <section><h2>Businesses <span class="chdr"><small>Cards show</small><label class="ppill"><select id="cardMetric" aria-label="Cards show"></select></label></span></h2><div id="biz"></div></section>
     <section class="prod rep"><h2>Products <small>True cost per unit, what to charge, and stock</small></h2>
@@ -706,6 +715,10 @@ function showTab(tab) {
 $("tabs").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); };
 $("setBtn").onclick = () => showTab("settings");
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (!g) return; showTab(g.dataset.go); if (g.dataset.at) setTimeout(() => $(g.dataset.at)?.scrollIntoView({ behavior: "smooth", block: "start" }), 400); });
+document.addEventListener("change", (e) => { const t = e.target; if (!(t instanceof HTMLSelectElement)) return;
+  if (t.id === "nwPer") { setHomePer("nw", t.value); drawAccounts(); } else if (t.id === "acPer") { setHomePer("acct", t.value); openAcct(t.dataset.acct); }
+  else if (t.id === "chPer") { setHomePer("ch", t.value); drawChannelSales(); } else if (t.id === "flowPer") { setHomePer("flow", t.value); drawFlow(); } });
+$("chPer").value = localStorage.getItem("pf.per.ch") || "90"; $("flowPer").value = localStorage.getItem("pf.per.flow") || "12";
 $("hProfitPer").onchange = () => { setHomePer("hprofit", $("hProfitPer").value); homeProfit(); };
 $("hBestPer").onchange = () => { setHomePer("hbest", $("hBestPer").value); homeBest(); };
 
@@ -763,7 +776,8 @@ function drawWhy(days, prev, vs, list, A, B) {
     if (apps && (A.new_subs || B.new_subs || A.downloads || B.downloads)) L2.push(`<b>Apps:</b> ${int(A.new_subs)} new subscribers (${sgn(A.new_subs - B.new_subs, int)}) and ${int(A.downloads)} downloads (${sgn(A.downloads - B.downloads, int)}).`);
     if (A.ad_spend && B.ad_spend && A.roas != null && B.roas != null) L2.push(`<b>Ads:</b> each $1 of ads brought back ${A.roas.toFixed(1)}×, ${A.roas >= B.roas ? "up" : "down"} from ${B.roas.toFixed(1)}×.`);
     const mk = marketingLine(days, list, A, B); if (mk) L2.push(mk);
-    if (!MZ.accts.length) L2.push(`<b>Cash:</b> connect your banks in Finances to see cash flow, payouts on the way, and spending beside these numbers.`);
+    if (MZ.loaded && !MZ.accts.length) L2.push(`<b>Cash:</b> connect your banks in Finances to see cash flow, payouts on the way, and spending beside these numbers.`);
+    else if (MZ.loaded) { const ac = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")); if (ac.length) { const [n0] = balanceSeries(ac, [today()]), [n1] = balanceSeries(ac, [addDays(today(), -30)]); L2.push(`<b>Money:</b> ${money(n0.cash)} in the bank and a net worth of ${money(n0.net)}, ${sgn(n0.net - n1.net, money)} in 30 days.`); } }
     $("why").innerHTML = `<div class="lead">${lead}</div>` + L2.map((l) => `<div class="line">${l}</div>`).join("");
   }
   const row = (l, v, d) => `<div class="r"><span>${l}</span><b>${v}${d ? ` <small style="font-weight:500;margin-left:4px">${d}</small>` : ""}</b></div>`;
@@ -1643,7 +1657,7 @@ function chRows(days = 90) {
 async function drawChannelSales() {
   const el = $("chSales"); if (!el) return;
   if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; await loadPZ(); }
-  const rows = chRows(), tot = rows.reduce((a, r) => a + r.net, 0), mx = Math.max(1, ...rows.map((r) => r.net));
+  const days = +homePer("ch", "90"), PL = days === 365 ? "last 12 months" : `last ${days} days`, rows = chRows(days), tot = rows.reduce((a, r) => a + r.net, 0), mx = Math.max(1, ...rows.map((r) => r.net));
   el.closest("section")?.classList.toggle("hide", !rows.length);
   if (!rows.length) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="tw"><table class="mtab"><tr><th>Channel</th><th class="num">Orders</th><th class="num">Net sales</th><th class="num">Product cost</th><th class="num">Channel fees</th><th class="num">Profit</th><th class="num">Margin</th></tr>
@@ -1651,9 +1665,9 @@ async function drawChannelSales() {
       <td class="num">${int(r.orders)}</td><td class="num">${money(r.net)}</td><td class="num">${money(r.costAll)}</td>
       <td class="num"><button class="link chfee" data-ch="${esc(r.n)}">${r.feePct ? r.feePct + "%" : "Add"}</button>${r.fee ? `<small>${money(r.fee)}</small>` : ""}</td>
       <td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}</td><td class="num">${r.net ? Math.round(r.profit / r.net * 100) + "%" : "–"}</td></tr>`).join("")}</table></div>
-    <div class="note">Last 90 days. Product cost comes from your supplier orders or Shopify's cost per item; it's scaled up where some items have no cost yet. Fees start from typical rates; tap one to set what that channel takes from you (saved on this device). Store overhead and ads aren't split by channel.</div>`;
-  el.querySelectorAll("[data-chorders]").forEach((b) => b.onclick = () => { const since = addDays(today(), -90), n = b.dataset.chorders;
-    openOrders(n, "Orders, last 90 days", PZ.lines.filter((l) => l.day >= since && (l.kind === "sale" || l.kind === "chewy") && (l.kind === "chewy" ? "Chewy" : chName(l.channel)) === n && (S.entity === "all" || S.biz.find((x) => x.id === l.business_id)?.entity_id === S.entity))); });
+    <div class="note">${PL[0].toUpperCase() + PL.slice(1)}. Product cost comes from your supplier orders or Shopify's cost per item; it's scaled up where some items have no cost yet. Fees start from typical rates; tap one to set what that channel takes from you (saved on this device). Store overhead and ads aren't split by channel.</div>`;
+  el.querySelectorAll("[data-chorders]").forEach((b) => b.onclick = () => { const since = addDays(today(), -days), n = b.dataset.chorders;
+    openOrders(n, "Orders, " + PL, PZ.lines.filter((l) => l.day >= since && (l.kind === "sale" || l.kind === "chewy") && (l.kind === "chewy" ? "Chewy" : chName(l.channel)) === n && (S.entity === "all" || S.biz.find((x) => x.id === l.business_id)?.entity_id === S.entity))); });
   el.querySelectorAll(".chfee").forEach((b) => b.onclick = () => { const f = chFees(), v = prompt(`What share does ${b.dataset.ch} keep from each sale? (%)`, f[b.dataset.ch] ?? ""); if (v == null) return; const n = Number(v); if (v.trim() === "") delete f[b.dataset.ch]; else if (Number.isFinite(n) && n >= 0 && n < 100) f[b.dataset.ch] = n; localStorage.setItem(CH_FEES, JSON.stringify(f)); drawChannelSales(); });
 }
 
@@ -2724,7 +2738,7 @@ async function loadMZ(force) {
     sb.from("profitist_context").select("*").then((r) => r.data ?? []),
     sb.functions.invoke("profitist-plaid", { body: { action: "status" } }).then((r) => r.data ?? {}).catch(() => ({}))]);
   const latest = {}; for (const h of hold) latest[h.account_id] ??= h.day;
-  Object.assign(MZ, { accts, bal, hold: hold.filter((h) => h.day === latest[h.account_id]), itx, inc, ctx: Object.fromEntries(ctx.map((c) => [c.key, c.body])), items: st.items ?? [], configured: !!st.configured, loaded: true });
+  Object.assign(MZ, { at: Date.now(), accts, bal, hold: hold.filter((h) => h.day === latest[h.account_id]), itx, inc, ctx: Object.fromEntries(ctx.map((c) => [c.key, c.body])), items: st.items ?? [], configured: !!st.configured, loaded: true });
 }
 
 function demoMZ() {
@@ -2793,12 +2807,13 @@ function drawAccounts() {
   const el = $("mAcc");
   const connect = `<div class="mcon"><label class="ppill"><select id="mFor" aria-label="Accounts belong to">${S.ents.map((e) => `<option value="${esc(e.id)}">For ${esc(e.name)}</option>`).join("")}</select></label><button class="btn" id="mConnect" ${MZ.configured ? "" : "disabled"}>Connect a bank</button></div>`;
   if (!MZ.accts.length) { el.innerHTML = `<div style="font-weight:600;font-size:17px">Connect your banks to see the money side</div><p class="s" style="margin:6px 0 14px">Read-only through Plaid. We never move money or see your passwords. Each bank opens in Plaid's own window.</p>${connect}<div class="note" id="mMsg">${MZ.configured ? "Pick who the accounts belong to first. You can change any single account afterward." : "Banks aren't switched on yet."}</div>`; return; }
-  const days = range(addDays(today(), -730), today()).filter((d, i, a) => i % 7 === 0 || i === a.length - 1), S2 = balanceSeries(accts, days), now = S2.at(-1);
+  const nwD = +homePer("nw", "730"), days = range(addDays(today(), -nwD), today()).filter((d, i, a) => i % (nwD > 200 ? 7 : 2) === 0 || i === a.length - 1), S2 = balanceSeries(accts, days), now = S2.at(-1);
   const yago = S2.find((p) => p.day >= addDays(today(), -365)) ?? S2[0], mago = S2.find((p) => p.day >= addDays(today(), -30)) ?? S2[0];
   const groups = {}; for (const a of accts) (groups[a.entity_id || "personal"] ??= []).push(a);
   const needs = MZ.items.filter((i) => i.status === "needs_login");
   el.innerHTML = `<div class="mtop"><div><div class="l">Net worth</div><div class="big num">${money(now.net)}</div><div class="s">${sgn(now.net - mago.net, money)} in 30 days · ${sgn(now.net - yago.net, money)} in a year</div></div>
     <div class="mkv"><div><span>Cash</span><b class="num">${money(now.cash)}</b></div><div><span>Investments</span><b class="num">${money(now.assets - now.cash)}</b></div><div><span>Owed on cards and loans</span><b class="num">${money(now.debts)}</b></div></div></div>
+    <div class="chctl"><span class="s" style="margin:0">Net worth over</span><label class="ppill"><select id="nwPer" aria-label="Period">${[["90", "3 months"], ["365", "1 year"], ["730", "2 years"]].map(([v, t]) => `<option value="${v}" ${+v === nwD ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
     ${lineChart(S2, "net")}
     ${needs.map((i) => `<div class="mwarn">${esc(i.institution)} needs you to sign in again before it can update. <button class="link" data-relink="${esc(i.item_id)}">Sign in to ${esc(i.institution)}</button></div>`).join("")}
     ${Object.entries(groups).map(([ent, list]) => { const tot = list.reduce((s, a) => s + (owes(a) ? -1 : 1) * Number(a.balance_current ?? 0), 0);
@@ -2807,9 +2822,9 @@ function drawAccounts() {
 }
 function openAcct(id) {
   const a = MZ.accts.find((x) => x.id === id); if (!a) return;
-  const days = range(addDays(today(), -365), today()).filter((d, i, arr) => i % 4 === 0 || i === arr.length - 1), pts = balanceSeries([{ ...a, type: "depository" }], days).map((p) => ({ day: p.day, v: p.assets }));
+  const acD = +homePer("acct", "365"), days = range(addDays(today(), -acD), today()).filter((d, i, arr) => i % (acD > 200 ? 4 : 1) === 0 || i === arr.length - 1), pts = balanceSeries([{ ...a, type: "depository" }], days).map((p) => ({ day: p.day, v: p.assets }));
   openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(a.institution || "")}${a.mask ? " ··" + esc(a.mask) : ""}</div><h3>${esc(a.nickname || a.name)}</h3></div>${xBtn}</div>
-    <div class="big num" style="margin:10px 0">${owes(a) ? "−" : ""}${money(Math.abs(Number(a.balance_current ?? 0)))}</div>${lineChart(pts, "v", 130)}
+    <div class="big num" style="margin:10px 0">${owes(a) ? "−" : ""}${money(Math.abs(Number(a.balance_current ?? 0)))}</div><div class="chctl"><label class="ppill"><select id="acPer" data-acct="${esc(a.id)}" aria-label="Period">${[["30", "1 month"], ["90", "3 months"], ["365", "1 year"]].map(([v, t]) => `<option value="${v}" ${+v === acD ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>${lineChart(pts, "v", 130)}
     <label class="f">Name we show<input id="aNick" value="${esc(a.nickname || "")}" placeholder="${esc(a.name)}"></label>
     <label class="f">Belongs to<select id="aEnt">${entOpts(a.entity_id || "personal")}</select></label>
     <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="aHide" style="width:auto" ${a.hidden ? "checked" : ""}> Hide this account from totals</label>
@@ -2860,7 +2875,7 @@ function flowRows() {
   return { out, inn };
 }
 function drawFlow() {
-  const { out, inn } = flowRows(), months = []; for (let i = 11; i >= 0; i--) { const d = new Date(today() + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+  const { out, inn } = flowRows(), months = [], nM = +homePer("flow", "12"); for (let i = nM - 1; i >= 0; i--) { const d = new Date(today() + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
   const M = Object.fromEntries(months.map((k) => [k, { i: 0, o: 0 }])); for (const r of inn) if (M[mKey(r.day)]) M[mKey(r.day)].i += r.amount; for (const r of out) if (M[mKey(r.day)]) M[mKey(r.day)].o += r.amount;
   const el = $("mFlow"); if (!inn.length && !out.length) { el.innerHTML = `<div class="empty">Appears once your banks are connected.</div>`; return; }
   const full = months.slice(-4, -1), avgI = full.reduce((s, k) => s + M[k].i, 0) / 3, avgO = full.reduce((s, k) => s + M[k].o, 0) / 3, max = Math.max(...months.map((k) => Math.max(M[k].i, M[k].o)), 1);
@@ -2868,7 +2883,7 @@ function drawFlow() {
   const up = upcoming(out);
   el.innerHTML = `<div class="mtop"><div><div class="l">Kept each month, last 3 full months</div><div class="big num">${money(avgI - avgO)}</div><div class="s">In ${money(avgI)} · out ${money(avgO)}${avgI ? ` · you keep ${Math.round((avgI - avgO) / avgI * 100)}%` : ""}</div></div>
     <div class="mkv"><div><span>${mName(months.at(-1), true)} so far</span><b class="num">${sgn(cur.i - cur.o, money)}</b></div><div><span>Day ${dom} of ${dim}</span><b class="num" style="font-weight:500">In ${money(cur.i)} · out ${money(cur.o)}</b></div></div></div>
-    <div class="mbars">${months.map((k, n) => `<button data-month="${k}" data-tip="${esc(`${mName(k, true)}${k === months.at(-1) ? " (so far)" : ""}\nMoney in: ${money(M[k].i)}\nMoney out: ${money(M[k].o)}\nKept: ${plainTxt(sgn(M[k].i - M[k].o, money))}\nTap to see the transactions`)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : mName(k).slice(0, 3)}</small></button>`).join("")}</div>
+    <div class="mbars" style="grid-template-columns:repeat(${months.length},1fr);gap:${nM > 12 ? 3 : 6}px">${months.map((k, n) => `<button data-month="${k}" data-tip="${esc(`${mName(k, true)}${k === months.at(-1) ? " (so far)" : ""}\nMoney in: ${money(M[k].i)}\nMoney out: ${money(M[k].o)}\nKept: ${plainTxt(sgn(M[k].i - M[k].o, money))}\nTap to see the transactions`)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : nM > 12 && n % 2 ? "" : mName(k).slice(0, 3)}</small></button>`).join("")}</div>
     <div class="legend"><span><i style="background:#1E6B4F"></i>Money in</span><span><i style="background:#C9BFAE"></i>Money out</span><span>Transfers between your own accounts and card payments aren't counted.</span></div>
     ${up.length ? `<h3 class="mh">Coming up in the next 30 days <small>${money(up.reduce((s, u) => s + u.amount, 0))}</small></h3><table class="mtab">${up.slice(0, 8).map((u) => `<tr><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}</small></td><td class="num">${money(u.amount)}</td></tr>`).join("")}</table>` : ""}`;
 }
@@ -3104,6 +3119,8 @@ const CARD_CAT = {
   nordstrom_card: { n: "Nordstrom card (TD)", re: /nordstrom/i, fee: 0, cpp: 1, base: 0, rates: { nordstrom: 2 }, note: "Works only at Nordstrom.", benefits: [{ t: "5% off at Nordstrom Rack" }], src: "https://www.nerdwallet.com/credit-cards/learn/nordstrom-credit-card" },
   other: { n: "Another card", re: null, fee: 0, cpp: 1, base: 1, rates: {}, note: "", benefits: [], src: "" },
 };
+// rewards program per built-in card; cpp = a typical published value in cents, for a rough cash value
+const PROG = { prime_visa: { name: "Prime Visa points", kind: "cash", cpp: 1 }, sapphire_preferred: { name: "Chase Ultimate Rewards", kind: "bank_points", cpp: 1.25 }, freedom_unlimited: { name: "Chase Ultimate Rewards", kind: "bank_points", cpp: 1 }, freedom_flex: { name: "Chase Ultimate Rewards", kind: "bank_points", cpp: 1 }, ink_cash: { name: "Chase Ultimate Rewards", kind: "bank_points", cpp: 1 }, ink_unlimited: { name: "Chase Ultimate Rewards", kind: "bank_points", cpp: 1 }, ink_preferred: { name: "Chase Ultimate Rewards", kind: "bank_points", cpp: 1.25 }, marriott_boundless: { name: "Marriott Bonvoy", kind: "hotel", cpp: .7 }, united_explorer: { name: "United MileagePlus", kind: "airline", cpp: 1.2 }, sephora_visa: { name: "Sephora Beauty Insider", kind: "store", cpp: 1 }, sephora_card: { name: "Sephora Beauty Insider", kind: "store", cpp: 1 }, nordstrom_visa: { name: "The Nordy Club", kind: "store", cpp: 1 }, nordstrom_card: { name: "The Nordy Club", kind: "store", cpp: 1 } };
 const TAG_NAME = { amazon: "Amazon and Whole Foods", sephora: "Sephora", nordstrom: "Nordstrom", marriott: "Marriott hotels", united: "United", lyft: "Lyft", dining: "Dining and delivery", transit: "Rideshare and transit", gas: "Gas and EV charging", streaming: "Streaming", drugstore: "Drugstores", office: "Office supplies", phone: "Phone and internet", vacation_rental: "Airbnb and Vrbo", online_grocery: "Online groceries", ads: "Ads", shipping: "Shipping", groceries: "Groceries", travel: "Other travel", airfare: "Flights", hotel: "Other hotels", other: "Everything else" };
 const TAG_RE = [[/amazon|amzn|whole ?foods|shopbop/i, "amazon"], [/sephora/i, "sephora"], [/nordstrom/i, "nordstrom"], [/marriott|ritz.?carlton|westin|sheraton|courtyard|residence inn|st\.? regis|aloft|fairfield inn|springhill|bonvoy/i, "marriott"], [/united air|united\.com|^united\b/i, "united"], [/\blyft\b/i, "lyft"], [/doordash|grubhub|uber ?eats|caviar|postmates/i, "dining"], [/instacart/i, "online_grocery"], [/\buber\b|transit|\bmta\b|parking|toll/i, "transit"], [/shell|exxon|mobil|\bbp\b|marathon|speedway|sunoco|chevron|circle k|valero|citgo|thorntons|wawa|sheetz|ev ?charg|supercharg/i, "gas"], [/netflix|hulu|spotify|disney|hbo|max\.com|peacock|paramount|youtube ?(tv|premium)|apple tv/i, "streaming"], [/\bcvs\b|walgreens|rite aid/i, "drugstore"], [/staples|office ?depot|officemax/i, "office"], [/verizon|at&t|\batt\b|t-?mobile|spectrum|comcast|xfinity|google fi|mint mobile|cox comm/i, "phone"], [/airbnb|vrbo/i, "vacation_rental"], [/delta air|american air|southwest|jetblue|alaska air|spirit air|frontier air|airline/i, "airfare"], [/hotel|hilton|hyatt|\bihg\b|holiday inn/i, "hotel"]];
 const CAT_TAG = { dining: "dining", biz_meals: "dining", groceries: "groceries", travel: "travel", biz_travel: "travel", shipping: "shipping", marketing: "ads" };
@@ -3112,8 +3129,14 @@ const CD = { loaded: false, rows: [], local: false };
 const cardsLocal = () => { try { return JSON.parse(localStorage.getItem("pf.cards") || "[]"); } catch { return []; } };
 async function loadCards() {
   if (CD.loaded) return;
-  if (DEMO) { CD.rows = [{ id: "m1", manual: true, issuer: "Comenity", name: "Sephora Visa", mask: "4410", product: "sephora_visa", entity_id: "personal", credit_limit: 3500, balance: 0, last_used: addDays(today(), -240), used: {}, updated_at: today() }]; CD.loaded = true; return; }
-  const r = await sb.from("profitist_cards").select("*");
+  if (DEMO) { CD.pts = [{ program: "Chase Ultimate Rewards", balance: 84210, as_of: addDays(today(), -12) }];
+    CD.rows = [{ id: "d_sap", account_id: "sap", product: "sapphire_preferred", used: {}, updated_at: today(), auto: { identified: true, product_name: "Chase Sapphire Preferred", catalog_id: "sapphire_preferred", for: "sapphire_preferred", fee: 95, cpp: 1, base: 1, rates: { dining: 3, streaming: 3, online_grocery: 3, travel: 2, airfare: 2, hotel: 2 }, note: "5x on travel booked through Chase Travel.", src: "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred", official: true, checked: today(), program: { name: "Chase Ultimate Rewards", kind: "bank_points", cpp_typical: 2.05, cpp_source: "https://thepointsguy.com/guide/monthly-valuations/" },
+      benefits: [{ t: "$50 a year in hotel credit through Chase Travel", v: 50, kind: "credit", amount: 50, period: "cardmember_year" }, { t: "DoorDash DashPass membership", v: 120, kind: "membership" }, { t: "Primary rental car cover", kind: "protection" }, { t: "Trip delay and baggage delay cover", kind: "protection" }],
+      use: [{ status: "partly", used: 20, left: 30, resets: "2027-03-01" }, { status: "used", note: "Seen Dec 2." }, { status: "cant_tell" }, { status: "cant_tell" }] } },
+      { id: "d_amex", account_id: "amex", product: null, used: {}, updated_at: today(), auto: { identified: false, for: null, fee: 375, checked: today(), ask: "Open the Amex app and look at the card name above ··1005: Business Gold and Business Platinum have different fees.", benefits: [], use: [] } },
+      { id: "m1", manual: true, issuer: "Comenity", name: "Sephora Visa", mask: "4410", product: "sephora_visa", entity_id: "personal", credit_limit: 3500, balance: 0, last_used: addDays(today(), -240), used: {}, updated_at: today() }]; CD.loaded = true; return; }
+  const [r, pt] = await Promise.all([sb.from("profitist_cards").select("*"), sb.from("profitist_points").select("*")]);
+  CD.pts = pt.error ? [] : pt.data ?? [];
   if (r.error) { CD.local = true; CD.rows = cardsLocal(); } else CD.rows = r.data ?? [];
   CD.loaded = true;
 }
@@ -3135,8 +3158,16 @@ function cardList() {
   }
   for (const r of CD.rows.filter((x) => x.manual && !x.closed && (x.updated_at || x.id === CD.draft))) out.push({ key: r.id, a: null, row: r, name: r.name, issuer: r.issuer, mask: r.mask, ent: r.entity_id || "personal", limit: Number(r.credit_limit) || null, bal: Number(r.balance) || 0, product: r.product || "other", guessed: false });
   for (const c of out) {
-    const base = CARD_CAT[c.product] ?? CARD_CAT.other, t = c.row.terms ?? {};
-    c.terms = { ...base, ...t, rates: { ...base.rates, ...(t.rates ?? {}) }, benefits: t.benefits ?? base.benefits };
+    const au = c.row.auto && (c.row.auto.for ?? null) === (c.row.product ?? null) ? c.row.auto : null;
+    if (au?.identified && c.guessed && !c.row.product) { c.product = au.catalog_id || c.product || "other"; c.guessed = false; }
+    if (au && !au.identified && c.guessed && !c.row.product) c.product = null;
+    const base = CARD_CAT[c.product] ?? CARD_CAT.other, t = c.row.terms ?? {}, A = au?.identified || (au && c.row.product) ? au : null;
+    const ar = A && Object.keys(A.rates ?? {}).length ? A.rates : null, ab = A?.benefits?.length ? A.benefits : null;
+    c.terms = { ...base, ...(A ? { fee: A.fee, cpp: A.cpp, base: A.base, note: A.note || base.note, src: A.src || base.src } : {}), ...t, rates: { ...(ar ?? base.rates), ...(t.rates ?? {}) }, benefits: t.benefits ?? ab ?? base.benefits };
+    c.use = !t.benefits && ab ? au.use ?? [] : [];
+    c.au = au; c.pname = A?.product_name || (c.product ? CARD_CAT[c.product]?.n : null);
+    c.checked = t.checked || au?.checked || CK; c.official = !t.src && !!A?.official;
+    const pg = A?.program ?? PROG[c.product] ?? null; c.prog = pg ? { name: pg.name, kind: pg.kind, cpp: pg.cpp_typical ?? pg.cpp ?? c.terms.cpp ?? 1, src: pg.cpp_source ?? null } : null;
     c.feeMonth = c.row.fee_month ?? null;
   }
   return out;
@@ -3149,17 +3180,24 @@ function cardStats(cards) {
   for (const e of tx) {
     const amt = Number(e.amount), tag = cardTag(e.merchant, e.category_id), p = per[e.account_id] ??= { spend: 0, earned: 0, last: "", n: 0 };
     const c = cards.find((x) => x.a?.id === e.account_id);
-    p.spend += amt; p.n++; if (e.day > p.last) p.last = e.day; if (c && c.product) p.earned += amt * rateOf(c, tag) / 100;
+    p.spend += amt; p.n++; if (e.day > p.last) p.last = e.day; if (c && c.product) { p.earned += amt * rateOf(c, tag) / 100; p.pts = (p.pts ?? 0) + amt * rateOf(c, tag) / (c.terms.cpp || 1); }
     const ent = c?.ent ?? e.entity_id, b = byTag[ent + "|" + tag] ??= { tag, ent, spend: 0, by: {} }; b.spend += amt; b.by[e.account_id] = (b.by[e.account_id] ?? 0) + amt;
   }
   // last use ever (not only this year) for the "not used" check
-  for (const c of cards) { const all = (PZ.exp ?? []).filter((e) => e.account_id === c.a?.id && Number(e.amount) > 0); c.lastUse = c.a ? all.reduce((m, e) => e.day > m ? e.day : m, "") : (c.row.last_used || ""); const p = per[c.a?.id] ?? { spend: 0, earned: 0, n: 0 }; c.spend = p.spend; c.earned = p.earned; c.n = p.n; }
+  for (const c of cards) { const all = (PZ.exp ?? []).filter((e) => e.account_id === c.a?.id && Number(e.amount) > 0); c.lastUse = c.a ? all.reduce((m, e) => e.day > m ? e.day : m, "") : (c.row.last_used || ""); const p = per[c.a?.id] ?? { spend: 0, earned: 0, n: 0 }; c.spend = p.spend; c.earned = p.earned; c.n = p.n; c.pts = p.pts ?? 0; }
   return { byTag, tx };
 }
+// benefit use: her own tick wins, then what her statements show
+function bUse(c, i) { if (c.row.used?.[i]) return { status: "used", mine: true }; const b = c.terms.benefits?.[i]; if (b?.until && b.until < today()) return { status: "ended" }; return c.use?.[i] ?? { status: b?.v ? "unknown" : "cant_tell" }; }
+function bLeft(c, i) { const b = c.terms.benefits?.[i], u = bUse(c, i); if (!b) return 0; if (u.status === "partly") return u.left ?? 0; if (u.status === "not_used" || u.status === "not_seen" || u.status === "unknown") return b.v || u.left || 0; return 0; }
+const USE_TXT = { used: ["Used", "ok"], partly: ["Partly used", "mid"], not_used: ["Not used yet", "err"], not_seen: ["Not seen", "err"], cant_tell: ["Can't tell", "off"], unknown: ["Not checked", "off"], ended: ["Ended", "off"] };
+function useChip(c, i) { const u = bUse(c, i), [t, k] = USE_TXT[u.status] ?? USE_TXT.cant_tell;
+  const extra = u.status === "partly" ? `${u.used ? money(u.used) + " used" : ""}${u.left ? (u.used ? ", " : "") + money(u.left) + " left" : ""}${u.resets ? ", resets " + fmtDay(u.resets) : ""}` : u.status === "not_used" && u.resets ? `Resets ${fmtDay(u.resets)}` : u.mine ? "You ticked this" : "";
+  return `<span class="pill ${k}">${t}</span>${extra || u.note ? `<small>${esc([extra, u.note].filter(Boolean).join(". "))}</small>` : ""}`; }
 function cardVerdict(c) {
   const fee = Number(c.terms.fee) || 0, idleDays = c.lastUse ? (Date.parse(today()) - Date.parse(c.lastUse)) / 864e5 : null;
-  const unusedVal = (c.terms.benefits ?? []).filter((b, i) => b.v && !c.row.used?.[i] && !(b.until && b.until < today())).reduce((s, b) => s + b.v, 0);
-  const usedVal = (c.terms.benefits ?? []).filter((b, i) => b.v && c.row.used?.[i]).reduce((s, b) => s + b.v, 0);
+  const unusedVal = (c.terms.benefits ?? []).reduce((s, b, i) => s + bLeft(c, i), 0);
+  const usedVal = (c.terms.benefits ?? []).reduce((s, b, i) => { const u = bUse(c, i); return s + (u.status === "used" ? (b.v || 0) : u.status === "partly" ? (u.used || 0) : 0); }, 0);
   if (fee && c.earned + usedVal < fee) return { k: "err", t: "Fee is more than you get back", why: `The ${money(fee)} fee is more than the ${money(c.earned + usedVal)} in rewards and benefits you used this year.${unusedVal ? ` Using the benefits below would add up to ${money(unusedVal)}.` : ""} Ask Chase about a no-fee version of the card before closing it: a product change keeps the account's age.` };
   if (idleDays == null || idleDays > 180) return { k: "off", t: idleDays == null ? "No purchases seen" : `Not used in ${Math.floor(idleDays / 30)} months`, why: fee ? "This card has a fee and sits unused." : "No fee, so keeping it open costs nothing and helps your credit by adding available credit and account age. Some issuers close cards that sit unused, so a small purchase every few months keeps it open." };
   return { k: "ok", t: "Earning its keep", why: "" };
@@ -3179,10 +3217,21 @@ function drawCards() {
     return { ...b, top, n: ranked.length, got, could: top ? b.spend * top.r / 100 : got, um };
   }).filter((b) => b.n >= 2).sort((x, y) => (y.could - y.got) - (x.could - x.got));
   const multiEnt = new Set(cards.map((c) => c.ent)).size > 1, earned = cards.reduce((s, c) => s + (c.a && c.product ? c.earned : 0), 0), could = earned + best.reduce((s, b) => s + Math.max(0, b.could - b.got), 0);
-  const missed = []; for (const c of cards) (c.terms.benefits ?? []).forEach((b, i) => { if (b.v && !c.row.used?.[i] && !(b.until && b.until < today())) missed.push({ c, b, i }); }); missed.sort((x, y) => y.b.v - x.b.v);
-  const unk = cards.filter((c) => !c.product || c.guessed && /rewards/i.test(c.name));
-  const rec = PZ.loaded ? recurring(flowRows().out).filter((r) => r.amount >= 5) : [];
   const tips = [];
+  const missed = []; for (const c of cards) (c.terms.benefits ?? []).forEach((b, i) => { const left = bLeft(c, i); if (left > 0) missed.push({ c, b, i, left }); }); missed.sort((x, y) => y.left - x.left);
+  const bAll = cards.flatMap((c) => (c.terms.benefits ?? []).map((b, i) => bUse(c, i).status)), bCount = (k) => bAll.filter((x) => x === k).length;
+  const unk = cards.filter((c) => !c.product || c.guessed && /rewards/i.test(c.name));
+  // auto lookup: cards with no terms yet, or a new card pick, get looked up on the server in the background
+  if (!DEMO && !CD.local && !CD.asked && cards.some((c) => c.a && (!c.row.auto || (c.row.auto.for ?? null) !== (c.row.product ?? null)))) { CD.asked = "busy";
+    sb.functions.invoke("profitist-cardterms", { body: { action: "sync" } }).then(() => { CD.asked = "done"; CD.loaded = false; drawCards(); }).catch(() => { CD.asked = "done"; }); }
+  // points and miles, by program
+  const progs = {}; for (const c of cards) if (c.prog && c.prog.kind !== "cash" && c.product) { const g = progs[c.prog.name] ??= { name: c.prog.name, kind: c.prog.kind, cpp: c.prog.cpp, src: c.prog.src, pts: 0, cards: [] }; g.pts += c.pts || 0; g.cards.push(c); }
+  for (const p of CD.pts ?? []) if (!progs[p.program]) progs[p.program] = { name: p.program, kind: "bank_points", cpp: 1, pts: 0, cards: [] };
+  const plist = Object.values(progs).map((g) => { const pt = (CD.pts ?? []).find((x) => x.program === g.name), cpp = Number(pt?.cpp) || g.cpp || 1; return { ...g, bal: pt ? Number(pt.balance) : null, asOf: pt?.as_of ?? null, cpp, val: pt ? Number(pt.balance) * cpp / 100 : null }; });
+  const bigTravel = PZ.loaded ? (PZ.exp ?? []).filter((e) => cards.some((c) => c.a?.id === e.account_id) && Number(e.amount) >= 250 && e.day >= addDays(today(), -90) && ["airfare", "united", "hotel", "marriott", "vacation_rental"].includes(cardTag(e.merchant, e.category_id))).sort((a, b) => b.amount - a.amount).slice(0, 3) : [];
+  for (const e of bigTravel) { const tag = cardTag(e.merchant, e.category_id), g = plist.find((p) => (tag === "united" && /united/i.test(p.name)) || (tag === "marriott" && /marriott/i.test(p.name)) || (p.kind === "bank_points" && !/united|marriott/.test(tag)));
+    tips.push(`You paid ${money(Number(e.amount))} at ${esc(e.merchant)} on ${fmtDay(e.day)}.${g?.val ? ` Your ${esc(g.name)} balance (about ${money(g.val)}) might have covered it.` : ""} Next time, check the points price before paying cash.`); }
+  const rec = PZ.loaded ? recurring(flowRows().out).filter((r) => r.amount >= 5) : [];
   if (util != null && util > .3) tips.push(`Your cards are ${Math.round(util * 100)}% used. Under 30% (under 10% is better) helps your credit score, so paying before the statement closes can help.`);
   for (const c of cards) if (c.limit && c.bal / c.limit > .5) tips.push(`${esc(c.name)} ··${esc(c.mask || "")} is ${Math.round(c.bal / c.limit * 100)}% used.`);
   if (cards.some((c) => /sephora|nordstrom/.test(c.product || ""))) tips.push("Store cards charge about 30% interest or more, so pay them in full every month.");
@@ -3192,20 +3241,27 @@ function drawCards() {
   const cell = (c) => `${esc(c.name)}${c.mask ? ` <span class="s" style="display:inline">··${esc(c.mask)}</span>` : ""}`;
   el.innerHTML = `<div class="mtop"><div><div class="l">Rewards, last 12 months</div><div class="big num">${money(earned)}</div><div class="s">Could have been about ${money(could)} using the best card each time${fees ? ` · fees ${money(fees)} a year` : ""}</div></div>
       <div class="mkv"><div><span>Cards</span><b class="num">${cards.length}</b></div>${util != null ? `<div><span>Used of your limits</span><b class="num">${Math.round(util * 100)}%</b></div>` : ""}</div></div>
-    ${unk.length ? `<div class="nudge card" style="margin-top:10px"><div><b>Which cards are these?</b><div class="s">We couldn't tell which card ${unk.map((c) => cell(c)).join(", ")} ${unk.length > 1 ? "are" : "is"} from the bank's name for it. Pick the card so we know its fee and rewards.</div></div><button class="btn ghost" data-card="${esc(unk[0].key)}">Pick</button></div>` : ""}
+    ${unk.length ? `<div class="nudge card" style="margin-top:10px"><div><b>Which cards are these?</b><div class="s">We couldn't tell which card ${unk.map((c) => cell(c)).join(", ")} ${unk.length > 1 ? "are" : "is"} from the bank's name for it. Pick the card so we fill in its fee and rewards.${unk.map((c) => c.au?.ask ? `<br>${esc(c.au.ask)}` : "").join("")}</div></div><button class="btn ghost" data-card="${esc(unk[0].key)}">Pick</button></div>` : ""}
+    ${CD.asked === "busy" ? `<div class="note" style="margin-top:8px">Looking up your cards' current fees, rewards, and benefits…</div>` : ""}
+    ${cards.filter((c) => c.au?.fee_changed).map((c) => `<div class="mwarn" style="margin-top:8px">${esc(c.name)} ··${esc(c.mask || "")}: the annual fee changed from ${money(c.au.fee_changed.from)} to ${money(c.au.fee_changed.to)} (seen ${fmtDay(c.au.fee_changed.on)}).</div>`).join("")}
     <h3 class="mh">Your cards</h3>
     <table class="mtab"><tr><th>Card</th><th class="num">Spent, 12 mo</th><th class="num">Rewards</th><th class="num">Fee</th><th>Last used</th><th></th></tr>
-    ${cards.map((c) => { const v = cardVerdict(c); return `<tr data-card="${esc(c.key)}" style="cursor:pointer"><td><b>${cell(c)}</b><small>${esc([c.product ? CARD_CAT[c.product]?.n : "Card not picked yet", entName(c.ent), c.limit ? `${Math.round(Math.max(0, c.bal) / c.limit * 100)}% of ${money(c.limit)} used` : ""].filter(Boolean).join(" · "))}</small></td>
+    ${cards.map((c) => { const v = cardVerdict(c); return `<tr data-card="${esc(c.key)}" style="cursor:pointer"><td><b>${cell(c)}</b><small>${esc([c.product ? c.pname : "Card not picked yet", entName(c.ent), c.limit ? `${Math.round(Math.max(0, c.bal) / c.limit * 100)}% of ${money(c.limit)} used` : ""].filter(Boolean).join(" · "))}</small></td>
       <td class="num">${c.a ? money(c.spend) : "—"}</td><td class="num">${c.a && c.product ? money(c.earned) : "—"}</td><td class="num">${c.terms.fee ? money(c.terms.fee) + (c.feeMonth ? `<small>${new Date(Date.UTC(2026, c.feeMonth - 1, 15)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}</small>` : "") : "None"}</td>
       <td class="dt">${c.lastUse ? fmtDay(c.lastUse) : "—"}</td><td style="text-align:right"><span class="pill ${v.k}">${esc(v.t)}</span></td></tr>`; }).join("")}</table>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="cdAdd" style="padding:7px 14px;font-size:13px">Add a store card by hand</button><button class="btn ghost" id="cdConnect" style="padding:7px 14px;font-size:13px">Connect a card</button></div>
     <div class="s" style="margin-top:6px;font-size:12px">Store cards from Comenity (Bread), TD, and Synchrony usually connect through Plaid: search the store's name. Add one by hand if it isn't listed.</div>
     ${best.length ? `<h3 class="mh">Best card for each kind of spending <small>From what you spent on these cards in the last 12 months. Company spending only goes to that company's cards.</small></h3>
     <table class="mtab"><tr><th>Spending</th><th class="num">Spent</th><th>Use</th><th class="num">Extra a year</th></tr>${best.slice(0, 12).map((b) => `<tr><td>${esc(TAG_NAME[b.tag] ?? b.tag)}<small>${esc([multiEnt ? entName(b.ent) : "", b.um ? "mostly on " + b.um.name : ""].filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()))}</small></td><td class="num">${money(b.spend)}</td><td>${b.top ? `${esc(b.top.c.name)}${b.top.c.mask ? " ··" + esc(b.top.c.mask) : ""}<small>${(b.top.r).toFixed(b.top.r % 1 ? 1 : 0)}% back</small>` : "—"}</td><td class="num ${b.could - b.got >= 1 ? "up" : ""}">${b.could - b.got >= 1 ? "+" + money(b.could - b.got) : "Already best"}</td></tr>`).join("")}</table>` : ""}
-    ${missed.length ? `<h3 class="mh">Benefits you may not be using <small>Up to ${money(missed.reduce((s, m) => s + m.b.v, 0))} a year</small></h3>
-    <table class="mtab">${missed.slice(0, 10).map((m) => `<tr><td>${esc(m.b.t)}<small>${esc(m.c.name)}${m.c.mask ? " ··" + esc(m.c.mask) : ""}</small></td><td class="num">${money(m.b.v)}</td><td style="text-align:right"><button class="link" data-cdused="${esc(m.c.key)}|${m.i}">I use this</button></td></tr>`).join("")}</table>` : ""}
+    ${bAll.length ? `<h3 class="mh">Benefits check <small>From your statements: ${[["used", "used"], ["partly", "partly used"], ["not_used", "not used yet"], ["not_seen", "not seen"], ["cant_tell", "can't tell"]].map(([k, l]) => bCount(k) ? `${bCount(k)} ${l}` : "").filter(Boolean).join(", ")}</small></h3>
+    ${missed.length ? `<div class="nudge card" style="margin:6px 0 10px"><div><b>Biggest unused value: ${money(missed[0].left)}</b><div class="s">${esc(missed[0].b.t)} on ${esc(missed[0].c.name)}${missed[0].c.mask ? " ··" + esc(missed[0].c.mask) : ""}. ${missed.length > 1 ? `About ${money(missed.reduce((s, m) => s + m.left, 0))} a year across ${missed.length} benefits.` : ""}</div></div></div>` : ""}
+    <table class="mtab">${missed.slice(0, 10).map((m) => `<tr><td>${esc(m.b.t)}<small>${esc(m.c.name)}${m.c.mask ? " ··" + esc(m.c.mask) : ""}</small></td><td>${useChip(m.c, m.i)}</td><td class="num">${money(m.left)}</td><td style="text-align:right"><button class="link" data-cdused="${esc(m.c.key)}|${m.i}">I use this</button></td></tr>`).join("")}</table>
+    <div class="s" style="font-size:12px;margin-top:4px">We look for each credit posting on the card and for the purchases that earn it. Insurance and status can't be seen from statements. Open a card for every benefit.</div>` : ""}
+    ${plist.length ? `<h3 class="mh">Points and miles <small>Banks don't share balances, so type yours in now and then.</small></h3>
+    <table class="mtab"><tr><th>Program</th><th class="num">Earned, 12 mo</th><th class="num">Balance</th><th class="num">Worth about</th><th></th></tr>${plist.map((g) => `<tr><td><b>${esc(g.name)}</b><small>${esc(g.cards.map((c) => c.name + (c.mask ? " ··" + c.mask : "")).join(", "))}</small></td><td class="num">${g.pts ? int(Math.round(g.pts)) : "—"}</td><td class="num">${g.bal != null ? int(g.bal) + `<small>as of ${fmtDay(g.asOf)}</small>` : "—"}</td><td class="num">${g.val != null ? money(g.val) + `<small>at ${g.cpp}¢ each</small>` : `<small>${g.cpp}¢ each</small>`}</td><td style="text-align:right"><button class="link" data-pts="${esc(g.name)}">${g.bal != null ? "Update" : "Add balance"}</button></td></tr>`).join("")}</table>
+    <div class="s" style="font-size:12px;margin-top:4px">Earned is estimated from your spending and each card's earn rates. Values use typical published rates${plist.some((g) => g.src) ? ` (<a href="${esc(plist.find((g) => g.src).src)}" target="_blank" rel="noopener">source</a>)` : ""}; transfers to airline and hotel partners can be worth more or less.</div>` : ""}
     ${tips.length ? `<h3 class="mh">Ideas</h3><ul class="tips">${tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : ""}
-    <p class="s" style="margin-top:12px;font-size:12px">Card terms are general information from issuer and review sites, checked ${fmtDay(CK)}, and can change. Each card's drawer links its source, and you can change any value. This isn't financial advice. Closing a card lowers your total available credit, which raises how much of it you use, and can shorten your credit history, so a no-fee card often costs nothing to keep.</p>`;
+    <p class="s" style="margin-top:12px;font-size:12px">Card terms fill in on their own from each issuer's site and are checked again every month. Each card's drawer links its source and date, and you can change any value. This isn't financial advice. Closing a card lowers your total available credit, which raises how much of it you use, and can shorten your credit history, so a no-fee card often costs nothing to keep.</p>`;
 }
 function openCard(key) {
   const c = cardList().find((x) => x.key === key); if (!c) return; cardStats([c]);
@@ -3218,22 +3274,38 @@ function openCard(key) {
     <label class="f">Annual fee<input id="cdFee" value="${esc(t.fee ?? 0)}" inputmode="decimal"></label>
     <label class="f">Fee posts in<select id="cdFeeM"><option value="">Not sure</option>${range("2026-01-15", "2026-12-15").filter((d) => d.endsWith("-15")).map((d, i) => `<option value="${i + 1}" ${c.feeMonth === i + 1 ? "selected" : ""}>${new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })}</option>`).join("")}</select></label>
     <div class="s" style="margin-top:12px"><b>Rewards</b><br>${esc(rates || "No bonus categories")}; ${t.base ?? 0}${t.cpp !== 1 ? "x" : "%"} on everything else${t.cpp !== 1 ? `, points valued at ${t.cpp}¢` : ""}.${t.note ? " " + esc(t.note) : ""}</div>
-    ${(t.benefits ?? []).length ? `<div class="s" style="margin-top:12px"><b>Benefits</b></div>${t.benefits.map((b, i) => `<label class="chk2" style="margin-top:6px"><input type="checkbox" data-cdb="${i}" ${c.row.used?.[i] ? "checked" : ""}>${esc(b.t)}${b.v ? ` <span class="s" style="display:inline">· about ${money(b.v)} a year</span>` : ""}</label>`).join("")}<div class="s" style="font-size:12px;margin-top:4px">Tick the ones you use.</div>` : ""}
+    ${(t.benefits ?? []).length ? `<div class="s" style="margin-top:12px"><b>Benefits</b></div>${t.benefits.map((b, i) => { const u = c.use?.[i]; return `<div class="bline"><label class="chk2" style="margin-top:6px"><input type="checkbox" data-cdb="${i}" ${c.row.used?.[i] ? "checked" : ""}>${esc(b.t)}${b.v ? ` <span class="s" style="display:inline">· about ${money(b.v)} a year</span>` : ""}</label>${u || b.v ? `<div class="buse">${useChip({ ...c, row: { ...c.row, used: {} } }, i)}</div>` : ""}</div>`; }).join("")}<div class="s" style="font-size:12px;margin-top:4px">We check your statements for these. Tick any you use that we can't see.</div>` : ""}
     <label class="f">Notes<input id="cdNote" value="${esc(c.row.note || "")}" placeholder="Retention offer, product change, and so on"></label>
     <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="cdSave" data-key="${esc(c.key)}">Save</button>${c.a ? "" : `<button class="btn ghost" id="cdClose" data-key="${esc(c.key)}">Mark as closed</button>`}</div><div class="s" id="cdMsg" style="margin-top:8px"></div>
-    <p class="s" style="margin-top:14px;font-size:12px">${t.src ? `Terms from <a href="${esc(t.src)}" target="_blank" rel="noopener">${esc(new URL(t.src).hostname.replace(/^www\./, ""))}</a>, checked ${fmtDay(c.row.terms?.checked || CK)}. ` : ""}Check the issuer's site for the current terms.</p>`);
+    ${c.au?.ask ? `<div class="mwarn" style="margin-top:12px">${esc(c.au.ask)}</div>` : ""}${c.au?.fee_seen ? `<div class="s" style="margin-top:8px">Your statement shows a ${money(c.au.fee_seen.amount)} annual fee on ${fmtDay(c.au.fee_seen.day)}.</div>` : ""}
+    <p class="s" style="margin-top:14px;font-size:12px">${t.src ? `Terms from <a href="${esc(t.src)}" target="_blank" rel="noopener">${esc(new URL(t.src).hostname.replace(/^www\./, ""))}</a>${c.official ? " (the issuer's own site)" : ""}, checked ${fmtDay(c.checked)}. We check again every month. ` : "We look up this card's terms on its own. "}${c.a && !DEMO ? `<button class="link" id="cdLook" data-key="${esc(c.key)}">Look up again now</button>` : ""}</p>`);
+  $("cdProd").onchange = () => { const p = $("cdProd").value; $("cdFee").value = p === c.product ? (t.fee ?? 0) : (CARD_CAT[p] ?? CARD_CAT.other).fee; };
+  if ($("cdLook")) $("cdLook").onclick = async () => { $("cdLook").textContent = "Looking it up…"; $("cdLook").disabled = true; const r = await sb.functions.invoke("profitist-cardterms", { body: { action: "card", key: c.key, force: true } }).catch((e) => ({ error: e })); CD.loaded = false; await loadCards(); drawCards(); if (r.error) { $("cdMsg").textContent = "We couldn't look it up just now. Try again in a minute."; return; } openCard(c.key); };
 }
 async function saveCardForm(key, closed) {
   const c = cardList().find((x) => x.key === key); if (!c) return;
   const num = (id) => { const v = $(id)?.value.trim(); return v === "" || v == null ? null : Number(v.replace(/[$,]/g, "")); };
   const prod = $("cdProd").value || null, base = CARD_CAT[prod] ?? CARD_CAT.other, fee = num("cdFee");
   const used = {}; document.querySelectorAll("#ev [data-cdb]").forEach((b) => { if (b.checked) used[b.dataset.cdb] = true; });
-  const terms = prod === c.product ? { ...(c.row.terms ?? {}) } : {}; if (fee != null && fee !== base.fee) terms.fee = fee; else delete terms.fee; if (Object.keys(terms).length) terms.checked = today();
+  const dflt = prod === c.product ? (c.au?.fee ?? base.fee) : base.fee;
+  const terms = prod === c.product ? { ...(c.row.terms ?? {}) } : {}; if (fee != null && fee !== dflt && fee !== c.terms.fee) terms.fee = fee; else if (fee === dflt) delete terms.fee; if (Object.keys(terms).length) terms.checked = today();
   const row = { ...c.row, id: c.row.id?.startsWith("a_") ? newId() : c.row.id, product: prod, fee_month: num("cdFeeM"), used, note: $("cdNote").value.trim() || null, terms: Object.keys(terms).length ? terms : null };
   if (!c.a) Object.assign(row, { manual: true, name: $("cdName").value.trim() || base.n, issuer: $("cdIss").value.trim() || null, mask: $("cdMask").value.trim() || null, credit_limit: num("cdLim"), balance: num("cdBal"), last_used: $("cdLast").value || null, entity_id: $("cdEnt").value, closed: !!closed });
   const err = await saveCard(row); if (err) { $("cdMsg").textContent = err; return; }
   closeEv(); drawCards();
 }
+function openPoints(name) {
+  const pt = (CD.pts ?? []).find((x) => x.program === name);
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">Points and miles</div><h3>${esc(name)}</h3></div>${xBtn}</div>
+    <label class="f">Balance now<input id="ptBal" value="${esc(pt?.balance ?? "")}" inputmode="numeric" placeholder="From the issuer's or airline's app"></label>
+    <label class="f">Worth per point, in cents (optional)<input id="ptCpp" value="${esc(pt?.cpp ?? "")}" inputmode="decimal" placeholder="Leave blank for a typical value"></label>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="ptSave">Save</button></div><div class="s" id="ptMsg" style="margin-top:8px"></div>`);
+  $("ptSave").onclick = async () => { const n = (v) => v.trim() === "" ? null : Number(v.replace(/[,$¢]/g, "")); const row = { program: name, balance: n($("ptBal").value) ?? 0, cpp: n($("ptCpp").value), as_of: today(), updated_at: new Date().toISOString() };
+    const i = (CD.pts ??= []).findIndex((x) => x.program === name); if (i >= 0) CD.pts[i] = row; else CD.pts.push(row);
+    if (!DEMO) { const err = await saveRow("profitist_points", (t) => t.upsert(row)); if (err) { $("ptMsg").textContent = err; return; } }
+    closeEv(); drawCards(); };
+}
+document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-pts]"); if (b) openPoints(b.dataset.pts); });
 function addCardByHand() { const id = newId(); CD.draft = id; CD.rows.push({ id, manual: true, name: "", product: null, used: {}, entity_id: "personal" }); openCard(id); }
 document.addEventListener("click", (e) => {
   const t = e.target; if (!t.closest) return;
@@ -3276,7 +3348,7 @@ const inEnt = (ent) => S.entity === "all" || ent === S.entity;
 function spark(vals, w = 120, h = 30) {
   if (vals.length < 2) return ""; const lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1;
   const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 3 - (v - lo) / r * (h - 6)).toFixed(1)}`).join(" ");
-  return `<svg viewBox="0 0 ${w} ${h}" class="spk" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--up)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" class="spk" preserveAspectRatio="none" aria-hidden="true"><polyline vector-effect="non-scaling-stroke" points="${pts}" fill="none" stroke="var(--up)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 const monthDays = (k) => { const [y, m] = k.split("-").map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), out = []; for (let d = 1; d <= n; d++) out.push(`${k}-${String(d).padStart(2, "0")}`); return out; };
 function homeKpis() {
@@ -3288,7 +3360,7 @@ function homeKpis() {
   }
   const [md, mp] = periodDays("mtd"), list = scopeBiz();
   if (list.length && md.length) { const A = calc(md, list), B = mp.length ? calc(mp, list) : null;
-    tiles.push({ l: "Business profit, this month", v: money(A.profit ?? 0), d: B ? `${plainTxt(sgn((A.profit ?? 0) - (B.profit ?? 0), money))} vs the same days last month` : "Full days so far", up: !B || (A.profit ?? 0) >= (B.profit ?? 0), go: "business" }); }
+    tiles.push({ l: "Profit this month", v: money(A.profit ?? 0), d: B ? `${plainTxt(sgn((A.profit ?? 0) - (B.profit ?? 0), money))} vs last month so far` : "Full days so far", up: !B || (A.profit ?? 0) >= (B.profit ?? 0), go: "business" }); }
   if (PZ.loaded && MZ.loaded) { const k = today().slice(0, 7), inn = (MZ.inc ?? []).filter((i) => i.day.startsWith(k) && i.kind !== "transfer" && inEnt(i.entity_id)).reduce((s, i) => s + Number(i.amount), 0),
     out = (PZ.exp ?? []).filter((e) => e.day.startsWith(k) && e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).reduce((s, e) => s + Number(e.amount), 0);
     if (inn || out) tiles.push({ l: "Kept this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances" }); }
@@ -3398,7 +3470,9 @@ function homeBills() {
 }
 async function drawHome() {
   if (!$("homeKpis")) return;
+  const had = MZ.loaded;
   try { await Promise.all([loadMZ().catch(() => {}), loadPZ().catch(() => {}), loadHome().catch(() => {})]); await loadCards().catch(() => {}); } catch { /* sections show what they have */ }
+  if (!had && MZ.loaded && !HZ.rerun) { HZ.rerun = true; render(); return; } // bank numbers arrived after the first draw: redraw everything once
   for (const f of [homeKpis, homeOutlook, homeNeeds, homeWorks, homeProfit, homeBest, homeStory, homeBills]) { try { f(); } catch (e) { console.error(f.name, e); } }
   $("hProfitPer").value = homePer("hprofit", "6"); $("hBestPer").value = homePer("hbest", "30");
 }
@@ -3439,6 +3513,9 @@ function drawOvFin() {
   el.innerHTML = row("Cash in the bank", money(now.cash)) + row("Money in, 30 days", money(inn.filter((r) => r.day > a30).reduce((s, r) => s + r.amount, 0))) + row("Money out, 30 days", money(out.filter((r) => r.day > a30).reduce((s, r) => s + r.amount, 0))) + row("Net worth", money(now.net));
 }
 $("mWho").onchange = drawMoney;
+// coming back to the page after a while: reload bank numbers and redraw what's on screen
+document.addEventListener("visibilitychange", () => { if (document.hidden || DEMO || !MZ.loaded || Date.now() - (MZ.at || 0) < 10 * 60e3) return;
+  MZ.loaded = false; CD.loaded = false; HZ.rerun = false; const v = document.querySelector(".view.on")?.dataset.view; if (v === "overview") drawHome(); else if (v === "finances") loadMZ().then(drawMoney); });
 document.addEventListener("click", (e) => {
   const t = e.target;
   if (t.closest("#mConnect")) return connectBank();
@@ -3607,7 +3684,7 @@ $("refresh").onclick = async () => {
     await Promise.all([
       fetch(FN, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ days: 3 }) }),
       MZ.accts.length ? sb.functions.invoke("profitist-plaid", { body: { action: "sync" } }).catch(() => null) : null]);
-    MZ.loaded = false; PZ.loaded = false;
+    MZ.loaded = false; PZ.loaded = false; CD.loaded = false; HZ.rerun = false;
     await load(); render(); if (document.querySelector(".view.on")?.dataset.view === "finances") drawMoney();
   } finally { btn.disabled = false; btn.textContent = "Refresh now"; }
 };
