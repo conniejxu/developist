@@ -270,6 +270,12 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .skm{width:32px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px;cursor:pointer;color:var(--ink)}.skd{text-align:right}
 .skfoot{position:sticky;bottom:calc(-40px - env(safe-area-inset-bottom));background:var(--bg);padding:10px 0 4px;margin-top:12px;border-top:1px solid var(--line)}
 @media (max-width:520px){.skr{grid-template-columns:1fr 44px 120px;row-gap:2px}.skd{grid-column:2/-1;text-align:right}.skd:empty{display:none}.skfoot .s{display:none}.skfoot .btns{margin-top:0}}
+.chbar{height:4px;background:var(--soft);border-radius:4px;margin:4px 0 2px;max-width:220px}.chbar i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.chs{padding:10px 0;border-top:1px solid var(--line)}.chs:first-child{border-top:0;padding-top:0}.chh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.chm{text-align:left;border:1px dashed #CFC6B5;background:var(--bg);border-radius:12px;padding:9px 11px;font:inherit;color:var(--ink);cursor:pointer}.chm.ok{border:1px solid #BFDCCB;background:#EEF6F1;cursor:default}.chm small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.chsteps{margin:10px 0 0 18px;font-size:14.5px;line-height:1.55}.chsteps li{margin:6px 0}.chbrands{display:grid;gap:6px;margin-top:6px}.chbrands .chk{display:flex;gap:8px;align-items:center;font-size:14px}.chbrands .s{margin:0}
+.item.down b{color:var(--down)}
+.chnot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.chnot .s{margin:0;font-size:12.5px;color:var(--mute)}.chip2{border:1px dashed #CFC6B5;background:var(--bg);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -359,6 +365,8 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 
     <section><h2><span id="splitTitle">By business</span><small id="splitNote"></small></h2><div class="card split" id="split"></div></section>
 
+    <section><h2>By channel <small>Last 90 days: what each channel earns after product cost and fees</small></h2><div class="card mn" id="chSales"></div></section>
+
     <section><h2>Businesses <span class="chdr"><small>Cards show</small><label class="ppill"><select id="cardMetric" aria-label="Cards show"></select></label></span></h2><div id="biz"></div></section>
     <section class="prod rep"><h2>Products <small>True cost per unit, what to charge, and stock</small></h2>
       <div class="card">
@@ -411,6 +419,7 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
           </form></div></div>
       <div><h2 style="font-size:26px;margin-bottom:10px">Connections</h2>
         <div class="card"><div class="rows" id="sources"></div></div>
+        <div class="card" style="margin-top:12px"><div style="font-weight:600;margin-bottom:2px">Sales channels</div><div class="s" style="font-size:13px;color:var(--mute);margin-bottom:8px">Where each store sells, what isn't linked to Shopify yet, and the nightly stock watch.</div><div id="chCheck"></div></div>
         <div class="card hide" id="matchCard" style="margin-top:12px"><div style="font-weight:600;margin-bottom:4px">Apps to match</div>
           <div class="s" style="font-size:13px;color:var(--mute);margin-bottom:6px">Apple listed these apps. Choose the business each one belongs to.</div>
           <div class="rows" id="match"></div></div>
@@ -483,7 +492,10 @@ function demo() {
     B("developist", "developist", "The Developist", "studio", "#141414"), B("contentist", "developist", "The Contentist", "app", "#C9A227"), B("hourist_app", "developist", "The Hourist app", "app", "#3E6B8A"),
     B("gatherist", "developist", "The Gatherist", "app", "#4F7A5A"), B("furplay", "developist", "Furplay", "app", "#D9774B"), B("collabist", "developist", "The Collabist", "shopify_app", "#8E2B2B")];
   S.src = [["shopify:fur_elise", "Shopify: Fur Elise Pets"], ["shopify:elise_galleria", "Shopify: Elise Galleria"], ["shopify:hourist", "Shopify: The Hourist"], ["asc", "App Store Connect"], ["apple_ads", "Apple Ads"], ["stripe", "Stripe"], ["shopify_partner", "Shopify Partners"]]
-    .map(([id, label], i) => ({ id, label, enabled: true, last_ok_at: new Date(Date.now() - (i + 2) * 6e5).toISOString(), last_error: null }));
+    .map(([id, label], i) => ({ id, label, enabled: true, last_ok_at: new Date(Date.now() - (i + 2) * 6e5).toISOString(), last_error: null,
+      ...(id.startsWith("shopify:") ? { kind: "shopify", business_id: { "shopify:fur_elise": "fur_elise", "shopify:elise_galleria": "elise_galleria", "shopify:hourist": "hourist_store" }[id],
+        config: { own_vendors: id === "shopify:hourist" ? ["The Hourist"] : ["Fur Elise Pets"], skip_tags: ["bundle"], drift: { checked_at: new Date(Date.now() - 5 * 36e5).toISOString(), oversold_count: id === "shopify:elise_galleria" ? 1 : 0,
+          oversold: id === "shopify:elise_galleria" ? [{ sku: "SKU9", title: "Ceramic Bowl Set", qty: -2 }] : [], shared: id === "shopify:elise_galleria" ? [{ name: "Fur Elise Pets", compared: 12, off_count: 2, off: [{ sku: "SKU0", title: "Balloon Dog Toy · Pink", here: 41, there: 38 }, { sku: "SKU4", title: "Pearl Collar · S", here: 9, there: 12 }] }] : [] } } } : {}) }));
   S.costs = [{ id: "1", entity_id: "fur_elise", business_id: "fur_elise", name: "Shopify plan and apps", monthly: 310, category: "software" }, { id: "2", entity_id: "fur_elise", business_id: "elise_galleria", name: "Faire ads", monthly: 300, category: "marketing", platform: "faire" }, { id: "3", entity_id: "developist", business_id: null, name: "Supabase and servers", monthly: 60, category: "software" }];
   S.apps = [{ apple_id: "1", title: "Sunny Side Bakery", business_id: null }];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -651,7 +663,8 @@ function showTab(tab) {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   $("ovBar").classList.toggle("hide", !["overview", "business"].includes(tab));
   if (tab === "taxes") drawTaxes();
-  if (tab === "business") drawProducts();
+  if (tab === "business") { drawProducts(); drawChannelSales(); }
+  if (tab === "settings") drawChannelCheck();
   if (tab === "finances") { drawSpend(); drawMoney(); }
   if (tab === "overview") drawImpact();
   if (location.hash.slice(1) !== tab) history.replaceState(null, "", location.pathname + location.search + "#" + tab);
@@ -1203,7 +1216,7 @@ async function loadPZ(force) {
   const stores = S.biz.filter((b) => b.kind === "store").map((b) => b.id), from = addDays(today(), -120);
   const [prods, lines, purch, plines, adj, checks, exp, cats, rules] = await Promise.all([
     pageAll(() => sb.from("profitist_products").select("*").order("product_title")),
-    pageAll(() => sb.from("profitist_order_lines").select("business_id,day,kind,sku,qty,net,variant_id,product").in("business_id", stores).gte("day", from).order("day")),
+    pageAll(() => sb.from("profitist_order_lines").select("business_id,order_no,day,channel,kind,sku,qty,net,variant_id,product").in("business_id", stores).gte("day", from).order("day")),
     sb.from("profitist_purchases").select("*").order("ordered_on", { ascending: false }).then((r) => r.data ?? []),
     sb.from("profitist_purchase_lines").select("*").then((r) => r.data ?? []),
     sb.from("profitist_inventory_adjust").select("*").order("day").then((r) => r.data ?? []),
@@ -1222,7 +1235,7 @@ function demoPZ() {
   PZ.prods = P.map(([b, t, v, price, cost], i) => ({ id: "p" + i, business_id: b, shopify_variant_id: "gid://v/" + i, product_title: t, variant_title: v, sku: "SKU" + i, price, shopify_unit_cost: cost, on_hand: Math.round(20 + rnd() * 120), tracked: true, status: "ACTIVE", vendor: "Fur Elise Pets",
     target_margin: i === 2 ? .6 : null, positioning: i < 8 ? "premium" : "mid", value_note: i < 8 ? "Designed in-house, soft-touch materials, gift-ready packaging" : "", extra_unit_cost: i === 2 ? 1.5 : null, watch_prices: i < 3 }));
   PZ.lines = []; const end = today();
-  for (const day of range(addDays(end, -120), addDays(end, -1))) for (const p of PZ.prods) if (rnd() < (p.price < 30 ? .22 : .1)) { const q = 1 + (rnd() < .2 ? 1 : 0); PZ.lines.push({ business_id: p.business_id, day, kind: "sale", sku: p.sku, qty: q, net: q * p.price * (rnd() < .2 ? .85 : 1), variant_id: p.shopify_variant_id, product: p.product_title }); }
+  for (const day of range(addDays(end, -120), addDays(end, -1))) for (const p of PZ.prods) if (rnd() < (p.price < 30 ? .22 : .1)) { const q = 1 + (rnd() < .2 ? 1 : 0); const cr = rnd(), channel = p.business_id === "elise_galleria" ? (cr < .35 ? "Faire" : cr < .6 ? "Amazon" : cr < .8 ? "Shopify Collective" : "Online Store") : p.business_id === "hourist_store" ? (cr < .3 ? "Etsy" : "Online Store") : (cr < .15 ? "Shop" : "Online Store"); PZ.lines.push({ business_id: p.business_id, order_no: day + "-" + p.id, day, channel, kind: "sale", sku: p.sku, qty: q, net: q * p.price * (channel === "Faire" ? .5 : rnd() < .2 ? .85 : 1), variant_id: p.shopify_variant_id, product: p.product_title }); }
   PZ.purch = [{ id: "b1", entity_id: "fur_elise", business_id: "fur_elise", platform: "alibaba", supplier: "Yiwu Petbright Co.", order_ref: "226490239501", ordered_on: addDays(end, -150), received_on: addDays(end, -128), status: "received", currency: "USD", fx_to_usd: 1, notes: "" },
     { id: "b2", entity_id: "fur_elise", business_id: "fur_elise", platform: "alibaba", supplier: "Dongguan Softnest", order_ref: "227113004417", ordered_on: addDays(end, -40), received_on: addDays(end, -22), status: "received", currency: "USD", fx_to_usd: 1, notes: "" }];
   PZ.plines = [{ purchase_id: "b1", product_id: "p0", kind: "product", description: "Balloon dog toy pink", qty: 300, amount: 1260 }, { purchase_id: "b1", product_id: "p1", kind: "product", description: "Balloon dog toy blue", qty: 200, amount: 840 }, { purchase_id: "b1", kind: "freight", description: "Air freight", qty: 1, amount: 520 }, { purchase_id: "b1", kind: "duty", description: "Duties", qty: 1, amount: 180 }, { purchase_id: "b1", kind: "sample", description: "Samples", qty: 4, amount: 65 },
@@ -1338,8 +1351,8 @@ $("pCount").onclick = () => openStock();
 // ---------- stock count: count each variant at one location, review, then update Shopify ----------
 const SK = { count: null, lines: [], filter: "todo", q: "", step: "count", plan: null, result: null, check: null, confirm: false, limit: 200, timers: {} };
 const SKD = "profitist.demo.stock.v1";
-const skStores = [["shopify:elise_galleria", "Elise Galleria"], ["shopify:fur_elise", "Fur Elise Pets"], ["shopify:hourist", "The Hourist"]];
-const skStoreName = (id) => skStores.find((s) => s[0] === id)?.[1] ?? id;
+const skStores = () => S.src.filter((s) => s.kind === "shopify" && s.enabled !== false).map((s) => [s.id, String(s.label || s.id).replace(/^Shopify:\s*/, "")]);
+const skStoreName = (id) => skStores().find((s) => s[0] === id)?.[1] ?? id;
 const skDemo = () => JSON.parse(localStorage.getItem(SKD) || '{"counts":[],"lines":{}}');
 const skDemoSave = (d) => localStorage.setItem(SKD, JSON.stringify(d));
 function skDemoLines() {
@@ -1362,18 +1375,22 @@ const skMsg = (t, bad) => { const m = $("skMsg"); if (m) { m.textContent = t; m.
 
 async function openStock() {
   SK.step = "pick"; SK.plan = SK.result = SK.check = null; SK.confirm = false;
-  openDrawer(`<div class="evtop"><div><h3>Count stock</h3><div class="evsum">Count your own products at one location, check the differences, then update Shopify. Partner brands are never counted or changed. Amazon, Faire, and the Fur Elise store follow Shopify.</div></div>${xBtn}</div><div id="skBody"><div class="s">Loading…</div></div>`);
+  openDrawer(`<div class="evtop"><div><h3>Count stock</h3><div class="evsum">Count your own products at one location, check the differences, then update Shopify. Partner brands are never counted or changed. Channels linked to Shopify pick up the new numbers.</div></div>${xBtn}</div><div id="skBody"><div class="s">Loading…</div></div>`);
   let open = [];
   if (DEMO) open = skDemo().counts.filter((c) => c.status === "counting");
   else { const { data } = await sb.from("profitist_stock_counts").select("*").eq("status", "counting").order("started_at", { ascending: false }); open = data ?? []; }
   const recent = DEMO ? skDemo().counts.filter((c) => c.status === "pushed").slice(-3).reverse() : ((await sb.from("profitist_stock_counts").select("*").eq("status", "pushed").order("pushed_at", { ascending: false }).limit(3)).data ?? []);
   $("skBody").innerHTML = `${open.length ? `<h4>Pick up where you left off</h4>${open.map((c) => `<div class="item sk-open"><b>${esc(c.location_name)}</b> · ${esc(skStoreName(c.source_id))}<small>Started ${new Date(c.started_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small><div class="btns"><button class="btn" data-skgo="${esc(c.id)}">Keep counting</button><button class="btn ghost" data-skcancel="${esc(c.id)}">Discard this count</button></div></div>`).join("")}` : ""}
     <h4>Start a new count</h4>
-    <div class="row2"><label class="ppill"><select id="skStore" aria-label="Store">${skStores.map(([id, n]) => `<option value="${id}">${n}</option>`).join("")}</select></label><label class="ppill"><select id="skLoc" aria-label="Location"><option>Loading locations…</option></select></label></div>
+    <div class="row2"><label class="ppill"><select id="skStore" aria-label="Store">${skStores().map(([id, n]) => `<option value="${id}">${n}</option>`).join("")}</select></label><label class="ppill"><select id="skLoc" aria-label="Location"><option>Loading locations…</option></select></label></div>
+    <div class="item" id="skBrandsBox"></div>
     <div class="btns"><button class="btn" id="skStart">Start counting</button></div>
-    <div class="s" id="skMsg">We list your own tracked products at that location (Fur Elise Pets, Elise Galleria, and The Hourist brands). Partner and Collective brands are left out and never changed. Bundles from Simple Bundles are left out, since their stock comes from their pieces.</div>
+    <div class="s" id="skMsg">We list your own brands' tracked products at that location. Partner and Collective brands are left out and never changed, and so are bundles, since their stock comes from their pieces.</div>
     ${recent.length ? `<h4>Recent counts</h4>${recent.map((c) => `<div class="item">${esc(c.location_name)} · ${esc(skStoreName(c.source_id))}<small>Sent to Shopify ${new Date(c.pushed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ${int(c.push_result?.set ?? 0)} items updated</small></div>`).join("")}` : ""}`;
-  $("skStore").onchange = skLoadLocs; skLoadLocs();
+  const showBrands = () => { const src = S.src.find((x) => x.id === $("skStore").value), own = src?.config?.own_vendors ?? [];
+    $("skBrandsBox").innerHTML = own.length ? `<b>Your brands here:</b> ${esc(own.join(", "))}<small><button class="link" id="skBrandsBtn">Change</button></small>` : `<b>Choose the brands you own first</b><small>We only count and change your own brands. <button class="link" id="skBrandsBtn">Choose brands</button></small>`;
+    $("skStart").disabled = !own.length; $("skBrandsBtn").onclick = () => skBrands($("skStore").value); };
+  $("skStore").onchange = () => { skLoadLocs(); showBrands(); }; skLoadLocs(); showBrands();
   $("skStart").onclick = skStart;
   $("skBody").onclick = async (e) => {
     const g = e.target.closest("[data-skgo]"); if (g) return skResume(g.dataset.skgo);
@@ -1497,7 +1514,7 @@ async function skReview() {
   $("ev").innerHTML = `<div class="evtop"><div><div class="s" style="margin:0">${esc(skStoreName(SK.count.source_id))} · ${esc(SK.count.location_name)}</div><h3>Review before updating Shopify</h3></div>${xBtn}</div>
     <div class="evsum">${int(plan.length)} item${plan.length === 1 ? "" : "s"} will change: ${int(up)} more unit${up === 1 ? "" : "s"} and ${int(down)} fewer in total. ${notCounted ? `${int(notCounted)} item${notCounted === 1 ? "" : "s"} you didn't count stay as they are.` : ""}${SK.blocked ? ` ${int(SK.blocked)} partner-brand item${SK.blocked === 1 ? "" : "s"} left out.` : ""} Only your own brands change.</div>
     <div class="tw"><table><tr><th>Item</th><th>Shopify now</th><th>Your count</th><th>Change</th></tr>${plan.map((p) => `<tr><td>${esc(p.title)}<div class="s" style="margin:0">${esc(p.sku || "")}</div></td><td>${int(p.from)}</td><td><b>${int(p.to)}</b></td><td class="${p.to < p.from ? "down" : "up"}">${p.to > p.from ? "+" : "−"}${int(Math.abs(p.to - p.from))}</td></tr>`).join("")}</table></div>
-    <div class="item"><b>What happens next</b><small>We set the on-hand number for these items at ${esc(SK.count.location_name)} in Shopify. If an order or return changes an item while you review, Shopify keeps its number for that item and we list it for a recount. Amazon (through CedCommerce), Faire, and the Fur Elise store pick up the new numbers from Shopify.</small></div>
+    <div class="item"><b>What happens next</b><small>We set the on-hand number for these items at ${esc(SK.count.location_name)} in Shopify. If an order or return changes an item while you review, Shopify keeps its number for that item and we list it for a recount. Channels linked to Shopify pick up the new numbers from it.</small></div>
     <div class="btns"><button class="btn" id="skPush">Update Shopify</button><button class="btn ghost" id="skEdit">Back to counting</button></div><div class="s" id="skMsg"></div>`;
   $("skEdit").onclick = skDraw;
   $("skPush").onclick = async () => {
@@ -1527,18 +1544,126 @@ async function skResult() {
 async function skCheck() {
   let rep;
   try {
-    if (DEMO) rep = { channels: [{ id: "fur_elise", name: "Fur Elise Pets store (Collective)", compared: 18, off_count: 1, off: [{ sku: "EG-031", title: "Everyday Collar · XS · Blush", here: 7, there: 9 }] },
-      { id: "amazon", name: "Amazon (CedCommerce)", unreadable: true, note: "Follows the Mason location. CedCommerce has skipped decreases before, so recheck lowered items in Seller Central." },
-      { id: "faire", name: "Faire", unreadable: true, note: "Faire syncs from Shopify inventory." }] };
+    if (DEMO) rep = { channels: [{ id: "shopify:fur_elise", name: "Fur Elise Pets", compared: 18, off_count: 1, off: [{ sku: "EG-031", title: "Everyday Collar · XS · Blush", here: 7, there: 9 }] },
+      { id: "amazon", name: "Amazon", unreadable: true, note: "Amazon takes its stock from Shopify through its app. Some marketplace apps skip decreases, so recheck lowered items in Amazon." },
+      { id: "faire", name: "Faire", unreadable: true, note: "Faire takes its stock from Shopify through its app." }] };
     else { await new Promise((r) => setTimeout(r, 4000)); rep = await skCall("check", { count_id: SK.count.id }); }
   } catch (e) { $("skCheck").innerHTML = `<div class="s down">${esc(e.message)}</div>`; return; }
   const lowered = (SK.plan ?? []).filter((p) => p.to < p.from).length;
   $("skCheck").innerHTML = rep.channels.map((c) => c.unreadable
-    ? `<div class="item"><b>${esc(c.name)}</b> <span class="flag off">Follows Shopify</span><small>${esc(c.note)}${c.id === "amazon" ? (/mason|fur elise/i.test(SK.count.location_name) ? (lowered ? ` ${int(lowered)} item${lowered === 1 ? " was" : "s were"} lowered in this count.` : "") : ` This count was at ${esc(SK.count.location_name)}, which Amazon doesn't draw from.`) : ""}</small></div>`
+    ? `<div class="item"><b>${esc(c.name)}</b> <span class="flag off">Follows Shopify</span><small>${esc(c.note)}${lowered ? ` ${int(lowered)} item${lowered === 1 ? " was" : "s were"} lowered in this count.` : ""}</small></div>`
     : `<div class="item"><b>${esc(c.name)}</b> ${c.off_count ? `<span class="flag">${int(c.off_count)} off</span>` : `<span class="flag ok">In sync</span>`}<small>${int(c.compared)} shared SKUs compared.${c.off_count ? " Collective usually catches up within minutes; if these stay off, open the product in Collective and resync." : ""}</small>
-      ${c.off?.length ? `<div class="tw" style="margin-top:8px"><table><tr><th>Item</th><th>Elise Galleria, all locations</th><th>${c.id === "fur_elise" ? "Fur Elise" : "There"}</th></tr>${c.off.slice(0, 30).map((o) => `<tr><td>${esc(o.title)}</td><td>${int(o.here)}</td><td>${int(o.there)}</td></tr>`).join("")}</table></div>` : ""}</div>`).join("")
+      ${c.off?.length ? `<div class="tw" style="margin-top:8px"><table><tr><th>Item</th><th>${esc(skStoreName(SK.count.source_id))}, all locations</th><th>${esc(c.name)}</th></tr>${c.off.slice(0, 30).map((o) => `<tr><td>${esc(o.title)}</td><td>${int(o.here)}</td><td>${int(o.there)}</td></tr>`).join("")}</table></div>` : ""}</div>`).join("")
     + `<div class="btns"><button class="btn ghost" id="skRecheck">Check again</button></div>`;
   $("skRecheck").onclick = () => { $("skCheck").innerHTML = `<div class="s">Checking…</div>`; skCheck(); };
+}
+
+// ---------- sales channels: profit by channel, channel checkup, guided setup, drift watch ----------
+const CH_FEES = "profitist.channel.fees.v1";
+const chAgo = (t) => { if (!t) return "never"; const m = (Date.now() - Date.parse(t)) / 6e4; return m < 60 ? `${Math.max(1, Math.round(m))} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : `${Math.round(m / 1440)} days ago`; };
+const chFees = () => JSON.parse(localStorage.getItem(CH_FEES) || '{"Amazon":15,"Faire":25,"Etsy":9.5,"Walmart":15,"eBay":13.25,"TikTok Shop":8,"Target Plus":15}');
+const chName = (c) => { c = String(c || ""); if (!c) return "Unknown";
+  if (/^\d+$/.test(c)) return "Other apps"; if (c === "shopify_draft_order") return "Hand-entered orders"; if (c === "Shop") return "Shop app";
+  for (const [re, n] of [[/amazon/i, "Amazon"], [/faire/i, "Faire"], [/etsy/i, "Etsy"], [/walmart/i, "Walmart"], [/ebay/i, "eBay"], [/tiktok/i, "TikTok Shop"], [/target/i, "Target Plus"], [/collective/i, "Shopify Collective"], [/point of sale|pos/i, "In person (POS)"]]) if (re.test(c)) return n;
+  return c; };
+const MARKETS = [
+  { n: "Amazon", via: "Marketplace Connect", app: "https://apps.shopify.com/marketplace-connect", steps: ["In Shopify, add the free Shopify Marketplace Connect app.", "Choose Amazon and sign in to Seller Central when Amazon asks.", "Link your existing Amazon listings to your Shopify products by SKU, or list new ones.", "Pick the Shopify location Amazon should draw stock from, and turn on inventory sync.", "Amazon orders then arrive in Shopify, and the Profitist shows them as Amazon sales."] },
+  { n: "Walmart", via: "Marketplace Connect", app: "https://apps.shopify.com/marketplace-connect", steps: ["Apply as a Walmart Marketplace seller first (Walmart approves sellers).", "In Shopify Marketplace Connect, choose Walmart and connect your seller account.", "Link listings by SKU or list new products, then turn on inventory sync."] },
+  { n: "Etsy", via: "Marketplace Connect", app: "https://apps.shopify.com/marketplace-connect", steps: ["In Shopify Marketplace Connect, choose Etsy and sign in to your shop.", "Link existing Etsy listings by SKU so stock stays shared.", "Turn on inventory sync. Etsy orders then arrive in Shopify."] },
+  { n: "eBay", via: "Marketplace Connect", app: "https://apps.shopify.com/marketplace-connect", steps: ["In Shopify Marketplace Connect, choose eBay and sign in.", "Link or create listings, then turn on inventory sync."] },
+  { n: "Target Plus", via: "Marketplace Connect", app: "https://apps.shopify.com/marketplace-connect", steps: ["Target Plus is invite-only. Once Target approves you, connect it in Shopify Marketplace Connect.", "Link listings by SKU and turn on inventory sync."] },
+  { n: "Faire", via: "Faire's Shopify app", app: "https://apps.shopify.com/faire", steps: ["In Shopify, add Faire's app and sign in to your Faire brand account.", "Choose which products to sync to Faire and set wholesale prices.", "Turn on inventory sync so Faire stops selling when Shopify runs out. Faire orders then arrive in Shopify."] },
+  { n: "TikTok Shop", via: "TikTok's Shopify app", app: "https://apps.shopify.com/tiktok", steps: ["In Shopify, add the TikTok app and connect your TikTok Shop seller account.", "Sync the products you want to sell on TikTok.", "Keep inventory sync on. TikTok Shop orders then arrive in Shopify."] },
+];
+
+function chRows(days = 90) {
+  const since = addDays(today(), -days), fees = chFees(), econ = new Map();
+  for (const e of econAll()) if (e.base != null) econ.set(e.p.shopify_variant_id || ("sku:" + e.p.business_id + ":" + e.p.sku), e.base + (e.extra || 0));
+  const by = new Map();
+  for (const l of PZ.lines) {
+    if (l.day < since || !(l.kind === "sale" || l.kind === "chewy")) continue;
+    if (S.entity !== "all" && S.biz.find((b) => b.id === l.business_id)?.entity_id !== S.entity) continue;
+    const n = l.kind === "chewy" ? "Chewy" : chName(l.channel), r = by.get(n) ?? { n, net: 0, units: 0, cost: 0, costed: 0, orders: new Set() };
+    const net = Number(l.net) || 0, q = Number(l.qty) || 0, uc = econ.get(l.variant_id || ("sku:" + l.business_id + ":" + l.sku));
+    r.net += net; r.units += q; r.orders.add(l.business_id + (l.order_no ?? l.day)); if (uc != null) { r.cost += uc * q; r.costed += net; } by.set(n, r);
+  }
+  return [...by.values()].map((r) => { const fee = (fees[r.n] ?? 0) / 100 * r.net, costAll = r.costed ? r.cost * r.net / r.costed : 0;
+    return { ...r, orders: r.orders.size, fee, feePct: fees[r.n] ?? 0, costAll, profit: r.net - costAll - fee, cover: r.net ? r.costed / r.net : 0 }; }).sort((a, b) => b.net - a.net);
+}
+async function drawChannelSales() {
+  const el = $("chSales"); if (!el) return;
+  if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; await loadPZ(); }
+  const rows = chRows(), tot = rows.reduce((a, r) => a + r.net, 0), mx = Math.max(1, ...rows.map((r) => r.net));
+  if (!rows.length) { el.innerHTML = `<div class="s">No sales in the last 90 days.</div>`; return; }
+  el.innerHTML = `<div class="tw"><table class="mtab"><tr><th>Channel</th><th class="num">Orders</th><th class="num">Net sales</th><th class="num">Product cost</th><th class="num">Channel fees</th><th class="num">Profit</th><th class="num">Margin</th></tr>
+    ${rows.map((r) => `<tr><td><b>${esc(r.n)}</b><div class="chbar"><i style="width:${(r.net / mx * 100).toFixed(1)}%"></i></div><small>${Math.round(r.net / tot * 100)}% of sales${r.cover < .8 ? ` · cost known for ${Math.round(r.cover * 100)}%` : ""}</small></td>
+      <td class="num">${int(r.orders)}</td><td class="num">${money(r.net)}</td><td class="num">${money(r.costAll)}</td>
+      <td class="num"><button class="link chfee" data-ch="${esc(r.n)}">${r.feePct ? r.feePct + "%" : "Add"}</button>${r.fee ? `<small>${money(r.fee)}</small>` : ""}</td>
+      <td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}</td><td class="num">${r.net ? Math.round(r.profit / r.net * 100) + "%" : "–"}</td></tr>`).join("")}</table></div>
+    <div class="note">Last 90 days. Product cost comes from your supplier orders or Shopify's cost per item; it's scaled up where some items have no cost yet. Fees start from typical rates; tap one to set what that channel takes from you (saved on this device). Store overhead and ads aren't split by channel.</div>`;
+  el.querySelectorAll(".chfee").forEach((b) => b.onclick = () => { const f = chFees(), v = prompt(`What share does ${b.dataset.ch} keep from each sale? (%)`, f[b.dataset.ch] ?? ""); if (v == null) return; const n = Number(v); if (v.trim() === "") delete f[b.dataset.ch]; else if (Number.isFinite(n) && n >= 0 && n < 100) f[b.dataset.ch] = n; localStorage.setItem(CH_FEES, JSON.stringify(f)); drawChannelSales(); });
+}
+
+// Sources: checkup, setup guides, and the nightly drift watch
+async function drawChannelCheck() {
+  const el = $("chCheck"); if (!el) return;
+  if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; await loadPZ(); }
+  const stores = S.src.filter((s) => s.kind === "shopify" && s.enabled !== false);
+  const recent = addDays(today(), -14), since = addDays(today(), -90);
+  el.innerHTML = stores.map((s) => {
+    const bid = s.business_id || s.id.replace("shopify:", ""), seen = new Map();
+    for (const l of PZ.lines) if (l.business_id === bid && l.day >= since && l.kind !== "internal") { const n = chName(l.channel), x = seen.get(n) ?? { all: 0, recent: 0 }; x.all++; if (l.day >= recent) x.recent++; seen.set(n, x); }
+    const drift = s.config?.drift, own = s.config?.own_vendors ?? [];
+    const quiet = [...seen].filter(([n, x]) => MARKETS.some((m) => m.n === n) && x.all >= 4 && !x.recent).map(([n]) => n);
+    const linked = MARKETS.filter((m) => seen.has(m.n)), notLinked = MARKETS.filter((m) => !seen.has(m.n));
+    const off = (drift?.shared ?? []).reduce((a, c) => a + (c.off_count || 0), 0);
+    return `<div class="chs"><div class="chh"><b>${esc(String(s.label || s.id).replace(/^Shopify:\s*/, ""))}</b>${drift ? `<span class="s">Checked ${chAgo(drift.checked_at)}</span>` : ""}</div>
+      ${!own.length ? `<div class="item"><b>Choose the brands you own</b><small>Stock tools leave every product alone until you pick your brands. Open Count stock to choose them.</small></div>` : ""}
+      <div class="chgrid">${linked.map((m) => `<div class="chm ok"><b>${esc(m.n)}</b><small>Linked to Shopify · ${int(seen.get(m.n).all)} order lines in 90 days</small></div>`).join("")}
+        ${[...seen.keys()].filter((n) => n === "Shopify Collective").map((n) => `<div class="chm ok"><b>${n}</b><small>Linked · ${int(seen.get(n).all)} order lines in 90 days</small></div>`).join("")}
+</div>
+      ${notLinked.length ? `<div class="chnot"><span class="s">Not linked yet:</span> ${notLinked.map((m) => `<button class="chip2" data-guide="${esc(m.n)}">${esc(m.n)}</button>`).join("")}<span class="s">Tap one for setup steps.</span></div>` : ""}
+      ${quiet.length ? `<div class="item down"><b>${esc(listAnd(quiet))} went quiet</b><small>No orders in the last 14 days after steady orders before. If that's unusual, check that the link in Shopify is still on.</small></div>` : ""}
+      ${drift ? `<div class="item"><b>Stock watch</b> ${drift.oversold_count ? `<span class="flag">${int(drift.oversold_count)} oversold</span>` : `<span class="flag ok">Nothing oversold</span>`} ${off ? `<span class="flag mid">${int(off)} shared items disagree</span>` : ""}
+        <small>Every night we look for your items below zero in Shopify${(drift.shared ?? []).length ? ` and compare items that also sell on ${esc(listAnd(drift.shared.map((c) => c.name)))}` : ""}.</small>
+        ${drift.oversold?.length ? `<div class="tw" style="margin-top:8px"><table class="mtab"><tr><th>Oversold</th><th class="num">In Shopify</th></tr>${drift.oversold.slice(0, 10).map((o) => `<tr><td>${esc(o.title)}<small>${esc(o.sku || "")}</small></td><td class="num down">${int(o.qty)}</td></tr>`).join("")}</table></div>` : ""}
+        ${(drift.shared ?? []).filter((c) => c.off_count).map((c) => `<details style="margin-top:8px"><summary class="s">${int(c.off_count)} of ${int(c.compared)} shared items differ from ${esc(c.name)}</summary><div class="tw"><table class="mtab"><tr><th>Item</th><th class="num">Here</th><th class="num">${esc(c.name)}</th></tr>${c.off.slice(0, 40).map((o) => `<tr><td>${esc(o.title)}<small>${esc(o.sku)}</small></td><td class="num">${int(o.here)}</td><td class="num">${int(o.there)}</td></tr>`).join("")}</table></div></details>`).join("")}</div>`
+        : `<div class="s">The stock watch runs every night once you pick your brands.</div>`}</div>`;
+  }).join("") || `<div class="s">Connect a Shopify store to check its sales channels.</div>`;
+  el.onclick = (e) => { const g = e.target.closest("[data-guide]"); if (g) chGuide(g.dataset.guide); };
+}
+function chGuide(n) {
+  const m = MARKETS.find((x) => x.n === n); if (!m) return;
+  openDrawer(`<div class="evtop"><div><h3>Sell on ${esc(m.n)} with your Shopify stock</h3><div class="evsum">Uses ${esc(m.via)}, the official link. Your stock and orders stay in Shopify, so nothing oversells and the Profitist sees every sale.</div></div>${xBtn}</div>
+    <ol class="chsteps">${m.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+    <div class="btns"><a class="btn" href="${m.app}" target="_blank" rel="noopener">Open ${esc(m.via)} in the Shopify App Store</a></div>
+    <div class="item"><b>After it's linked</b><small>${esc(m.n)} orders show up here within the hour, tagged by channel, and the nightly stock watch starts checking it.</small></div>`);
+}
+
+// Count stock: choose the brands you own for a store
+async function skBrands(sourceId, after) {
+  const src = S.src.find((s) => s.id === sourceId) ?? { id: sourceId, config: {} };
+  if (!PZ.loaded) await loadPZ();
+  const bid = src.business_id || sourceId.replace("shopify:", ""), counts = new Map();
+  for (const p of PZ.prods) if (p.business_id === bid && p.vendor) counts.set(p.vendor, (counts.get(p.vendor) ?? 0) + 1);
+  const cur = new Set((src.config?.own_vendors ?? []).map((v) => v.toLowerCase())), storeName = skStoreName(sourceId);
+  const list = [...counts].sort((a, b) => b[1] - a[1]);
+  if (!cur.size) for (const [v] of list) if (v.toLowerCase().includes(storeName.toLowerCase()) || storeName.toLowerCase().includes(v.toLowerCase())) cur.add(v.toLowerCase());
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(storeName)}</div><h3>Which brands are yours?</h3><div class="evsum">Count stock and the stock watch only ever touch the brands you tick. Partner, Collective, and drop-ship brands stay as they are.</div></div>${xBtn}</div>
+    <div class="chbrands">${list.map(([v, n]) => `<label class="chk"><input type="checkbox" value="${esc(v)}" ${cur.has(v.toLowerCase()) ? "checked" : ""}> ${esc(v)} <span class="s">${int(n)} item${n === 1 ? "" : "s"}</span></label>`).join("") || `<div class="s">No products synced for this store yet.</div>`}</div>
+    <h4>Leave out products tagged</h4><input id="chSkip" value="${esc((src.config?.skip_tags ?? ["bundle"]).join(", "))}" style="width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit">
+    <div class="s">Shopify bundles and Simple Bundles are always left out, since their stock follows their pieces.</div>
+    <div class="btns"><button class="btn" id="chSave">Save</button></div><div class="s" id="chMsg"></div>`);
+  $("chSave").onclick = async () => {
+    const own = [...document.querySelectorAll(".chbrands input:checked")].map((i) => i.value), skip = $("chSkip").value.split(",").map((x) => x.trim()).filter(Boolean);
+    if (!DEMO) {
+      const { data, error } = await sb.from("profitist_sources").select("config").eq("id", sourceId).single(); if (error) return $("chMsg").textContent = error.message;
+      const cfg = { ...(data.config ?? {}), own_vendors: own, skip_tags: skip };
+      const r = await sb.from("profitist_sources").update({ config: cfg }).eq("id", sourceId); if (r.error) return $("chMsg").textContent = r.error.message;
+      src.config = cfg;
+    } else src.config = { ...(src.config ?? {}), own_vendors: own, skip_tags: skip };
+    (after || openStock)();
+  };
 }
 
 
