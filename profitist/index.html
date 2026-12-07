@@ -307,6 +307,15 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 .hx{display:flex;justify-content:space-around;font-size:11.5px;color:var(--mute);margin-top:4px}
 .tips{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.tips li{margin:4px 0}
 .nudge{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px;border-color:#E9D9B8;background:#FFF8EA}.nudge .s{margin-top:3px}
+.sbars{display:flex;flex-direction:column;gap:6px}
+.sbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:14px}
+.sbar small{display:block;color:var(--mute);font-size:11px}.sbar>span:first-child small{display:inline;margin-left:6px}
+.sbar i{display:block;height:12px;background:transparent}.sbar i b{display:block;height:12px;background:#1E6B4F;border-radius:0 4px 4px 0}
+.sbar .num{text-align:right}
+.subt .pill{margin:1px 0}.sflags{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}
+@media (max-width:640px){.subt td:nth-child(4){white-space:normal!important}.subt td:nth-child(4) .link{display:block;margin:2px 0}}
+#privBtn .eyex{display:none}body.priv #privBtn .eyex{display:inline}body.priv #privBtn{background:#1F3A2E;color:#F4F0E8;border-color:#1F3A2E}
+@media (max-width:640px){.sbar{grid-template-columns:110px 1fr 84px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -324,7 +333,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
   <header><div class="wrap">
     <div class="top">
       <h1 style="display:flex;align-items:center;gap:10px"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22.5" fill="#1F3A2E"/><path d="M28 41 L32.5 28 H67.5 L72 41 Z" fill="#F4F0E8"/><path d="M28 41 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 Z" fill="#F4F0E8"/><line x1="41.2" y1="28.6" x2="39" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><line x1="50" y1="28.6" x2="50" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><line x1="58.8" y1="28.6" x2="61" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><path d="M31 46 V73 M69 46 V73 M25 73 H75" stroke="#F4F0E8" stroke-width="3.0" stroke-linecap="round" fill="none"/><rect x="38" y="52" width="24" height="15" rx="2.6" stroke="#F4F0E8" stroke-width="2.55" fill="none"/><polyline points="42,63 47,59 51,61 56.5,55.5" stroke="#7FCB9E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="57.6" cy="55" r="2.2" fill="#7FCB9E"/></svg><span>The <em>Profitist</em></span></h1>
-      <div class="meta"><div id="synced">&nbsp;</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button class="btn ghost" id="refresh" style="padding:6px 12px;font-size:12px">Refresh now</button><button class="btn ghost" id="setBtn" style="padding:6px 12px;font-size:12px" aria-label="Settings">Settings</button></div></div>
+      <div class="meta"><div id="synced">&nbsp;</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button class="btn ghost" id="privBtn" style="padding:6px 10px;font-size:12px;display:inline-flex;align-items:center" aria-label="Hide amounts" title="Hide amounts, for screenshots"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line class="eyex" x1="3" y1="3" x2="21" y2="21"/></svg></button><button class="btn ghost" id="refresh" style="padding:6px 12px;font-size:12px">Refresh now</button><button class="btn ghost" id="setBtn" style="padding:6px 12px;font-size:12px" aria-label="Settings">Settings</button></div></div>
     </div>
     <div class="seg tabs" id="tabs"><button data-tab="overview" class="on">Overview</button><button data-tab="business">Business</button><button data-tab="finances">Finances</button><button data-tab="taxes">Taxes</button><button data-tab="ask">Ask</button></div>
     <div class="bar" id="ovBar">
@@ -358,6 +367,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
         <div class="card mn" id="mAcc"></div></section>
       <section id="pbSec" class="hide"><h2>Possibly business <small>Charges and income on personal accounts that look like they belong to a company</small></h2><div class="card mn" id="mPB"></div></section>
       <section id="cardSec"><h2>Credit cards <small>Fees, rewards, benefits, and cards you don't use</small></h2><div class="card mn" id="mCards"></div></section>
+      <section id="subSec"><h2>Subscriptions <small>App Store, trials, and every repeating charge</small></h2><div class="card mn" id="mSubs"></div></section>
       <section><h2>Cash flow <small>Money in and out each month</small><label class="ppill" style="margin-left:auto"><select id="flowPer" aria-label="Period"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option></select></label></h2><div class="card mn" id="mFlow"></div></section>
       <section><h2>Spending <small>Business costs and personal spending, side by side</small></h2>
         <div class="card spend">
@@ -482,7 +492,8 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const sb = createClient(SB, KEY, { auth: { persistSession: true } });
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const usd = (n, d = 0) => (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+let PRIV = localStorage.getItem("pf.priv") === "1";
+const usd = (n, d = 0) => PRIV ? (n < 0 ? "−" : "") + "$•••" : (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = (n) => Math.abs(n) >= 1000 ? usd(n) : usd(n, Math.abs(n) < 100 && n % 1 ? 2 : 0);
 const int = (n) => Math.round(n).toLocaleString("en-US");
 const TZ = "America/New_York";
@@ -2899,7 +2910,7 @@ function recurring(out) {
     if (rows.filter((r) => mKey(r.day) === last4[0]).length > 2) continue;
     const lastRow = rows.at(-1), dayOf = +lastRow.day.slice(8), recent = per[mKey(lastRow.day)], before = amts.slice(1);
     const nd = new Date(lastRow.day + "T12:00:00Z"); nd.setUTCMonth(nd.getUTCMonth() + 1); nd.setUTCDate(Math.min(dayOf, 28));
-    res.push({ who: lastRow.who, ent: lastRow.ent, amount: avg, last: lastRow.day, next: nd.toISOString().slice(0, 10), yearly: avg * 12, rose: before.length && recent > before.reduce((s, v) => s + v, 0) / before.length * 1.05 ? recent - before.reduce((s, v) => s + v, 0) / before.length : 0 });
+    res.push({ who: lastRow.who, ent: lastRow.ent, cat: lastRow.cat, amount: avg, last: lastRow.day, next: nd.toISOString().slice(0, 10), yearly: avg * 12, rose: before.length && recent > before.reduce((s, v) => s + v, 0) / before.length * 1.05 ? recent - before.reduce((s, v) => s + v, 0) / before.length : 0 });
   }
   return res.sort((a, b) => b.amount - a.amount);
 }
@@ -3325,6 +3336,142 @@ function cardsSummary() {
     + (rec.length ? "\nMonthly repeating charges: " + rec.map((r) => `${r.who} $${r.amount.toFixed(2)}/mo (${entName(r.ent)})`).join("; ") : "");
 }
 
+// ---------- subscriptions: App Store ones from Apple receipts, repeat charges from the bank, and ones added by hand ----------
+const SZ = { loaded: false, rows: [] };
+const SUB_CAT = { photo_video: "Photo and video", cloud: "Cloud storage", productivity: "Productivity", design: "Design", social: "Social", ai: "AI", streaming: "Streaming", music: "Music", news: "News and reading", fitness: "Fitness", food: "Food delivery", shopping: "Shopping memberships", software: "Software", phone: "Phone and internet", bills: "Bills and other repeats", other: "Other" };
+const SUB_OVERLAP = new Set(["photo_video", "cloud", "streaming", "music", "design", "ai", "news", "fitness"]);
+const PER_MO = { week: 52 / 12, month: 1, year: 1 / 12 };
+const PER_TXT = { week: "a week", month: "a month", year: "a year" };
+const APPLE_SUBS = "https://apps.apple.com/account/subscriptions";
+async function loadSubs() {
+  if (SZ.loaded) return;
+  if (DEMO) { const t = today();
+    SZ.rows = [{ id: "d1", name: "iCloud+", plan: "6 TB", source: "apple_receipts", category: "cloud", amount: 29.99, period: "month", status: "active", next_date: addDays(t, 17), cancel_url: APPLE_SUBS, paid_with: "Visa ··2837" },
+      { id: "d2", name: "Canva Pro", plan: "Yearly", source: "apple_receipts", category: "design", amount: 119.99, period: "year", status: "active", next_date: addDays(t, 5), cancel_url: APPLE_SUBS },
+      { id: "d3", name: "Facetune", plan: "Yearly", source: "apple_receipts", category: "photo_video", amount: 77.99, period: "year", status: "active", next_date: addDays(t, 190), cancel_url: APPLE_SUBS },
+      { id: "d4", name: "Lightroom", plan: "100 GB, yearly", source: "apple_receipts", category: "photo_video", amount: 49.99, period: "year", status: "active", next_date: addDays(t, 191), cancel_url: APPLE_SUBS, keep: true },
+      { id: "d5", name: "Google One", plan: "200 GB", source: "apple_receipts", category: "cloud", amount: 29.99, period: "year", status: "active", next_date: addDays(t, 255), cancel_url: APPLE_SUBS },
+      { id: "d6", name: "Photo filter app", plan: "Monthly", source: "apple_receipts", category: "photo_video", amount: 24.99, period: "month", status: "check", trial_end: addDays(t, -29), cancel_url: APPLE_SUBS, note: "Free trial ended. No charge seen on your linked cards." },
+      { id: "d7", name: "Video editor", plan: "Yearly", source: "manual", category: "photo_video", amount: 59.99, period: "year", status: "trial", trial_end: addDays(t, 2), cancel_url: APPLE_SUBS },
+      { id: "d8", name: "VPN", plan: "Monthly", source: "apple_receipts", category: "software", amount: 13.99, period: "month", status: "ended", ended_on: addDays(t, -21) }];
+    SZ.loaded = true; return; }
+  const r = await sb.from("profitist_subs").select("*"); SZ.rows = r.error ? [] : r.data ?? []; SZ.loaded = true;
+}
+const subMo = (s) => (Number(s.amount) || 0) * (PER_MO[s.period] ?? 1);
+function rollNext(d, period) { if (!d) return null; let x = d; const t = today(); for (let i = 0; i < 600 && x < t; i++) { const n = new Date(x + "T12:00:00Z"); if (period === "year") n.setUTCFullYear(n.getUTCFullYear() + 1); else if (period === "week") n.setUTCDate(n.getUTCDate() + 7); else n.setUTCMonth(n.getUTCMonth() + 1); x = n.toISOString().slice(0, 10); } return x; }
+const daysTo = (d) => Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
+function subGuessCat(who, cat) { const tg = cardTag(who, cat); return tg === "streaming" ? "streaming" : tg === "phone" ? "phone" : /spotify|tidal|pandora/i.test(who) ? "music" : /openai|chatgpt|anthropic|claude|midjourney|runway/i.test(who) ? "ai" : /adobe|canva|figma/i.test(who) ? "design" : /dropbox|google one|icloud/i.test(who) ? "cloud" : /peloton|classpass|gym|fitness/i.test(who) ? "fitness" : /shopify|supabase|namecheap|github|workspace|resend|twilio|vercel|netlify|notion|slack|zoom|quickbooks|xero|klaviyo|mailchimp|godaddy|squarespace|wix|apple developer|1password|dropbox|microsoft|zapier|canva|later\.com|planoly/i.test(who) ? "software" : /dashpass|uber one|instacart|walmart\+|prime/i.test(who) ? "shopping" : "bills"; }
+// every subscription and repeating charge, with its next charge, monthly cost, and flags
+function subList() {
+  const own = SZ.rows.filter((s) => !s.hidden), words = own.flatMap((s) => [s.match, s.name.split(/[\s:]+/)[0]]).filter((w) => w && w.length > 2).map((w) => w.toLowerCase());
+  const out = own.map((s) => ({ ...s }));
+  if (PZ.loaded) for (const r of recurring(flowRows().out)) {
+    const w = r.who.toLowerCase(); if (/apple|itunes/.test(w) || words.some((x) => w.includes(x))) continue;
+    const id = "bank:" + w.replace(/[^a-z0-9]+/g, "-").slice(0, 40); if (SZ.rows.some((s) => s.id === id)) continue;
+    out.push({ id, name: r.who, source: "bank", category: subGuessCat(r.who, r.cat), amount: r.amount, period: "month", status: "active", next_date: r.next, entity_id: r.ent, rose: r.rose, last: r.last, virtual: true });
+  }
+  const t = today();
+  for (const s of out) {
+    if (s.status === "trial" && s.trial_end && s.trial_end < t) { s.status = "check"; s.note = s.note || `Free trial ended ${fmtDay(s.trial_end)}. It may be charging now.`; }
+    s.next = s.status === "active" ? rollNext(s.next_date, s.period) : s.status === "trial" ? s.trial_end : null;
+    s.mo = subMo(s); s.cat = SUB_CAT[s.category] ? s.category : "other";
+  }
+  const live = out.filter((s) => s.status === "active" || s.status === "trial" || s.status === "check");
+  for (const s of live) {
+    const f = s.flags = [];
+    if (s.status === "trial") { const d = daysTo(s.trial_end); f.push([d <= 0 ? "Trial ends today" : `Trial ends in ${d} day${d === 1 ? "" : "s"}`, d <= 3 ? "err" : "mid"]); }
+    if (s.status === "check") f.push(["Check if it's still on", "mid"]);
+    if (s.status === "active" && s.period === "year" && s.next && daysTo(s.next) <= 30) f.push([`Renews ${fmtDay(s.next)}`, daysTo(s.next) <= 7 ? "err" : "mid"]);
+    if (s.rose) f.push([`Up ${money(s.rose)}`, "err"]);
+    const same = live.filter((x) => x !== s && x.cat === s.cat && x.status !== "check");
+    if (SUB_OVERLAP.has(s.cat) && same.length && !s.keep) f.push([`Overlaps ${same.length} other ${SUB_CAT[s.cat].toLowerCase()} app${same.length === 1 ? "" : "s"}`, "mid"]);
+    if (s.keep) f.push(["You keep this", "ok"]);
+    s.consider = !s.keep && (s.status === "check" || f.some(([x]) => x.startsWith("Overlaps")) || !!s.rose);
+  }
+  return out.filter((s) => inWho(s.entity_id || "personal"));
+}
+function subsNeeds() {
+  if (!SZ.loaded) return [];
+  const L = subList(), out = [];
+  for (const s of L.filter((s) => s.status === "trial" && daysTo(s.trial_end) <= 3)) out.push(`${s.name} free trial ends ${daysTo(s.trial_end) <= 0 ? "today" : fmtDay(s.trial_end)}. After that it costs ${usd(Number(s.amount), 2)} ${PER_TXT[s.period] ?? ""}`);
+  for (const s of L.filter((s) => s.status === "active" && s.period === "year" && !s.keep && s.next && daysTo(s.next) <= 7)) out.push(`${s.name} renews ${fmtDay(s.next)} for ${usd(Number(s.amount), 2)}`);
+  const ck = L.filter((s) => s.status === "check"); if (ck.length) out.push(`Check whether ${ck.length === 1 ? "this subscription is" : `these ${ck.length} subscriptions are`} still on: ${ck.map((s) => s.name).join(", ")}`);
+  return out;
+}
+function drawSubs() {
+  const el = $("mSubs"); if (!el) return;
+  if (!SZ.loaded) { loadSubs().then(drawSubs).catch((e) => el.innerHTML = `<div class="empty">${esc(e.message)}</div>`); return; }
+  const ALL = subList(), BILL = new Set(["bills", "phone"]), bills = ALL.filter((s) => BILL.has(s.cat) && s.status !== "ended"), L = ALL.filter((s) => !BILL.has(s.cat)), live = L.filter((s) => s.status !== "ended"), on = live.filter((s) => s.status === "active"), ck = live.filter((s) => s.status === "check"), tr = live.filter((s) => s.status === "trial"), ended = L.filter((s) => s.status === "ended");
+  if (!L.length) { el.innerHTML = `<div class="empty">No subscriptions yet. They show up from your bank's repeat charges, or add one by hand.</div><div style="margin-top:10px"><button class="btn" data-subadd="1">Add a subscription</button></div>`; return; }
+  const mo = on.reduce((s, x) => s + x.mo, 0), ckMo = ck.reduce((s, x) => s + x.mo, 0), trMo = tr.reduce((s, x) => s + x.mo, 0);
+  const soon = on.filter((s) => s.next && daysTo(s.next) <= 30), soonAmt = soon.reduce((s, x) => s + Number(x.amount || 0), 0);
+  const byCat = {}; for (const s of on) (byCat[s.cat] ??= { mo: 0, n: 0 }).mo += s.mo, byCat[s.cat].n++;
+  const cats = Object.entries(byCat).sort((a, b) => b[1].mo - a[1].mo), cmax = cats[0]?.[1].mo || 1;
+  const consider = live.filter((s) => s.consider), cut = consider.reduce((s, x) => s + x.mo, 0);
+  const ord = { trial: 0, check: 1, active: 2 }, rows = live.slice().sort((a, b) => (ord[a.status] - ord[b.status]) || ((a.next || "9") < (b.next || "9") ? -1 : 1));
+  const src = (s) => s.source === "apple_receipts" ? "App Store" : s.source === "bank" ? "From your bank" : "Added by you";
+  el.innerHTML = `<div class="mtop"><div><div class="l">Subscriptions you pay for</div><div class="big num">${money(mo)} <span style="font-size:15px;font-weight:500">a month</span></div><div class="s">${money(mo * 12)} a year across ${on.length}${ckMo ? ` · up to ${money(ckMo)} a month more if the ${ck.length} to check are still on` : ""}</div></div>
+      <div class="mkv"><div><span>Charging in 30 days</span><b class="num">${money(soonAmt)}</b></div>${tr.length ? `<div><span>Free trials</span><b class="num">${tr.length}</b></div>` : ""}${cut ? `<div><span>Worth a look</span><b class="num">${money(cut * 12)}/yr</b></div>` : ""}</div></div>
+    ${cats.length ? `<h3 class="mh">By category <small>A month, with the yearly total</small></h3><div class="sbars">${cats.map(([k, v]) => `<div class="sbar" data-tip="${esc(`${SUB_CAT[k]}\n${money(v.mo)} a month\n${money(v.mo * 12)} a year\n${v.n} subscription${v.n === 1 ? "" : "s"}`)}"><span>${esc(SUB_CAT[k])}<small>${v.n}</small></span><i><b style="width:${Math.max(2, v.mo / cmax * 100)}%"></b></i><span class="num">${money(v.mo)}<small>${money(v.mo * 12)}/yr</small></span></div>`).join("")}</div>` : ""}
+    ${consider.length ? `<div class="nudge card" style="margin-top:12px"><div><b>Worth a look: ${money(cut * 12)} a year</b><div class="s">${esc(consider.map((s) => s.name).join(", "))}. These overlap with another app you pay for, rose in price, or may still be charging after a trial. Tap Keep on the ones you use and we stop flagging them.</div></div></div>` : ""}
+    <h3 class="mh">All subscriptions <small>Soonest first. Tap one to change it.</small></h3>
+    <table class="mtab subt"><tr><th>Subscription</th><th class="num">Cost</th><th>Next charge</th><th></th></tr>
+    ${rows.map((s) => `<tr data-sub="${esc(s.id)}" style="cursor:pointer"><td><b>${esc(s.name)}</b><small>${esc([s.plan, SUB_CAT[s.cat], src(s), s.paid_with].filter(Boolean).join(" · "))}</small>${(s.flags ?? []).length ? `<div class="sflags">${s.flags.map(([t, k]) => `<span class="pill ${k}">${esc(t)}</span>`).join(" ")}</div>` : ""}</td>
+      <td class="num">${usd(Number(s.amount) || 0, 2)}<small>${PER_TXT[s.period] ?? ""}${s.period !== "month" ? ` · ${money(s.mo)}/mo` : ""}</small></td>
+      <td class="dt">${s.status === "trial" ? `Trial ends ${fmtDay(s.trial_end)}` : s.status === "check" ? "Not sure" : s.next ? fmtDay(s.next) : "—"}</td>
+      <td style="text-align:right;white-space:nowrap">${s.keep ? "" : `<button class="link" data-subkeep="${esc(s.id)}">Keep</button> `}${s.cancel_url ? `<a class="link" href="${esc(s.cancel_url)}" target="_blank" rel="noopener" data-stop="1">Cancel</a>` : ""}</td></tr>`).join("")}</table>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-subadd="1" style="padding:7px 14px;font-size:13px">Add a subscription or trial</button></div>
+    <div class="s" style="font-size:12px;margin-top:6px">App Store ones come from your Apple receipt emails. Cancel opens Apple's subscriptions page (it works on iPhone, iPad, and Mac). We can't see how often you open an app, so Keep is how you tell us one is worth it. Add a trial with its end date and we remind you 3 days before.</div>
+    ${bills.length ? `<details style="margin-top:12px"><summary class="s" style="cursor:pointer">Other repeating bills: ${bills.length}, ${money(bills.reduce((s, x) => s + x.mo, 0))} a month (rent, insurance, utilities, phone, and services). Not counted above.</summary><table class="mtab subt">${bills.sort((a, b) => b.mo - a.mo).map((s) => `<tr data-sub="${esc(s.id)}" style="cursor:pointer"><td>${esc(s.name)}<small>${esc(SUB_CAT[s.cat])}${s.rose ? " · up " + money(s.rose) : ""}</small></td><td class="num">${usd(Number(s.amount) || 0, 2)}<small>a month</small></td><td class="dt">${s.next ? fmtDay(s.next) : ""}</td></tr>`).join("")}</table><div class="s" style="font-size:12px;margin-top:4px">Is one of these a subscription? Open it and pick its category.</div></details>` : ""}
+    ${ended.length ? `<details style="margin-top:12px"><summary class="s" style="cursor:pointer">Canceled or ended: ${ended.length}, about ${money(ended.reduce((s, x) => s + x.mo, 0) * 12)} a year you're not paying</summary><table class="mtab">${ended.map((s) => `<tr data-sub="${esc(s.id)}" style="cursor:pointer"><td>${esc(s.name)}<small>${esc(s.note || "")}</small></td><td class="num">${usd(Number(s.amount) || 0, 2)}<small>${PER_TXT[s.period] ?? ""}</small></td><td class="dt">${s.ended_on ? "Ended " + fmtDay(s.ended_on) : ""}</td></tr>`).join("")}</table></details>` : ""}`;
+}
+function openSub(id) {
+  const s = subList().find((x) => x.id === id) ?? SZ.rows.find((x) => x.id === id) ?? { id: "", name: "", source: "manual", category: "other", period: "month", status: "active", entity_id: "personal" };
+  const sel = (id2, o, v) => `<select id="${id2}">${Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${s.source === "apple_receipts" ? "From your Apple receipts" : s.source === "bank" ? "From your bank's repeat charges" : s.id ? "Added by you" : "New"}</div><h3>${esc(s.name || "Add a subscription")}</h3></div>${xBtn}</div>
+    ${s.note ? `<div class="note" style="margin:8px 0">${esc(s.note)}</div>` : ""}${s.evidence ? `<div class="s" style="font-size:12px">Seen in: ${esc(s.evidence)}</div>` : ""}
+    <label class="f">Name<input id="suN" value="${esc(s.name || "")}"></label>
+    <label class="f">Plan<input id="suP" value="${esc(s.plan || "")}" placeholder="Monthly, 2 TB, family"></label>
+    <label class="f">Price<input id="suA" value="${esc(s.amount ?? "")}" inputmode="decimal"></label>
+    <label class="f">Charged<select id="suPer">${["week", "month", "year"].map((k) => `<option value="${k}" ${k === s.period ? "selected" : ""}>Every ${k}</option>`).join("")}</select></label>
+    <label class="f">Status${sel("suS", { active: "Paying", trial: "Free trial", check: "Not sure it's still on", ended: "Canceled" }, s.status)}</label>
+    <label class="f">Free trial ends<input id="suT" type="date" value="${esc(s.trial_end || "")}"></label>
+    <label class="f">Next charge<input id="suD" type="date" value="${esc(s.next || s.next_date || "")}"></label>
+    <label class="f">Category${sel("suC", SUB_CAT, s.cat || s.category || "other")}</label>
+    <label class="f">Paid with<input id="suW" value="${esc(s.paid_with || "")}" placeholder="Visa ··2837, Apple Card"></label>
+    <label class="f">Cancel link<input id="suU" value="${esc(s.cancel_url || "")}" placeholder="https://"></label>
+    <label class="f">Belongs to<select id="suE">${entOpts(s.entity_id || "personal")}</select></label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="suK" ${s.keep ? "checked" : ""}> Worth keeping (stop flagging it)</label>
+    <div class="err" id="suMsg"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="suSave" data-id="${esc(s.id)}">Save</button>${s.id && !s.virtual ? `<button class="btn ghost" id="suHide" data-id="${esc(s.id)}">Hide</button>` : s.virtual ? `<button class="btn ghost" id="suHide" data-id="${esc(s.id)}">Not a subscription</button>` : ""}</div>`);
+}
+async function saveSub(id, patch) {
+  const old = SZ.rows.find((x) => x.id === id), v = subList().find((x) => x.id === id);
+  const base = old ?? (v ? { id, name: v.name, source: "bank", category: v.category, amount: v.amount, period: "month", status: "active", next_date: v.next_date, entity_id: v.entity_id, match: v.name.toLowerCase().slice(0, 24), evidence: "Repeat charges on your accounts" } : { id: newId(), source: "manual" });
+  const row = { ...base, ...patch, updated_at: new Date().toISOString() }; delete row.virtual;
+  const i = SZ.rows.findIndex((x) => x.id === row.id); if (i >= 0) SZ.rows[i] = row; else SZ.rows.push(row);
+  const err = await saveRow("profitist_subs", (t) => t.upsert(row)); if (err) throw new Error(err);
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  if (t.closest("[data-stop]")) { e.stopPropagation(); return; }
+  if (t.closest("[data-subadd]")) return openSub("");
+  const k = t.closest("[data-subkeep]"); if (k) { e.stopPropagation(); await saveSub(k.dataset.subkeep, { keep: true }).catch((x) => console.error(x)); return drawSubs(); }
+  if (t.id === "suSave" || t.id === "suHide") {
+    const v = (x) => $(x).value.trim(), id = t.dataset.id;
+    const patch = t.id === "suHide" ? { hidden: true } : { name: v("suN"), plan: v("suP") || null, amount: Number(v("suA").replace(/[$,]/g, "")) || null, period: v("suPer"), status: v("suS"), trial_end: v("suT") || null, next_date: v("suD") || null, category: v("suC"), paid_with: v("suW") || null, cancel_url: v("suU") || null, entity_id: v("suE"), keep: $("suK").checked || null, ended_on: v("suS") === "ended" ? (SZ.rows.find((x) => x.id === id)?.ended_on || today()) : null };
+    if (t.id === "suSave" && !patch.name) { $("suMsg").textContent = "Add a name."; return; }
+    if (t.id === "suSave" && patch.status === "trial" && !patch.trial_end) { $("suMsg").textContent = "Add the day the free trial ends, so we can remind you."; return; }
+    try { await saveSub(id || newId(), patch); } catch (x) { $("suMsg").textContent = x.message; return; }
+    closeEv(); return drawSubs();
+  }
+  const r = t.closest("[data-sub]"); if (r) return openSub(r.dataset.sub);
+});
+function subsSummary() {
+  if (!SZ.loaded) return ""; const L = subList().filter((s) => s.status !== "ended"); if (!L.length) return "";
+  return "Subscriptions: " + L.map((s) => `${s.name} $${Number(s.amount || 0).toFixed(2)}/${s.period} [${SUB_CAT[s.cat]}; ${s.status}${s.next ? "; next " + s.next : ""}${s.trial_end ? "; trial ends " + s.trial_end : ""}${s.keep ? "; she keeps it" : ""}${(s.flags ?? []).length ? "; " + s.flags.map((f) => f[0]).join(", ") : ""}]`).join(" | ");
+}
+
 // ---------- Overview: the zoomed-out picture (businesses and money together, what's in the works, outlook, news) ----------
 const HZ = { loaded: false, ven: [], story: null, outlook: null, busy: false };
 const homeHide = () => { try { return JSON.parse(localStorage.getItem("pf.hideTips") || "[]"); } catch { return []; } };
@@ -3375,6 +3522,7 @@ function homeNeeds() {
     const unk = cards.filter((c) => !c.product); if (unk.length) items.push([`Say which card ${unk.length === 1 ? "this is" : "these are"}: ${unk.map((c) => c.name + (c.mask ? " ··" + c.mask : "")).join(", ")}`, "Pick", "finances", "cardSec"]);
     for (const c of cards) if (c.terms.fee && c.feeMonth && ((c.feeMonth - m + 12) % 12) <= 1) items.push([`${c.name} annual fee of ${money(c.terms.fee)} posts ${c.feeMonth === m ? "this month" : "next month"}`, "Review card", "finances", "cardSec"]);
     for (const c of cards) { const v = cardVerdict(cardStats([c]) && c); if (v.k === "err") items.push([`${c.name}: ${v.t.toLowerCase()}`, "Review card", "finances", "cardSec"]); } }
+  if (!SZ.loaded) loadSubs().then(() => SZ.loaded && homeNeeds()).catch(() => {}); else for (const t of subsNeeds()) items.push([t, "Review", "finances", "subSec"]);
   const vm = HZ.ven.filter((v) => !v.hidden && inEnt(v.entity_id) && v.invested == null && v.hours_week == null); if (vm.length) items.push([`Add money and time put in for ${int(vm.length)} venture${vm.length === 1 ? "" : "s"}, so payoff estimates get sharper`, "Add", "overview", "homeWorks"]);
   $("homeNeeds").innerHTML = items.length ? `<table class="mtab">${items.map(([t, b, go, at]) => `<tr><td>${esc(t)}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost" data-go="${go}" data-at="${at}" style="padding:6px 12px;font-size:13px">${esc(b)}</button></td></tr>`).join("")}</table>` : `<div class="s">Nothing needs you right now.</div>`;
 }
@@ -3504,7 +3652,7 @@ document.addEventListener("click", (e) => {
 function drawMoney() {
   if ($("mWho").options.length < 2) $("mWho").innerHTML = `<option value="all">Everyone</option>` + S.ents.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
   if (!MZ.loaded || !PZ.loaded) { $("mAcc").innerHTML = `<div class="empty">Loading…</div>`; Promise.all([loadMZ(), loadPZ()]).then(drawMoney).catch((e) => $("mAcc").innerHTML = `<div class="empty">${esc(e.message)}</div>`); return; }
-  drawAccounts(); drawPB(); drawCards(); drawFlow(); drawInvest(); drawPatterns(); drawOvFin();
+  drawAccounts(); drawPB(); drawCards(); drawSubs(); drawFlow(); drawInvest(); drawPatterns(); drawOvFin();
 }
 function drawOvFin() {
   const el = $("ovFin"); if (!el || !MZ.loaded || !MZ.accts.length) return;
@@ -3515,7 +3663,7 @@ function drawOvFin() {
 $("mWho").onchange = drawMoney;
 // coming back to the page after a while: reload bank numbers and redraw what's on screen
 document.addEventListener("visibilitychange", () => { if (document.hidden || DEMO || !MZ.loaded || Date.now() - (MZ.at || 0) < 10 * 60e3) return;
-  MZ.loaded = false; CD.loaded = false; HZ.rerun = false; const v = document.querySelector(".view.on")?.dataset.view; if (v === "overview") drawHome(); else if (v === "finances") loadMZ().then(drawMoney); });
+  MZ.loaded = false; CD.loaded = false; SZ.loaded = false; HZ.rerun = false; const v = document.querySelector(".view.on")?.dataset.view; if (v === "overview") drawHome(); else if (v === "finances") loadMZ().then(drawMoney); });
 document.addEventListener("click", (e) => {
   const t = e.target;
   if (t.closest("#mConnect")) return connectBank();
@@ -3676,6 +3824,9 @@ $("periodSel").onchange = () => {
 };
 ["pFrom", "pTo"].forEach((id) => $(id).onchange = () => { let a = $("pFrom").value, b = $("pTo").value; if (!a || !b) return; if (a > b) [a, b] = [b, a]; setPeriod(`range:${a}:${b}`); });
 $("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) { drawProducts(); drawChannelSales(); } };
+function setPriv(on) { PRIV = on; localStorage.setItem("pf.priv", on ? "1" : "0"); document.body.classList.toggle("priv", on); const b = $("privBtn"); b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", on ? "Show amounts" : "Hide amounts"); b.title = on ? "Amounts hidden. Tap to show them." : "Hide amounts, for screenshots"; }
+setPriv(PRIV);
+$("privBtn").onclick = () => { setPriv(!PRIV); const b = document.querySelector("#tabs button.on"); if (b) b.click(); };
 $("refresh").onclick = async () => {
   if (DEMO) return;
   const btn = $("refresh"); btn.disabled = true; btn.textContent = "Refreshing…";
@@ -3684,7 +3835,7 @@ $("refresh").onclick = async () => {
     await Promise.all([
       fetch(FN, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ days: 3 }) }),
       MZ.accts.length ? sb.functions.invoke("profitist-plaid", { body: { action: "sync" } }).catch(() => null) : null]);
-    MZ.loaded = false; PZ.loaded = false; CD.loaded = false; HZ.rerun = false;
+    MZ.loaded = false; PZ.loaded = false; CD.loaded = false; SZ.loaded = false; HZ.rerun = false;
     await load(); render(); if (document.querySelector(".view.on")?.dataset.view === "finances") drawMoney();
   } finally { btn.disabled = false; btn.textContent = "Refresh now"; }
 };
@@ -3756,7 +3907,7 @@ async function ask(q) {
     else {
       if (/card|reward|subscri|benefit|annual fee|cancel|points|miles/i.test(q)) { await Promise.all([loadMZ(), loadPZ()]).catch(() => {}); await loadCards().catch(() => {}); }
       const { data } = await sb.auth.getSession();
-      const r = await fetch(ASK, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + data.session?.access_token }, body: JSON.stringify({ question: q, history: hist.slice(-6), notes: cardsSummary() }) });
+      const r = await fetch(ASK, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + data.session?.access_token }, body: JSON.stringify({ question: q, history: hist.slice(-6), notes: [cardsSummary(), subsSummary()].filter(Boolean).join("\n") }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error || "Something went wrong. Try again in a minute.");
       answer = j.answer; used = j.used;
     }
