@@ -259,6 +259,17 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ask .a ul{margin:6px 0 6px 18px}.ask .a p{margin:6px 0}.ask .a table{border-collapse:collapse;margin:8px 0;font-size:13px}.ask .a td,.ask .a th{border-bottom:1px solid var(--line);padding:5px 10px 5px 0;text-align:left}
 .ask .used{font-size:12px;color:var(--mute);margin-top:4px}
 .ask .wait{color:var(--mute);font-size:14px}
+.skprog{margin:6px 0 4px}.skbar{height:8px;background:var(--soft);border-radius:999px;overflow:hidden}.skbar i{display:block;height:100%;background:var(--up);border-radius:999px;transition:width .2s}
+.sknums{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}.sknums b{color:var(--ink)}.sknums b.down{color:var(--down)}
+.skscan{margin-top:12px}.skscan input{width:100%;padding:12px 14px;border:1.5px solid var(--ink);border-radius:12px;font:inherit;font-size:15px;background:#fff}.skscan .s{min-height:18px}
+.ev .seg{display:inline-flex}.ctl3 #skFind{flex:1;min-width:140px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font:inherit;font-size:13px;background:#fff}
+.sklist{margin-top:8px}.skp{font-weight:600;font-size:14px;margin:14px 0 2px}
+.skr{display:grid;grid-template-columns:1fr 58px 128px 76px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.skr.flash{background:#E2F0E8;transition:background 1s}
+.skn small{display:block;color:var(--mute);font-size:11.5px}.ske{text-align:right;font-variant-numeric:tabular-nums}.ske small{display:block;color:var(--mute);font-size:10.5px}
+.skc{display:flex;align-items:center;gap:4px}.skc input{width:56px;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#fff;font-variant-numeric:tabular-nums}.skr.done .skc input{border-color:var(--up)}
+.skm{width:32px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px;cursor:pointer;color:var(--ink)}.skd{text-align:right}
+.skfoot{position:sticky;bottom:calc(-40px - env(safe-area-inset-bottom));background:var(--bg);padding:10px 0 4px;margin-top:12px;border-top:1px solid var(--line)}
+@media (max-width:520px){.skr{grid-template-columns:1fr 44px 120px;row-gap:2px}.skd{grid-column:2/-1;text-align:right}.skd:empty{display:none}.skfoot .s{display:none}.skfoot .btns{margin-top:0}}
 </style>
 </head>
 <body>
@@ -351,7 +362,7 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
     <section><h2>Businesses <span class="chdr"><small>Cards show</small><label class="ppill"><select id="cardMetric" aria-label="Cards show"></select></label></span></h2><div id="biz"></div></section>
     <section class="prod rep"><h2>Products <small>True cost per unit, what to charge, and stock</small></h2>
       <div class="card">
-        <div class="ctl3"><label class="ppill"><select id="pStore" aria-label="Store"></select></label><label class="ppill"><select id="pShow" aria-label="Show"><option value="sold">Sold in the last 90 days</option><option value="flag">Stock looks off</option><option value="under">Under your target margin</option><option value="watch">Price watch on</option><option value="all">All products</option></select></label><input id="pFind" placeholder="Find a product"><span class="sp"></span><button class="btn ghost" id="pBuys">Supplier orders</button><button class="btn" id="pAddBuy">Add an Alibaba order</button></div>
+        <div class="ctl3"><label class="ppill"><select id="pStore" aria-label="Store"></select></label><label class="ppill"><select id="pShow" aria-label="Show"><option value="sold">Sold in the last 90 days</option><option value="flag">Stock looks off</option><option value="under">Under your target margin</option><option value="watch">Price watch on</option><option value="all">All products</option></select></label><input id="pFind" placeholder="Find a product"><span class="sp"></span><button class="btn ghost" id="pCount">Count stock</button><button class="btn ghost" id="pBuys">Supplier orders</button><button class="btn" id="pAddBuy">Add an Alibaba order</button></div>
         <div class="sum" id="pSum"></div>
         <div class="tw"><table id="pTable"></table></div>
         <div class="note" id="pNote"></div>
@@ -1323,6 +1334,213 @@ $("pFind").addEventListener("input", () => { clearTimeout(drawProducts.t); drawP
 $("pTable").addEventListener("click", (e) => { const tr = e.target.closest("[data-pid]"); if (tr) openProd(tr.dataset.pid); });
 $("pAddBuy").onclick = () => openBuy();
 $("pBuys").onclick = () => openBuys();
+$("pCount").onclick = () => openStock();
+// ---------- stock count: count each variant at one location, review, then update Shopify ----------
+const SK = { count: null, lines: [], filter: "todo", q: "", step: "count", plan: null, result: null, check: null, confirm: false, limit: 200, timers: {} };
+const SKD = "profitist.demo.stock.v1";
+const skStores = [["shopify:elise_galleria", "Elise Galleria"], ["shopify:fur_elise", "Fur Elise Pets"], ["shopify:hourist", "The Hourist"]];
+const skStoreName = (id) => skStores.find((s) => s[0] === id)?.[1] ?? id;
+const skDemo = () => JSON.parse(localStorage.getItem(SKD) || '{"counts":[],"lines":{}}');
+const skDemoSave = (d) => localStorage.setItem(SKD, JSON.stringify(d));
+function skDemoLines() {
+  const P = [["Cloud Nest Bed", ["Small · Oat", "Small · Sage", "Medium · Oat", "Medium · Sage", "Large · Oat", "Large · Sage"]], ["Everyday Leash", ["Blush", "Forest", "Sand"]], ["Everyday Collar", ["XS · Blush", "S · Blush", "M · Blush", "S · Forest", "M · Forest", "L · Forest"]],
+    ["Ceramic Bowl", ["Cream", "Speckle"]], ["Treat Pouch", [""]], ["Knit Sweater", ["XS", "S", "M", "L"]], ["Waste Bag Holder", ["Blush", "Forest"]], ["Lick Mat", [""]], ["Rope Toy Trio", [""]], ["Travel Water Bottle", ["Sage", "Oat"]], ["Grooming Brush", [""]], ["Car Seat Cover", [""]]];
+  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const out = [];
+  P.forEach(([t, vs], i) => vs.forEach((v, k) => { const sku = `EG-${String(i + 1).padStart(2, "0")}${k + 1}`; out.push({ variant_id: `demo-${i}-${k}`, inventory_item_id: `inv-${i}-${k}`, product_title: t, variant_title: v, sku, barcode: "0810" + String(1000 + i * 10 + k).padStart(8, "0"), expected: Math.round(r() * 24), counted: null, counted_at: null, result: null }); }));
+  return out;
+}
+async function skCall(action, body = {}) {
+  const { data, error } = await sb.functions.invoke("profitist-stock", { body: { action, ...body } });
+  if (data?.error) throw new Error(data.error);
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); }
+  return data;
+}
+const skKey = (l) => l.variant_id;
+const skDone = () => SK.lines.filter((l) => l.counted != null).length;
+const skDiffs = () => SK.lines.filter((l) => l.counted != null && Number(l.counted) !== Number(l.expected));
+const skMsg = (t, bad) => { const m = $("skMsg"); if (m) { m.textContent = t; m.className = "s" + (bad ? " down" : ""); } };
+
+async function openStock() {
+  SK.step = "pick"; SK.plan = SK.result = SK.check = null; SK.confirm = false;
+  openDrawer(`<div class="evtop"><div><h3>Count stock</h3><div class="evsum">Count each item at one location, check the differences, then update Shopify. Amazon, Faire, and the Fur Elise store follow Shopify.</div></div>${xBtn}</div><div id="skBody"><div class="s">Loading…</div></div>`);
+  let open = [];
+  if (DEMO) open = skDemo().counts.filter((c) => c.status === "counting");
+  else { const { data } = await sb.from("profitist_stock_counts").select("*").eq("status", "counting").order("started_at", { ascending: false }); open = data ?? []; }
+  const recent = DEMO ? skDemo().counts.filter((c) => c.status === "pushed").slice(-3).reverse() : ((await sb.from("profitist_stock_counts").select("*").eq("status", "pushed").order("pushed_at", { ascending: false }).limit(3)).data ?? []);
+  $("skBody").innerHTML = `${open.length ? `<h4>Pick up where you left off</h4>${open.map((c) => `<div class="item sk-open"><b>${esc(c.location_name)}</b> · ${esc(skStoreName(c.source_id))}<small>Started ${new Date(c.started_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small><div class="btns"><button class="btn" data-skgo="${esc(c.id)}">Keep counting</button><button class="btn ghost" data-skcancel="${esc(c.id)}">Discard this count</button></div></div>`).join("")}` : ""}
+    <h4>Start a new count</h4>
+    <div class="row2"><label class="ppill"><select id="skStore" aria-label="Store">${skStores.map(([id, n]) => `<option value="${id}">${n}</option>`).join("")}</select></label><label class="ppill"><select id="skLoc" aria-label="Location"><option>Loading locations…</option></select></label></div>
+    <div class="btns"><button class="btn" id="skStart">Start counting</button></div>
+    <div class="s" id="skMsg">We list every tracked item stocked at that location. Bundles from Simple Bundles are left out, since their stock comes from their pieces.</div>
+    ${recent.length ? `<h4>Recent counts</h4>${recent.map((c) => `<div class="item">${esc(c.location_name)} · ${esc(skStoreName(c.source_id))}<small>Sent to Shopify ${new Date(c.pushed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ${int(c.push_result?.set ?? 0)} items updated</small></div>`).join("")}` : ""}`;
+  $("skStore").onchange = skLoadLocs; skLoadLocs();
+  $("skStart").onclick = skStart;
+  $("skBody").onclick = async (e) => {
+    const g = e.target.closest("[data-skgo]"); if (g) return skResume(g.dataset.skgo);
+    const c = e.target.closest("[data-skcancel]"); if (!c) return;
+    if (c.dataset.sure !== "1") { c.dataset.sure = "1"; c.textContent = "Yes, discard it"; return; }
+    if (DEMO) { const d = skDemo(); d.counts.find((x) => x.id === c.dataset.skcancel).status = "canceled"; skDemoSave(d); }
+    else await sb.from("profitist_stock_counts").update({ status: "canceled", updated_at: new Date().toISOString() }).eq("id", c.dataset.skcancel);
+    openStock();
+  };
+}
+async function skLoadLocs() {
+  const sel = $("skLoc"); sel.innerHTML = "<option>Loading locations…</option>";
+  try {
+    const locs = DEMO ? [{ id: "gid://shopify/Location/1", name: "Fur Elise (Mason, OH)" }, { id: "gid://shopify/Location/2", name: "Chicago storage" }] : (await skCall("locations", { source_id: $("skStore").value })).locations;
+    sel.innerHTML = locs.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}${l.address?.city ? ` (${esc(l.address.city)})` : ""}</option>`).join("");
+  } catch (e) { sel.innerHTML = "<option value=''>Locations unavailable</option>"; skMsg(/access|scope|denied/i.test(e.message) ? "This store's Profitist app can't read locations yet. It needs the stock permission approved in Shopify." : e.message, true); }
+}
+async function skStart() {
+  const loc = $("skLoc").value; if (!loc) return;
+  $("skStart").disabled = true; skMsg("Reading Shopify's numbers for every item at this location…");
+  try {
+    if (DEMO) { const d = skDemo(); const c = { id: "demo-" + Date.now(), source_id: $("skStore").value, location_id: loc, location_name: $("skLoc").selectedOptions[0].textContent, status: "counting", started_at: new Date().toISOString() }; d.counts.push(c); d.lines[c.id] = skDemoLines(); skDemoSave(d); return skResume(c.id, 3); }
+    const r = await skCall("start", { source_id: $("skStore").value, location_id: loc });
+    skResume(r.count.id, r.bundles_skipped);
+  } catch (e) { $("skStart").disabled = false; skMsg(e.message, true); }
+}
+async function skResume(id, bundles) {
+  SK.step = "count"; SK.filter = "todo"; SK.q = ""; SK.limit = 200; SK.plan = SK.result = SK.check = null; SK.confirm = false;
+  if (DEMO) { const d = skDemo(); SK.count = d.counts.find((c) => c.id === id); SK.lines = d.lines[id]; }
+  else {
+    SK.count = (await sb.from("profitist_stock_counts").select("*").eq("id", id).single()).data; SK.lines = [];
+    for (let from = 0; ; from += 1000) { const { data } = await sb.from("profitist_stock_count_lines").select("*").eq("count_id", id).order("product_title").order("variant_title").range(from, from + 999); SK.lines.push(...(data ?? [])); if (!data || data.length < 1000) break; }
+  }
+  SK.lines.sort((a, b) => a.product_title.localeCompare(b.product_title) || a.variant_title.localeCompare(b.variant_title, undefined, { numeric: true }));
+  SK.bundles = bundles; skDraw();
+}
+function skSave(l) {
+  l.counted_at = l.counted == null ? null : new Date().toISOString();
+  if (DEMO) { const d = skDemo(); const x = d.lines[SK.count.id].find((y) => y.variant_id === l.variant_id); Object.assign(x, { counted: l.counted, counted_at: l.counted_at }); skDemoSave(d); return; }
+  clearTimeout(SK.timers[l.variant_id]);
+  SK.timers[l.variant_id] = setTimeout(async () => {
+    const { error } = await sb.from("profitist_stock_count_lines").update({ counted: l.counted, counted_at: l.counted_at }).eq("count_id", SK.count.id).eq("variant_id", l.variant_id);
+    if (error) skMsg("Couldn't save " + l.product_title + ": " + error.message, true);
+  }, 350);
+}
+function skProgress() {
+  const n = SK.lines.length, d = skDone(), df = skDiffs().length;
+  const p = $("skProg"); if (!p) return;
+  p.innerHTML = `<div class="skbar"><i style="width:${n ? (d / n * 100).toFixed(1) : 0}%"></i></div><div class="sknums"><span><b>${int(d)}</b> of ${int(n)} counted</span><span>${df ? `<b class="down">${int(df)}</b> different from Shopify` : "No differences yet"}</span></div>`;
+  $("skReview").textContent = df ? `Review ${int(df)} difference${df === 1 ? "" : "s"}` : "Review differences"; $("skReview").disabled = !df;
+}
+function skRows() {
+  const q = SK.q.toLowerCase();
+  const pass = (l) => (SK.filter === "all" || (SK.filter === "todo" && l.counted == null) || (SK.filter === "done" && l.counted != null) || (SK.filter === "diff" && l.counted != null && Number(l.counted) !== Number(l.expected)))
+    && (!q || `${l.product_title} ${l.variant_title} ${l.sku} ${l.barcode}`.toLowerCase().includes(q));
+  const rows = SK.lines.filter(pass); let last = "", html = "";
+  for (const l of rows.slice(0, SK.limit)) {
+    if (l.product_title !== last) { last = l.product_title; html += `<div class="skp">${esc(l.product_title)}</div>`; }
+    const diff = l.counted == null ? null : Number(l.counted) - Number(l.expected);
+    html += `<div class="skr${l.counted != null ? " done" : ""}" data-v="${esc(skKey(l))}"><div class="skn">${esc(l.variant_title || "One size")}<small>${esc([l.sku && "SKU " + l.sku, l.barcode].filter(Boolean).join(" · "))}</small></div>
+      <div class="ske"><small>Shopify</small>${int(l.expected)}</div>
+      <div class="skc"><button class="skm" data-step="-1" aria-label="One less">−</button><input inputmode="numeric" pattern="[0-9]*" value="${l.counted ?? ""}" placeholder="–" aria-label="Count for ${esc(l.product_title)} ${esc(l.variant_title)}"><button class="skm" data-step="1" aria-label="One more">+</button></div>
+      <div class="skd">${diff == null ? `<button class="link sksame">Matches</button>` : diff === 0 ? `<span class="flag ok">Matches</span>` : `<span class="flag ${diff < 0 ? "" : "mid"}">${diff > 0 ? "+" : "−"}${int(Math.abs(diff))}</span>`}</div></div>`;
+  }
+  if (!rows.length) html = `<div class="s" style="padding:14px 0">${SK.filter === "todo" && !q ? "Everything here is counted. Review the differences when you're ready." : "Nothing matches."}</div>`;
+  if (rows.length > SK.limit) html += `<button class="btn ghost" id="skMore" style="margin-top:10px">Show ${int(Math.min(200, rows.length - SK.limit))} more of ${int(rows.length - SK.limit)}</button>`;
+  $("skList").innerHTML = html;
+  const m = $("skMore"); if (m) m.onclick = () => { SK.limit += 200; skRows(); };
+}
+function skDraw() {
+  const c = SK.count;
+  $("ev").innerHTML = `<div class="evtop"><div><div class="s" style="margin:0">${esc(skStoreName(c.source_id))}</div><h3>Counting ${esc(c.location_name)}</h3></div>${xBtn}</div>
+    <div id="skProg" class="skprog"></div>
+    <div class="skscan"><input id="skScan" placeholder="Scan a barcode or type a SKU, then Enter" autocomplete="off" enterkeyhint="done"><span class="s" id="skHit"></span></div>
+    <div class="ctl3" style="margin-top:10px"><div class="seg" id="skFilt">${[["todo", "To count"], ["done", "Counted"], ["diff", "Different"], ["all", "All"]].map(([k, t]) => `<button data-f="${k}" class="${SK.filter === k ? "on" : ""}">${t}</button>`).join("")}</div><input id="skFind" placeholder="Find an item" value="${esc(SK.q)}"></div>
+    <div id="skList" class="sklist"></div>
+    <div class="skfoot"><div class="s" id="skMsg">${SK.bundles ? `${int(SK.bundles)} bundle${SK.bundles === 1 ? "" : "s"} left out: their stock follows their pieces. ` : ""}Counts save as you go. Items you don't count stay as they are in Shopify.</div>
+      <div class="btns"><button class="btn" id="skReview">Review differences</button><button class="btn ghost" id="skRefresh">Refresh Shopify's numbers</button><button class="btn ghost" id="skBack">All counts</button></div></div>`;
+  skProgress(); skRows();
+  $("skScan").focus();
+  $("skFilt").onclick = (e) => { const b = e.target.closest("[data-f]"); if (!b) return; SK.filter = b.dataset.f; SK.limit = 200; $("skFilt").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); skRows(); };
+  $("skFind").oninput = () => { SK.q = $("skFind").value.trim(); SK.limit = 200; skRows(); };
+  $("skScan").onkeydown = (e) => {
+    if (e.key !== "Enter") return; e.preventDefault();
+    const code = $("skScan").value.trim().toLowerCase(); $("skScan").value = ""; if (!code) return;
+    const hits = SK.lines.filter((l) => (l.barcode && l.barcode.toLowerCase() === code) || (l.sku && l.sku.toLowerCase() === code));
+    if (!hits.length) { $("skHit").innerHTML = `<span class="down">No item with “${esc(code)}” at this location.</span>`; return; }
+    const l = hits[0]; l.counted = (Number(l.counted) || 0) + 1; skSave(l);
+    $("skHit").innerHTML = `<b>${esc(l.product_title)}${l.variant_title ? " · " + esc(l.variant_title) : ""}</b>: ${int(l.counted)}${hits.length > 1 ? ` <span class="down">(${hits.length} items share this code)</span>` : ""}`;
+    skProgress(); skRows(); const row = $("skList").querySelector(`[data-v="${CSS.escape(skKey(l))}"]`); if (row) { row.classList.add("flash"); row.scrollIntoView({ block: "nearest" }); }
+  };
+  const list = $("skList");
+  list.onclick = (e) => {
+    const r = e.target.closest(".skr"); if (!r) return; const l = SK.lines.find((x) => skKey(x) === r.dataset.v);
+    const st = e.target.closest("[data-step]"); const same = e.target.closest(".sksame");
+    if (st) l.counted = Math.max(0, (Number(l.counted) || 0) + Number(st.dataset.step));
+    else if (same) l.counted = Number(l.expected); else return;
+    skSave(l); skProgress(); skRows();
+  };
+  list.onchange = (e) => {
+    const inp = e.target.closest(".skc input"); if (!inp) return; const l = SK.lines.find((x) => skKey(x) === inp.closest(".skr").dataset.v);
+    const v = inp.value.trim(); l.counted = v === "" ? null : Math.max(0, Math.round(Number(v)) || 0); skSave(l); skProgress(); skRows();
+  };
+  list.onkeydown = (e) => { if (e.key === "Enter" && e.target.matches(".skc input")) { e.preventDefault(); const all = [...list.querySelectorAll(".skc input")]; const i = all.indexOf(e.target); e.target.dispatchEvent(new Event("change", { bubbles: true })); setTimeout(() => { const nx = [...$("skList").querySelectorAll(".skc input")][SK.filter === "todo" ? i : i + 1]; if (nx) nx.focus(); }, 0); } };
+  $("skReview").onclick = skReview;
+  $("skBack").onclick = openStock;
+  $("skRefresh").onclick = async () => {
+    if (DEMO) return skMsg("Sample mode: Shopify's numbers don't change here.");
+    skMsg("Checking Shopify for orders and returns since you started…");
+    try { const r = await skCall("refresh", { count_id: SK.count.id }); await skResume(SK.count.id, SK.bundles); skMsg(r.updated ? `${int(r.updated)} uncounted item${r.updated === 1 ? "" : "s"} changed in Shopify and now show the new number.` : "Shopify's numbers haven't changed."); }
+    catch (e) { skMsg(e.message, true); }
+  };
+}
+async function skReview() {
+  SK.step = "review"; SK.confirm = false;
+  let plan;
+  if (DEMO) plan = skDiffs().map((l) => ({ variant_id: l.variant_id, title: [l.product_title, l.variant_title].filter(Boolean).join(" · "), sku: l.sku, from: Number(l.expected), to: Number(l.counted) }));
+  else { await new Promise((r) => setTimeout(r, 400)); try { plan = (await skCall("push", { count_id: SK.count.id })).plan; } catch (e) { return skMsg(e.message, true); } }
+  SK.plan = plan; const up = plan.filter((p) => p.to > p.from).reduce((s, p) => s + p.to - p.from, 0), down = plan.filter((p) => p.to < p.from).reduce((s, p) => s + p.from - p.to, 0);
+  const notCounted = SK.lines.length - skDone();
+  $("ev").innerHTML = `<div class="evtop"><div><div class="s" style="margin:0">${esc(skStoreName(SK.count.source_id))} · ${esc(SK.count.location_name)}</div><h3>Review before updating Shopify</h3></div>${xBtn}</div>
+    <div class="evsum">${int(plan.length)} item${plan.length === 1 ? "" : "s"} will change: ${int(up)} more unit${up === 1 ? "" : "s"} and ${int(down)} fewer in total. ${notCounted ? `${int(notCounted)} item${notCounted === 1 ? "" : "s"} you didn't count stay as they are.` : ""}</div>
+    <div class="tw"><table><tr><th>Item</th><th>Shopify now</th><th>Your count</th><th>Change</th></tr>${plan.map((p) => `<tr><td>${esc(p.title)}<div class="s" style="margin:0">${esc(p.sku || "")}</div></td><td>${int(p.from)}</td><td><b>${int(p.to)}</b></td><td class="${p.to < p.from ? "down" : "up"}">${p.to > p.from ? "+" : "−"}${int(Math.abs(p.to - p.from))}</td></tr>`).join("")}</table></div>
+    <div class="item"><b>What happens next</b><small>We set the on-hand number for these items at ${esc(SK.count.location_name)} in Shopify. If an order or return changes an item while you review, Shopify keeps its number for that item and we list it for a recount. Amazon (through CedCommerce), Faire, and the Fur Elise store pick up the new numbers from Shopify.</small></div>
+    <div class="btns"><button class="btn" id="skPush">Update Shopify</button><button class="btn ghost" id="skEdit">Back to counting</button></div><div class="s" id="skMsg"></div>`;
+  $("skEdit").onclick = skDraw;
+  $("skPush").onclick = async () => {
+    if (!SK.confirm) { SK.confirm = true; $("skPush").textContent = `Yes, update ${int(plan.length)} item${plan.length === 1 ? "" : "s"} in Shopify`; skMsg("Tap again to confirm. This changes live stock."); return; }
+    $("skPush").disabled = true; skMsg("Updating Shopify…");
+    try {
+      let r;
+      if (DEMO) { r = { set: plan.length, changed: 0, errors: [], results: plan.map((p) => ({ variant_id: p.variant_id, result: "set" })) }; const d = skDemo(); const c = d.counts.find((x) => x.id === SK.count.id); Object.assign(c, { status: "pushed", pushed_at: new Date().toISOString(), push_result: { set: r.set, changed: 0, errors: [] } }); for (const l of d.lines[c.id]) if (l.counted != null) { l.expected = l.counted; l.result = "set"; } skDemoSave(d); }
+      else r = await skCall("push", { count_id: SK.count.id, confirm: true });
+      SK.result = r; skResult();
+    } catch (e) { $("skPush").disabled = false; SK.confirm = false; $("skPush").textContent = "Update Shopify"; skMsg(/access|scope|denied|write_inventory/i.test(e.message) ? "Shopify hasn't approved the stock permission for this store's Profitist app yet, so nothing changed." : e.message, true); }
+  };
+}
+async function skResult() {
+  const r = SK.result, byId = new Map(SK.lines.map((l) => [l.variant_id, l]));
+  const changed = (r.results ?? []).filter((x) => x.result === "changed").map((x) => byId.get(x.variant_id)).filter(Boolean);
+  $("ev").innerHTML = `<div class="evtop"><div><div class="s" style="margin:0">${esc(skStoreName(SK.count.source_id))} · ${esc(SK.count.location_name)}</div><h3>${r.changed || r.errors?.length ? "Shopify is mostly updated" : "Shopify is updated"}</h3></div>${xBtn}</div>
+    <div class="evsum">${int(r.set)} item${r.set === 1 ? "" : "s"} now match your count.${r.changed ? ` ${int(r.changed)} changed in Shopify while you counted (an order or a return), so we left them for a recount.` : ""}</div>
+    ${changed.length ? `<h4>Recount these</h4>${changed.map((l) => `<div class="item">${esc(l.product_title)}${l.variant_title ? " · " + esc(l.variant_title) : ""}<small>${esc(l.sku || "")}</small></div>`).join("")}<div class="btns"><button class="btn" id="skRecount">Recount them</button></div>` : ""}
+    ${r.errors?.length ? `<h4>Didn't go through</h4>${r.errors.map((m) => `<div class="item down">${esc(m)}</div>`).join("")}` : ""}
+    <h4>Other channels</h4><div id="skCheck"><div class="s">Checking the channels that follow Shopify…</div></div>
+    <div class="btns"><button class="btn ghost" id="skBack">All counts</button></div>`;
+  $("skBack").onclick = openStock;
+  const rc = $("skRecount"); if (rc) rc.onclick = async () => { if (!DEMO) await skCall("refresh", { count_id: SK.count.id }).catch(() => {}); await skResume(SK.count.id); for (const l of changed) { const x = SK.lines.find((y) => y.variant_id === l.variant_id); if (x) { x.counted = null; skSave(x); } } skDraw(); };
+  skCheck();
+}
+async function skCheck() {
+  let rep;
+  try {
+    if (DEMO) rep = { channels: [{ id: "fur_elise", name: "Fur Elise Pets store (Collective)", compared: 18, off_count: 1, off: [{ sku: "EG-031", title: "Everyday Collar · XS · Blush", here: 7, there: 9 }] },
+      { id: "amazon", name: "Amazon (CedCommerce)", unreadable: true, note: "Follows the Mason location. CedCommerce has skipped decreases before, so recheck lowered items in Seller Central." },
+      { id: "faire", name: "Faire", unreadable: true, note: "Faire syncs from Shopify inventory." }] };
+    else { await new Promise((r) => setTimeout(r, 4000)); rep = await skCall("check", { count_id: SK.count.id }); }
+  } catch (e) { $("skCheck").innerHTML = `<div class="s down">${esc(e.message)}</div>`; return; }
+  const lowered = (SK.plan ?? []).filter((p) => p.to < p.from).length;
+  $("skCheck").innerHTML = rep.channels.map((c) => c.unreadable
+    ? `<div class="item"><b>${esc(c.name)}</b> <span class="flag off">Follows Shopify</span><small>${esc(c.note)}${c.id === "amazon" ? (/mason|fur elise/i.test(SK.count.location_name) ? (lowered ? ` ${int(lowered)} item${lowered === 1 ? " was" : "s were"} lowered in this count.` : "") : ` This count was at ${esc(SK.count.location_name)}, which Amazon doesn't draw from.`) : ""}</small></div>`
+    : `<div class="item"><b>${esc(c.name)}</b> ${c.off_count ? `<span class="flag">${int(c.off_count)} off</span>` : `<span class="flag ok">In sync</span>`}<small>${int(c.compared)} shared SKUs compared.${c.off_count ? " Collective usually catches up within minutes; if these stay off, open the product in Collective and resync." : ""}</small>
+      ${c.off?.length ? `<div class="tw" style="margin-top:8px"><table><tr><th>Item</th><th>Elise Galleria, all locations</th><th>${c.id === "fur_elise" ? "Fur Elise" : "There"}</th></tr>${c.off.slice(0, 30).map((o) => `<tr><td>${esc(o.title)}</td><td>${int(o.here)}</td><td>${int(o.there)}</td></tr>`).join("")}</table></div>` : ""}</div>`).join("")
+    + `<div class="btns"><button class="btn ghost" id="skRecheck">Check again</button></div>`;
+  $("skRecheck").onclick = () => { $("skCheck").innerHTML = `<div class="s">Checking…</div>`; skCheck(); };
+}
+
 
 function openDrawer(html) { $("ev").innerHTML = html; $("evBg").classList.remove("hide"); document.body.style.overflow = "hidden"; $("ev").scrollTop = 0; }
 const xBtn = `<button class="link" id="evX" aria-label="Close" style="font-size:22px;line-height:1">×</button>`;
