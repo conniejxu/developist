@@ -276,6 +276,21 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .chsteps{margin:10px 0 0 18px;font-size:14.5px;line-height:1.55}.chsteps li{margin:6px 0}.chbrands{display:grid;gap:6px;margin-top:6px}.chbrands .chk{display:flex;gap:8px;align-items:center;font-size:14px}.chbrands .s{margin:0}
 .item.down b{color:var(--down)}
 .chnot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.chnot .s{margin:0;font-size:12.5px;color:var(--mute)}.chip2{border:1px dashed #CFC6B5;background:var(--bg);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
+main section>h2,main section h3.colable{position:relative}
+.cv{position:absolute;left:-17px;top:.45em;background:none;border:0;padding:0;margin:0;cursor:pointer;color:var(--mute);font:12px/1 Inter,sans-serif;transition:transform .15s}
+section.col>h2>.cv,h3.colx>.cv{transform:rotate(-90deg)}
+@media (max-width:720px){.cv{left:-14px}}
+main section>h2,main section h3.colable{cursor:pointer}
+section.col>:not(h2){display:none!important}
+.colh{display:none!important}
+.colbar{display:flex;justify-content:flex-end;gap:12px;margin:0 0 6px;font-size:13px}
+.colbar button{background:none;border:0;padding:2px 0;color:var(--mute);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.cplot{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:6px}.cy{position:relative;width:auto;min-width:44px;height:200px;font-size:11px;color:var(--mute);text-align:right}.cy span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
+.cbox{position:relative}.cbox svg{display:block;width:100%;height:200px;overflow:visible}.cx{position:relative;height:18px;margin-top:6px;font-size:11px;color:var(--mute)}.cx span{position:absolute;transform:translateX(-50%);white-space:nowrap}.cx span:first-child{transform:none}.cx span:last-child:not(:first-child){transform:translateX(-100%)}
+.hit{cursor:crosshair}.hit.on,.hit:hover{fill:rgba(20,20,20,.05)}
+.ctip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:280px}.ctip b{font-weight:600;display:block;margin-bottom:2px}.ctip.hide{display:none}
+.ctab td,.ctab th{padding:7px 6px}
+.nudge{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px;border-color:#E9D9B8;background:#FFF8EA}.nudge .s{margin-top:3px}
 </style>
 </head>
 <body>
@@ -319,6 +334,7 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
     <div class="view" data-view="finances">
       <section style="margin-top:0"><h2>Accounts <small>Banks, cards, and investments, read-only</small><label class="ppill" style="margin-left:auto"><select id="mWho" aria-label="Whose money"><option value="all">Everyone</option></select></label></h2>
         <div class="card mn" id="mAcc"></div></section>
+      <section id="pbSec" class="hide"><h2>Possibly business <small>Charges and income on personal accounts that look like they belong to a company</small></h2><div class="card mn" id="mPB"></div></section>
       <section><h2>Cash flow <small>Money in and out each month</small></h2><div class="card mn" id="mFlow"></div></section>
       <section><h2>Spending <small>Business costs and personal spending, side by side</small></h2>
         <div class="card spend">
@@ -357,9 +373,9 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
     <div class="kpis" id="kpis"></div>
     <p class="sofar hide" id="soFar"></p>
 
-    <section><h2><span id="chartTitle">Revenue</span><span class="chdr"><label class="ppill"><select id="chartMetric" aria-label="Chart"></select></label><label class="chk2"><input type="checkbox" id="chartCmp">Compare</label></span></h2>
+    <section><h2><span id="chartTitle">Revenue</span><span class="chdr"><label class="ppill"><select id="chartMetric" aria-label="Chart"></select></label><label class="ppill"><select id="chartView" aria-label="Show as"><option value="bar">Bars</option><option value="line">Line</option><option value="cum">Running total</option><option value="table">Table</option></select></label><label class="chk2"><input type="checkbox" id="chartCmp">Compare</label></span></h2>
       <div class="card chart"><div id="chart"></div>
-        <div class="legend"><span id="mainKey"><i style="background:var(--ink)"></i><b id="mainKeyT" style="font-weight:400">Revenue</b></span><span id="adsKey"><i style="background:var(--ads)"></i>Ad spend</span><span id="cmpKey" class="hide"><i style="background:transparent;border-top:2px dashed #9A938A;border-radius:0;height:0;vertical-align:3px"></i>Period before</span><span id="partKey" class="hide"><i class="part"></i>In progress</span><span id="paceKey" class="hide"><i class="pace"></i>On pace for</span></div>
+        <div class="legend"><span id="mainKey"><i style="background:var(--up)"></i><b id="mainKeyT" style="font-weight:400">Revenue</b></span><span id="adsKey"><i style="background:var(--ads)"></i>Ad spend</span><span id="cmpKey" class="hide"><i style="background:transparent;border-top:2px dashed #9A938A;border-radius:0;height:0;vertical-align:3px"></i>Period before</span><span id="partKey" class="hide"><i class="part"></i>In progress</span><span id="paceKey" class="hide"><i class="pace"></i>On pace for</span></div>
         <div class="sofar" id="chartNote"></div></div>
     </section>
 
@@ -369,6 +385,7 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 
     <section><h2>Businesses <span class="chdr"><small>Cards show</small><label class="ppill"><select id="cardMetric" aria-label="Cards show"></select></label></span></h2><div id="biz"></div></section>
     <section class="prod rep"><h2>Products <small>True cost per unit, what to charge, and stock</small></h2>
+      <div id="skNudge"></div>
       <div class="card">
         <div class="ctl3"><label class="ppill"><select id="pStore" aria-label="Store"></select></label><label class="ppill"><select id="pShow" aria-label="Show"><option value="sold">Sold in the last 90 days</option><option value="flag">Stock looks off</option><option value="under">Under your target margin</option><option value="watch">Price watch on</option><option value="all">All products</option></select></label><input id="pFind" placeholder="Find a product"><span class="sp"></span><button class="btn ghost" id="pCount">Count stock</button><button class="btn ghost" id="pBuys">Supplier orders</button><button class="btn" id="pAddBuy">Add an Alibaba order</button></div>
         <div class="sum" id="pSum"></div>
@@ -657,6 +674,7 @@ $("kpis").onclick = (e) => { const k = e.target.closest("[data-k]"); if (!k) ret
 $("chartMetric").onchange = () => { L.chart = $("chartMetric").value; saveL(); render(); };
 $("cardMetric").onchange = () => { L.cards = $("cardMetric").value; saveL(); render(); };
 $("chartCmp").onchange = () => { L.cmp = $("chartCmp").checked; saveL(); render(); };
+$("chartView").onchange = () => { L.view = $("chartView").value; saveL(); render(); };
 $("resetLayout").onclick = () => { L = { ...LDEF }; saveL(); render(); $("resetLayout").textContent = "Done"; setTimeout(() => $("resetLayout").textContent = "Reset to default", 1500); };
 function showTab(tab) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.dataset.view === tab));
@@ -1255,6 +1273,7 @@ function demoPZ() {
     if (rnd() < .08) add(day, 15 + rnd() * 90, "personal", "leisure", ["AMC", "Spotify", "Museum"][Math.floor(rnd() * 3)]);
     if (rnd() < .02) add(day, 180 + rnd() * 500, "personal", "travel", ["Delta", "Airbnb"][Math.floor(rnd() * 2)]);
     if (rnd() < .12) add(day, 12 + rnd() * 30, "personal", "transport", ["Uber", "Shell"][Math.floor(rnd() * 2)]);
+    if (day.endsWith("-03") && rnd() < .5) add(day, 15.98, "personal", "software", "Namecheap");
     if (rnd() < .2) add(day, 8 + rnd() * 40, "fur_elise", "shipping", "Pirate Ship", { business_id: ["fur_elise", "elise_galleria"][Math.floor(rnd() * 2)], platform: "shopify" });
     if (dom === 3) { add(day, 39, "fur_elise", "software", "Shopify", { business_id: "fur_elise", platform: "shopify" }); add(day, 29, "developist", "software", "Supabase", { business_id: "developist" }); add(day, 39, "fur_elise", "software", "Shopify", { business_id: "elise_galleria", platform: "shopify" }); }
     if (rnd() < .04) add(day, 30 + rnd() * 120, "fur_elise", "retail_fees", "Faire commission", { business_id: "elise_galleria", platform: "faire" });
@@ -1325,6 +1344,9 @@ function econAll() {
 function drawProducts() {
   if (!PZ.loaded) { $("pNote").textContent = "Loading products…"; loadPZ().then(drawProducts).catch((e) => $("pNote").textContent = e.message); return; }
   const stores = S.biz.filter((b) => b.kind === "store" && inEntity(b));
+  const ownProds = PZ.prods.some((p) => stores.some((b) => b.id === p.business_id));
+  document.querySelector("section.prod")?.classList.toggle("hide", !ownProds);
+  drawNudge(stores);
   if (!$("pStore").options.length || $("pStore").dataset.ent !== S.entity) { $("pStore").innerHTML = `<option value="">All stores</option>` + stores.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(""); $("pStore").dataset.ent = S.entity; }
   const st = $("pStore").value, show = $("pShow").value, q = $("pFind").value.trim().toLowerCase();
   const ids = new Set(stores.map((b) => b.id));
@@ -1374,8 +1396,9 @@ const skDiffs = () => SK.lines.filter((l) => l.counted != null && Number(l.count
 const skMsg = (t, bad) => { const m = $("skMsg"); if (m) { m.textContent = t; m.className = "s" + (bad ? " down" : ""); } };
 
 async function openStock() {
-  SK.step = "pick"; SK.plan = SK.result = SK.check = null; SK.confirm = false;
+  SK.step = "pick"; SK.plan = SK.result = SK.check = null; SK.confirm = false; SK.only = SK.nextOnly ?? null; SK.nextOnly = null;
   openDrawer(`<div class="evtop"><div><h3>Count stock</h3><div class="evsum">Count your own products at one location, check the differences, then update Shopify. Partner brands are never counted or changed. Channels linked to Shopify pick up the new numbers.</div></div>${xBtn}</div><div id="skBody"><div class="s">Loading…</div></div>`);
+  if (SK.only) $("skBody")?.insertAdjacentHTML("beforebegin", `<div class="note" style="margin:8px 0">This count lists only the ${int(SK.only.size)} item${SK.only.size === 1 ? "" : "s"} the stock watch flagged.</div>`);
   let open = [];
   if (DEMO) open = skDemo().counts.filter((c) => c.status === "counting");
   else { const { data } = await sb.from("profitist_stock_counts").select("*").eq("status", "counting").order("started_at", { ascending: false }); open = data ?? []; }
@@ -1446,7 +1469,7 @@ function skRows() {
   const q = SK.q.toLowerCase();
   const pass = (l) => (SK.filter === "all" || (SK.filter === "todo" && l.counted == null) || (SK.filter === "done" && l.counted != null) || (SK.filter === "diff" && l.counted != null && Number(l.counted) !== Number(l.expected)))
     && (!q || `${l.product_title} ${l.variant_title} ${l.sku} ${l.barcode}`.toLowerCase().includes(q));
-  const rows = SK.lines.filter(pass); let last = "", html = "";
+  const rows = SK.lines.filter((l) => pass(l) && (!SK.only || SK.only.has(l.sku))); let last = "", html = "";
   for (const l of rows.slice(0, SK.limit)) {
     if (l.product_title !== last) { last = l.product_title; html += `<div class="skp">${esc(l.product_title)}</div>`; }
     const diff = l.counted == null ? null : Number(l.counted) - Number(l.expected);
@@ -1594,13 +1617,16 @@ async function drawChannelSales() {
   const el = $("chSales"); if (!el) return;
   if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; await loadPZ(); }
   const rows = chRows(), tot = rows.reduce((a, r) => a + r.net, 0), mx = Math.max(1, ...rows.map((r) => r.net));
-  if (!rows.length) { el.innerHTML = `<div class="s">No sales in the last 90 days.</div>`; return; }
+  el.closest("section")?.classList.toggle("hide", !rows.length);
+  if (!rows.length) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="tw"><table class="mtab"><tr><th>Channel</th><th class="num">Orders</th><th class="num">Net sales</th><th class="num">Product cost</th><th class="num">Channel fees</th><th class="num">Profit</th><th class="num">Margin</th></tr>
-    ${rows.map((r) => `<tr><td><b>${esc(r.n)}</b><div class="chbar"><i style="width:${(r.net / mx * 100).toFixed(1)}%"></i></div><small>${Math.round(r.net / tot * 100)}% of sales${r.cover < .8 ? ` · cost known for ${Math.round(r.cover * 100)}%` : ""}</small></td>
+    ${rows.map((r) => `<tr><td><button class="link" data-chorders="${esc(r.n)}" style="font-weight:600">${esc(r.n)} ›</button><div class="chbar"><i style="width:${(r.net / mx * 100).toFixed(1)}%"></i></div><small>${Math.round(r.net / tot * 100)}% of sales${r.cover < .8 ? ` · cost known for ${Math.round(r.cover * 100)}%` : ""}</small></td>
       <td class="num">${int(r.orders)}</td><td class="num">${money(r.net)}</td><td class="num">${money(r.costAll)}</td>
       <td class="num"><button class="link chfee" data-ch="${esc(r.n)}">${r.feePct ? r.feePct + "%" : "Add"}</button>${r.fee ? `<small>${money(r.fee)}</small>` : ""}</td>
       <td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}</td><td class="num">${r.net ? Math.round(r.profit / r.net * 100) + "%" : "–"}</td></tr>`).join("")}</table></div>
     <div class="note">Last 90 days. Product cost comes from your supplier orders or Shopify's cost per item; it's scaled up where some items have no cost yet. Fees start from typical rates; tap one to set what that channel takes from you (saved on this device). Store overhead and ads aren't split by channel.</div>`;
+  el.querySelectorAll("[data-chorders]").forEach((b) => b.onclick = () => { const since = addDays(today(), -90), n = b.dataset.chorders;
+    openOrders(n, "Orders, last 90 days", PZ.lines.filter((l) => l.day >= since && (l.kind === "sale" || l.kind === "chewy") && (l.kind === "chewy" ? "Chewy" : chName(l.channel)) === n && (S.entity === "all" || S.biz.find((x) => x.id === l.business_id)?.entity_id === S.entity))); });
   el.querySelectorAll(".chfee").forEach((b) => b.onclick = () => { const f = chFees(), v = prompt(`What share does ${b.dataset.ch} keep from each sale? (%)`, f[b.dataset.ch] ?? ""); if (v == null) return; const n = Number(v); if (v.trim() === "") delete f[b.dataset.ch]; else if (Number.isFinite(n) && n >= 0 && n < 100) f[b.dataset.ch] = n; localStorage.setItem(CH_FEES, JSON.stringify(f)); drawChannelSales(); });
 }
 
@@ -1942,7 +1968,8 @@ function jSales() {
 function drawJourney() {
   const host = $("jr"); if (!host) return;
   if (!JZ.loaded) { host.innerHTML = `<div class="note">Loading the stock journey…</div>`; loadJZ().then(drawJourney).catch((e) => host.innerHTML = `<div class="note">${esc(e.message)}. The journey tables may not be set up yet.</div>`); return; }
-  const live = PZ.purch.filter((b) => b.status !== "canceled");
+  const live = PZ.purch.filter((b) => b.status !== "canceled" && (S.entity === "all" || b.entity_id === S.entity));
+  host.closest("section")?.classList.toggle("hide", !live.length && S.entity !== "all");
   const onWay = live.filter((b) => ["production", "ready", "in_transit", "at_port"].includes(jOf(b.id).stage));
   const tabs = [["batches", "Batches"], ["stock", "Stock and reorders"], ["duties", "Duties"], ["ship", "Shipping compare"], ["pl", "3PL check"], ["people", "People"]];
   let body = "";
@@ -2238,7 +2265,8 @@ function drawSpend() {
     const bars = Object.entries(A).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => { const cid = !SP.cat ? PZ.cats.find((c) => c.label === k)?.id : null; return `<div class="r" ${cid ? `data-cat="${cid}" style="cursor:pointer"` : ""}><div class="nm">${esc(k)}</div><div class="bar2"><i style="width:${v / max * 100}%;background:${cid ? C[cid].color : grpColor[SP.grp] ?? "#1F3A2E"}"></i></div><div class="vv">${money(v)}<small>${B[k] ? (v >= B[k] ? "+" : "−") + Math.abs(Math.round((v - B[k]) / B[k] * 100)) + "%" : ""}</small></div></div>`; }).join("");
     const opts = PZ.cats.filter((c) => c.scope === "both" || c.scope === SP.side).map((c) => `<option value="${c.id}">${esc(c.label)}</option>`).join("");
     const tx = [...rows].sort((x, y) => y.amount - x.amount).slice(0, 40).map((r) => `<tr><td>${fmtDay(r.day)}</td><td>${esc(r.merchant)}<small style="display:block;color:var(--mute)">${esc([r.biz ? bizName(r.biz) : "", PLAT[r.platform] ?? r.platform ?? ""].filter(Boolean).join(" · "))}</small></td><td>${r.own ? `<select data-eid="${esc(r.id)}">${opts.replace(`value="${r.cat}"`, `value="${r.cat}" selected`)}</select>` : `<small style="color:var(--mute)">${esc(C[r.cat].label)}</small>`}</td><td>${usd(r.amount, 2)}</td></tr>`).join("");
-    D.innerHTML = crumb + `<div class="split">${bars || `<div class="r"><div class="nm">Nothing here</div></div>`}</div><table class="tx">${tx}</table>`;
+    D.innerHTML = crumb + `<div class="split">${bars || `<div class="r"><div class="nm">Nothing here</div></div>`}</div><table class="tx">${tx}</table>${rows.length > 40 ? `<button class="btn ghost" id="sAll" style="margin-top:10px">See all ${int(rows.length)}, with search</button>` : ""}`;
+    if ($("sAll")) $("sAll").onclick = () => openTxList(SP.cat ? C[SP.cat].label : SP.grp, "Spending", rows.map((r) => ({ day: r.day, who: r.merchant || "", amount: -r.amount, catName: C[r.cat]?.label ?? "Other", acct: [r.biz ? bizName(r.biz) : "", PLAT[r.platform] ?? r.platform ?? ""].filter(Boolean).join(" · "), transfer: false })));
     D.querySelectorAll("[data-cat]").forEach((el) => el.onclick = () => { SP.cat = el.dataset.cat; drawSpend(); });
     D.querySelectorAll("[data-c]").forEach((el) => el.onclick = () => { if (el.dataset.c === "top") SP.side = SP.grp = SP.cat = null; else SP.cat = null; drawSpend(); });
     D.querySelectorAll("[data-eid]").forEach((el) => el.onchange = async () => {
@@ -2719,7 +2747,7 @@ function demoMZ() {
 function balanceSeries(accts, days) {
   const by = {}; for (const b of MZ.bal) (by[b.account_id] ??= []).push(b);
   return days.map((d) => { let assets = 0, debts = 0, cash = 0;
-    for (const a of accts) { const rows = by[a.id]; if (!rows) continue; let v = null; for (let i = rows.length - 1; i >= 0; i--) if (rows[i].day <= d) { v = Number(rows[i].balance); break; } if (v == null) continue;
+    for (const a of accts) { const rows = by[a.id]; if (!rows) continue; let v = null; for (let i = rows.length - 1; i >= 0; i--) if (rows[i].day <= d) { v = Number(rows[i].balance); break; } if (v == null) v = Number(rows[0].balance); // before we know an account's history, hold its first balance so linking it never looks like growth
       if (owes(a)) debts += v; else { assets += v; if (a.type === "depository") cash += v; } }
     return { day: d, assets, debts, net: assets - debts, cash }; });
 }
@@ -2728,7 +2756,8 @@ function lineChart(pts, key, h = 150) {
   const W = 680, vals = pts.map((p) => p[key]), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * .08 || 1, y = (v) => h - 22 - (v - lo + pad) / (hi - lo + pad * 2) * (h - 34), x = (i) => 8 + i / (pts.length - 1) * (W - 16);
   const d = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join("");
   const ticks = [0, Math.floor(pts.length / 2), pts.length - 1];
-  return `<svg viewBox="0 0 ${W} ${h}" class="mline" role="img" aria-label="Net worth over time"><path d="${d}L${x(pts.length - 1)} ${h - 22}L8 ${h - 22}Z" fill="#1E6B4F" opacity=".07"/><path d="${d}" fill="none" stroke="#1E6B4F" stroke-width="2"/>${ticks.map((i) => `<text x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${i === pts.length - 1 ? "Today" : mName(mKey(pts[i].day))}</text>`).join("")}<text x="${W - 8}" y="12" text-anchor="end">${money(hi)}</text><text x="${W - 8}" y="${h - 28}" text-anchor="end">${money(lo)}</text></svg>`;
+  const hits = pts.map((p, i) => { const x0 = i ? (x(i - 1) + x(i)) / 2 : 0, x1 = i < pts.length - 1 ? (x(i) + x(i + 1)) / 2 : W; return `<rect class="hit" x="${x0.toFixed(1)}" y="0" width="${(x1 - x0).toFixed(1)}" height="${h - 22}" fill="transparent" data-tip="${esc(`${fmtDay(p.day)}\n${money(p[key])}${i ? `\nSince the point before: ${plainTxt(sgn(p[key] - pts[i - 1][key], money))}` : ""}`)}"/>`; }).join("");
+  return `<svg viewBox="0 0 ${W} ${h}" class="mline" role="img" aria-label="Net worth over time"><path d="${d}L${x(pts.length - 1)} ${h - 22}L8 ${h - 22}Z" fill="#1E6B4F" opacity=".07"/><path d="${d}" fill="none" stroke="#1E6B4F" stroke-width="2"/>${ticks.map((i) => `<text x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${i === pts.length - 1 ? "Today" : mName(mKey(pts[i].day))}</text>`).join("")}<text x="${W - 8}" y="12" text-anchor="end">${money(hi)}</text><text x="${W - 8}" y="${h - 28}" text-anchor="end">${money(lo)}</text>${hits}</svg>`;
 }
 
 // ---- accounts + net worth ----
@@ -2747,7 +2776,7 @@ function drawAccounts() {
     ${needs.map((i) => `<div class="mwarn">${esc(i.institution)} needs you to sign in again before it can update. <button class="link" data-relink="${esc(i.item_id)}">Sign in to ${esc(i.institution)}</button></div>`).join("")}
     ${Object.entries(groups).map(([ent, list]) => { const tot = list.reduce((s, a) => s + (owes(a) ? -1 : 1) * Number(a.balance_current ?? 0), 0);
       return `<div class="mgrp"><h3>${esc(entName(ent))}<span class="num">${money(tot)}</span></h3>${["depository", "credit", "investment", "loan", "other"].map((t) => list.filter((a) => (a.type || "other") === t)).filter((l) => l.length).map((l) => `<div class="mkind">${ACCT_KIND[l[0].type || "other"]}</div>` + l.map((a) => `<button class="macct" data-acct="${esc(a.id)}"><span><b>${esc(a.nickname || a.name)}</b><small>${esc(a.institution || "")}${a.mask ? " ··" + esc(a.mask) : ""}${a.type === "credit" && a.credit_limit ? ` · ${Math.round(Number(a.balance_current) / Number(a.credit_limit) * 100)}% of limit used` : ""}</small></span><b class="num ${owes(a) ? "down" : ""}">${owes(a) ? "−" : ""}${money(Math.abs(Number(a.balance_current ?? 0)))}</b></button>`).join("")).join("")}</div>`; }).join("")}
-    ${connect}<div class="note" id="mMsg">Balances update every morning. Tap an account to rename it, move it to a different company, or hide it.</div>`;
+    ${connect}<div class="note" id="mMsg">Balances update every morning. For the time before you linked an account, we work its balance out from its transactions, or hold its first balance, so adding an account never counts as growth. Tap an account to rename it, move it to a different company, or hide it.</div>`;
 }
 function openAcct(id) {
   const a = MZ.accts.find((x) => x.id === id); if (!a) return;
@@ -2757,7 +2786,8 @@ function openAcct(id) {
     <label class="f">Name we show<input id="aNick" value="${esc(a.nickname || "")}" placeholder="${esc(a.name)}"></label>
     <label class="f">Belongs to<select id="aEnt">${entOpts(a.entity_id || "personal")}</select></label>
     <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="aHide" style="width:auto" ${a.hidden ? "checked" : ""}> Hide this account from totals</label>
-    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="aSave" data-id="${esc(a.id)}">Save</button></div>
+    <button class="btn ghost" id="aTx" data-id="${esc(a.id)}" style="margin-top:14px">See transactions</button>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="aSave" data-id="${esc(a.id)}">Save</button>${a.item_id ? `<button class="btn ghost" id="aRemove" data-item="${esc(a.item_id)}">Remove this connection</button>` : ""}</div><div class="s" id="aMsg" style="margin-top:8px"></div>
     <p class="s" style="margin-top:14px;font-size:12px">Moving an account to a company moves its past and future transactions too. Money between your own accounts counts as a transfer, not spending.</p>`);
 }
 async function saveAcct(id) {
@@ -2765,6 +2795,13 @@ async function saveAcct(id) {
   if (!DEMO) { const { error } = await sb.from("profitist_accounts").update(patch).eq("id", id); if (error) { alertMsg(error.message); return; }
     if (patch.entity_id !== a.entity_id) { await sb.from("profitist_expenses").update({ entity_id: patch.entity_id }).eq("account_id", id); await sb.from("profitist_income").update({ entity_id: patch.entity_id }).eq("account_id", id); PZ.loaded = false; } }
   Object.assign(a, patch); closeEv(); drawMoney();
+}
+async function removeConn(btn) {
+  const item = btn.dataset.item, n = MZ.accts.filter((x) => x.item_id === item), inst = n[0]?.institution || "this bank";
+  if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = `Yes, remove ${inst}`; $("aMsg").textContent = `This disconnects ${inst} and removes ${n.length === 1 ? "its account" : `its ${n.length} accounts`} and their transactions here. Your bank account itself isn't touched, and you can connect it again any time.`; return; }
+  btn.disabled = true; $("aMsg").textContent = "Removing…";
+  if (!DEMO) { const { data, error } = await sb.functions.invoke("profitist-plaid", { body: { action: "remove", item_id: item } }); if (error || data?.error) { btn.disabled = false; $("aMsg").textContent = data?.error || "Couldn't remove it. Try again in a moment."; return; } }
+  MZ.accts = MZ.accts.filter((x) => x.item_id !== item); if (MZ.items) MZ.items = MZ.items.filter((x) => x.item_id !== item); PZ.loaded = false; closeEv(); drawMoney(); alertMsg(`Removed ${inst}.`);
 }
 const alertMsg = (t) => { const m = $("mMsg"); if (m) m.textContent = t; };
 let plaidJs;
@@ -2804,7 +2841,7 @@ function drawFlow() {
   const up = upcoming(out);
   el.innerHTML = `<div class="mtop"><div><div class="l">Kept each month, last 3 full months</div><div class="big num">${money(avgI - avgO)}</div><div class="s">In ${money(avgI)} · out ${money(avgO)}${avgI ? ` · you keep ${Math.round((avgI - avgO) / avgI * 100)}%` : ""}</div></div>
     <div class="mkv"><div><span>${mName(months.at(-1), true)} so far</span><b class="num">${sgn(cur.i - cur.o, money)}</b></div><div><span>Day ${dom} of ${dim}</span><b class="num" style="font-weight:500">In ${money(cur.i)} · out ${money(cur.o)}</b></div></div></div>
-    <div class="mbars">${months.map((k, n) => `<button data-month="${k}" title="${mName(k, true)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : mName(k).slice(0, 3)}</small></button>`).join("")}</div>
+    <div class="mbars">${months.map((k, n) => `<button data-month="${k}" data-tip="${esc(`${mName(k, true)}${k === months.at(-1) ? " (so far)" : ""}\nMoney in: ${money(M[k].i)}\nMoney out: ${money(M[k].o)}\nKept: ${plainTxt(sgn(M[k].i - M[k].o, money))}\nTap to see the transactions`)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : mName(k).slice(0, 3)}</small></button>`).join("")}</div>
     <div class="legend"><span><i style="background:#1E6B4F"></i>Money in</span><span><i style="background:#C9BFAE"></i>Money out</span><span>Transfers between your own accounts and card payments aren't counted.</span></div>
     ${up.length ? `<h3 class="mh">Coming up in the next 30 days <small>${money(up.reduce((s, u) => s + u.amount, 0))}</small></h3><table class="mtab">${up.slice(0, 8).map((u) => `<tr><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}</small></td><td class="num">${money(u.amount)}</td></tr>`).join("")}</table>` : ""}`;
 }
@@ -2825,6 +2862,106 @@ function recurring(out) {
   return res.sort((a, b) => b.amount - a.amount);
 }
 const upcoming = (out) => recurring(out).filter((r) => r.next > today() && r.next <= addDays(today(), 30)).sort((a, b) => a.next.localeCompare(b.next));
+// ---------- recount nudges: the nightly stock watch suggests counting just the items that look off ----------
+function drawNudge(stores) {
+  const el = $("skNudge"); if (!el) return;
+  const bizIds = new Set(stores.map((b) => b.id)), cards = [];
+  for (const src of S.src.filter((x) => x.kind === "shopify" && x.config?.drift && (!x.business_id || bizIds.has(x.business_id)))) {
+    const d = src.config.drift, over = d.oversold ?? [], off = (d.shared ?? []).flatMap((c) => (c.off ?? []).map((o) => ({ ...o, other: c.name })));
+    const skus = [...new Set([...over.map((o) => o.sku), ...off.map((o) => o.sku)].filter(Boolean))]; if (!skus.length) continue;
+    const name = String(src.label || src.id).replace(/^Shopify:\s*/, ""), others = [...new Set(off.map((o) => o.other))];
+    const why = [over.length ? `${int(over.length)} below zero` : "", off.length ? `${int(new Set(off.map((o) => o.sku)).size)} that don't match ${listAnd(others)}` : ""].filter(Boolean).join(" and ");
+    const ex = [...over.slice(0, 2), ...off.slice(0, 3 - Math.min(2, over.length))].map((o) => o.title).filter(Boolean);
+    cards.push(`<div class="card nudge"><div><b>Recount ${int(skus.length)} item${skus.length === 1 ? "" : "s"} at ${esc(name)}</b><div class="s">Last night's stock watch found ${why}${ex.length ? `, such as ${esc(listAnd(ex))}` : ""}. A quick count of just these sets them straight.</div></div>
+      <button class="btn" data-nudge="${esc(src.id)}" data-skus="${esc(skus.join("\u0001"))}">Start count</button></div>`);
+  }
+  el.innerHTML = cards.join("");
+  el.querySelectorAll("[data-nudge]").forEach((b) => b.onclick = async () => { SK.nextOnly = new Set(b.dataset.skus.split("\u0001")); await openStock(); const sel = $("skStore"); if (sel) { sel.value = b.dataset.nudge; sel.dispatchEvent(new Event("change")); } });
+}
+
+// ---------- possibly business: personal-account lines that look like company costs or income ----------
+// Suggestions only. Moving a line files it under that company as paid personally (reimburse it or record it as an owner contribution).
+const PB_OUT = [
+  [/namecheap|name\.com|godaddy|porkbun|hover\.com|squarespace domains|google domains|cloudflare/, "developist", "software", "Domain or DNS for an app or store site"],
+  [/apple developer|developer program|app store connect/, "developist", "software", "Apple Developer membership for the apps"],
+  [/supabase|github|vercel|netlify|resend|twilio|sendgrid|postmark|plaid|anthropic|openai|figma|testflight|revenuecat|sentry|expo\b/, "developist", "software", "Tool used to build or run the apps"],
+  [/alibaba|1688|aliexpress/, "fur_elise", "inventory", "Supplier order for products"],
+  [/pirate ?ship|shippo|easypost|stamps\.com|uline|ecoenclose|noissue|packlane/, "fur_elise", "shipping", "Shipping or packaging supplies"],
+  [/faire|shopify|simple bundles|klaviyo|judge\.?me|loox|printful/, "fur_elise", "software", "Store app or fee"],
+  [/canva|adobe|google \*?workspace|gsuite|notion|zoom|dropbox|calendly/, null, "software", "Work software, check which company uses it"],
+  [/meta ads|facebk|facebook ads|google ads|tiktok ads|apple search ads|pinterest ads/, null, "marketing", "Ad spend, check which company it promoted"],
+];
+const PB_IN = [[/the ?real ?real|ebay|poshmark|mercari|depop|vinted|grailed|tradesy|etsy/, "Resale or marketplace payout"], [/shopify|stripe|square|faire|paypal transfer/, "Payment processor payout"]];
+const pbSkip = () => { try { return JSON.parse(localStorage.getItem("pf.pbSkip") || "{}"); } catch { return {}; } };
+function pbItems() {
+  const personal = new Set(S.ents.filter((e) => e.kind === "personal").map((e) => e.id)), skip = pbSkip(), ent = (id) => S.ents.find((e) => e.id === id);
+  const items = [];
+  for (const e of PZ.exp ?? []) { if (!personal.has(e.entity_id) || e.category_id === "transfer" || skip["e" + e.id]) continue; const t = String(e.merchant || "").toLowerCase(), hit = PB_OUT.find(([re]) => re.test(t)); if (!hit) continue;
+    items.push({ key: "e" + e.id, kind: "out", row: e, day: e.day, who: e.merchant, amount: Number(e.amount), to: hit[1] && ent(hit[1]) ? hit[1] : null, cat: hit[2], why: hit[3] }); }
+  for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
+    items.push({ key: "i" + i.id, kind: "in", row: i, day: i.day, who: i.payer, amount: Number(i.amount), to: null, cat: null, why: hit[1] + ". Whether this counts as business income is a question for your accountant." }); }
+  // group repeats of the same merchant so a subscription shows once
+  const g = new Map(); for (const it of items) { const k = it.kind + "|" + String(it.who).toLowerCase().replace(/[^a-z]/g, "").slice(0, 16); const x = g.get(k) ?? { ...it, rows: [], total: 0, last: "" }; x.rows.push(it); x.total += it.amount; if (it.day > x.last) x.last = it.day; g.set(k, x); }
+  return [...g.values()].sort((a, b) => b.total - a.total);
+}
+function drawPB() {
+  const el = $("mPB"); if (!el) return; const list = pbItems(), bizEnts = S.ents.filter((e) => e.kind !== "personal");
+  $("pbSec").classList.toggle("hide", !list.length); if (!list.length) return;
+  el.innerHTML = `<div class="s" style="margin-bottom:8px">${int(list.length)} to review. Moving one files it under that company as paid personally, so it counts in that company's profit and taxes. Reimburse yourself or record it as an owner contribution.</div>
+    <table class="mtab">${list.map((x, n) => `<tr><td><b>${esc(x.who || "No description")}</b> ${x.kind === "in" ? `<span class="pill">Review</span>` : ""}<small>${esc(x.why)} · ${x.rows.length > 1 ? `${x.rows.length} times, last ${fmtDay(x.last)}` : fmtDay(x.day)}</small></td>
+      <td class="num">${x.kind === "in" ? "+" : ""}${money(x.total, 2)}</td>
+      <td style="text-align:right;white-space:nowrap"><label class="ppill"><select data-pbto="${n}" aria-label="Company">${bizEnts.map((e) => `<option value="${esc(e.id)}" ${e.id === x.to ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select></label>
+        <button class="btn" data-pbmove="${n}" style="padding:6px 12px;font-size:13px">Move</button> <button class="link" data-pbskip="${n}">Not business</button></td></tr>`).join("")}</table>
+    <label class="chk2" style="margin-top:10px"><input type="checkbox" id="pbRule" checked>Also file future charges from the same name this way</label><div class="s" id="pbMsg"></div>`;
+  el.querySelectorAll("[data-pbskip]").forEach((b) => b.onclick = () => { const x = list[+b.dataset.pbskip], sk = pbSkip(); for (const r of x.rows) sk[r.key] = 1; localStorage.setItem("pf.pbSkip", JSON.stringify(sk)); drawPB(); });
+  el.querySelectorAll("[data-pbmove]").forEach((b) => b.onclick = async () => {
+    const n = +b.dataset.pbmove, x = list[n], to = el.querySelector(`[data-pbto="${n}"]`).value; b.disabled = true;
+    for (const r of x.rows) { const tbl = r.kind === "in" ? "profitist_income" : "profitist_expenses", patch = r.kind === "in" ? { entity_id: to } : { entity_id: to, category_id: r.cat || r.row.category_id };
+      const err = await saveRow(tbl, (t) => t.update(patch).eq("id", r.row.id)); if (err) { $("pbMsg").textContent = err; b.disabled = false; return; } Object.assign(r.row, patch); }
+    if ($("pbRule").checked && x.kind === "out" && x.who) { const rule = { match: String(x.who).toLowerCase().slice(0, 40), category_id: x.cat || "software", entity_id: to, priority: 40 }; const er = await saveRow("profitist_category_rules", (t) => t.insert(rule)); if (!er) PZ.rules?.unshift(rule); }
+    $("pbMsg").textContent = `Moved ${x.who} to ${S.ents.find((e) => e.id === to)?.name}.`; drawPB(); drawFlow();
+  });
+}
+
+// ---------- drill-in: the transactions or orders behind any number, with search and filters ----------
+function allTx() {
+  const acc = Object.fromEntries(MZ.accts.map((a) => [a.id, a])), C = CAT(), nm = (id) => { const a = acc[id]; return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : ""; };
+  return [...(PZ.exp ?? []).filter((e) => !e.dup_of).map((e) => ({ day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: C[e.category_id]?.label ?? "Other", account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer" })),
+    ...(MZ.inc ?? []).map((i) => ({ day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "transfer" ? "Transfer" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer" }))];
+}
+async function openTxList(title, sub, rows, { transfers = false } = {}) {
+  if (!PZ.loaded) await loadPZ();
+  const st = { q: "", dir: "all", tr: transfers, n: 200 };
+  const draw = () => {
+    const q = st.q.toLowerCase(), list = rows.filter((r) => (st.tr || !r.transfer) && (st.dir === "all" || (st.dir === "in" ? r.amount > 0 : r.amount < 0)) && (!q || `${r.who} ${r.catName} ${r.acct} ${r.day}`.toLowerCase().includes(q))).sort((a, b) => b.day.localeCompare(a.day));
+    const tin = list.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0), tout = -list.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0);
+    $("txBody").innerHTML = `<div class="s" style="margin:8px 0">${int(list.length)} transaction${list.length === 1 ? "" : "s"} · in ${money(tin)} · out ${money(tout)}</div>
+      <table class="mtab">${list.slice(0, st.n).map((r) => `<tr><td class="dt">${fmtDay(r.day)}</td><td>${esc(r.who || "No description")}${r.pending ? ` <span class="pill">Pending</span>` : ""}<small>${esc([r.catName, r.acct].filter(Boolean).join(" · "))}</small></td><td class="num ${r.amount > 0 ? "up" : ""}">${r.amount > 0 ? "+" : "−"}${money(Math.abs(r.amount), 2)}</td></tr>`).join("") || `<tr><td class="s">No matches.</td></tr>`}</table>
+      ${list.length > st.n ? `<button class="btn ghost" id="txMore" style="margin-top:10px">Show ${int(Math.min(200, list.length - st.n))} more</button>` : ""}`;
+    if ($("txMore")) $("txMore").onclick = () => { st.n += 200; draw(); };
+  };
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(sub)}</div><h3>${esc(title)}</h3></div>${xBtn}</div>
+    <input id="txQ" type="search" placeholder="Search by name, category, account, or date" style="width:100%;margin:10px 0 8px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="txDir"><button data-d="all" class="on">All</button><button data-d="in">Money in</button><button data-d="out">Money out</button></div>
+    <label class="chk2"><input type="checkbox" id="txTr" ${st.tr ? "checked" : ""}>Show transfers</label></div><div id="txBody"></div>`);
+  $("txQ").oninput = (e) => { st.q = e.target.value; st.n = 200; draw(); };
+  $("txTr").onchange = (e) => { st.tr = e.target.checked; draw(); };
+  $("txDir").onclick = (e) => { const b = e.target.closest("[data-d]"); if (!b) return; st.dir = b.dataset.d; $("txDir").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw(); };
+  draw();
+}
+function openOrders(title, sub, lines) {
+  const o = new Map(); for (const l of lines) { const k = l.business_id + (l.order_no ?? l.day); const x = o.get(k) ?? { day: l.day, store: bizName(l.business_id), order: l.order_no ?? "", channel: l.channel ?? "", items: [], net: 0 }; x.items.push(`${int(Number(l.qty) || 0)} × ${l.product || l.sku || "Item"}`); x.net += Number(l.net) || 0; if (l.day < x.day) x.day = l.day; o.set(k, x); }
+  const all = [...o.values()].sort((a, b) => b.day.localeCompare(a.day)), st = { q: "", n: 150 };
+  const draw = () => { const q = st.q.toLowerCase(), list = all.filter((r) => !q || `${r.order} ${r.store} ${r.channel} ${r.items.join(" ")} ${r.day}`.toLowerCase().includes(q));
+    $("txBody").innerHTML = `<div class="s" style="margin:8px 0">${int(list.length)} order${list.length === 1 ? "" : "s"} · ${money(list.reduce((s, r) => s + r.net, 0))} net</div>
+      <table class="mtab">${list.slice(0, st.n).map((r) => `<tr><td class="dt">${fmtDay(r.day)}</td><td>${esc(r.order || "Order")} · ${esc(r.store)}<small>${esc(r.items.slice(0, 3).join(", "))}${r.items.length > 3 ? ` and ${r.items.length - 3} more` : ""}</small></td><td class="num">${money(r.net, 2)}</td></tr>`).join("") || `<tr><td class="s">No matches.</td></tr>`}</table>
+      ${list.length > st.n ? `<button class="btn ghost" id="txMore" style="margin-top:10px">Show more</button>` : ""}`;
+    if ($("txMore")) $("txMore").onclick = () => { st.n += 150; draw(); }; };
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(sub)}</div><h3>${esc(title)}</h3></div>${xBtn}</div><input id="txQ" type="search" placeholder="Search by order, product, store, or date" style="width:100%;margin:10px 0 8px"><div id="txBody"></div>`);
+  $("txQ").oninput = (e) => { st.q = e.target.value; st.n = 150; draw(); };
+  draw();
+}
+
 function openMonth(k) {
   const { out, inn } = flowRows(), o = out.filter((r) => mKey(r.day) === k), i = inn.filter((r) => mKey(r.day) === k), C = CAT();
   const sum = (rows, key) => { const g = {}; for (const r of rows) g[key(r)] = (g[key(r)] ?? 0) + r.amount; return Object.entries(g).sort((a, b) => b[1] - a[1]); };
@@ -2832,7 +2969,11 @@ function openMonth(k) {
   openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">Cash flow</div><h3>${mName(k, true)}</h3></div>${xBtn}</div>
     <div class="kv" style="margin:12px 0"><div><span class="s">Money in</span><b class="num">${money(ti)}</b></div><div><span class="s">Money out</span><b class="num">${money(to)}</b></div><div><span class="s">Kept</span><b class="num">${sgn(ti - to, money)}</b></div></div>
     <h3 class="mh">Where it came from</h3><table class="mtab">${sum(i, (r) => r.who || r.kind).slice(0, 10).map(([w, v]) => `<tr><td>${esc(w)}</td><td class="num">${money(v)}</td></tr>`).join("") || `<tr><td class="s">Nothing came in.</td></tr>`}</table>
-    <h3 class="mh">Where it went</h3><table class="mtab">${sum(o, (r) => C[r.cat]?.label ?? "Other").slice(0, 12).map(([w, v]) => `<tr><td>${esc(w)}</td><td class="num">${money(v)}</td></tr>`).join("") || `<tr><td class="s">Nothing went out.</td></tr>`}</table>`);
+    <h3 class="mh">Where it went</h3><table class="mtab">${sum(o, (r) => C[r.cat]?.label ?? "Other").slice(0, 12).map(([w, v]) => `<tr data-txcat="${esc(w)}" style="cursor:pointer"><td>${esc(w)} <span class="s">›</span></td><td class="num">${money(v)}</td></tr>`).join("") || `<tr><td class="s">Nothing went out.</td></tr>`}</table>
+    <button class="btn ghost" id="txAll" style="margin-top:12px">See every transaction</button>`);
+  const mrows = () => allTx().filter((r) => mKey(r.day) === k && inWho(r.ent || "personal"));
+  $("txAll").onclick = () => openTxList(mName(k, true), "Cash flow", mrows());
+  document.querySelectorAll("#ev [data-txcat]").forEach((el) => el.onclick = () => openTxList(el.dataset.txcat, mName(k, true), mrows().filter((r) => r.catName === el.dataset.txcat && r.amount < 0)));
 }
 
 // ---- investments ----
@@ -2916,7 +3057,7 @@ function drawPatterns() {
 function drawMoney() {
   if ($("mWho").options.length < 2) $("mWho").innerHTML = `<option value="all">Everyone</option>` + S.ents.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
   if (!MZ.loaded || !PZ.loaded) { $("mAcc").innerHTML = `<div class="empty">Loading…</div>`; Promise.all([loadMZ(), loadPZ()]).then(drawMoney).catch((e) => $("mAcc").innerHTML = `<div class="empty">${esc(e.message)}</div>`); return; }
-  drawAccounts(); drawFlow(); drawInvest(); drawPatterns(); drawOvFin();
+  drawAccounts(); drawPB(); drawFlow(); drawInvest(); drawPatterns(); drawOvFin();
 }
 function drawOvFin() {
   const el = $("ovFin"); if (!el || !MZ.loaded || !MZ.accts.length) return;
@@ -2931,6 +3072,8 @@ document.addEventListener("click", (e) => {
   const rl = t.closest("[data-relink]"); if (rl) return connectBank(rl.dataset.relink);
   const ac = t.closest("[data-acct]"); if (ac) return openAcct(ac.dataset.acct);
   if (t.id === "aSave") return saveAcct(t.dataset.id);
+  if (t.id === "aRemove") return removeConn(t);
+  if (t.id === "aTx") { const a = MZ.accts.find((x) => x.id === t.dataset.id); return openTxList(a?.nickname || a?.name || "Account", a?.institution || "Account", allTx().filter((r) => r.account_id === t.dataset.id), { transfers: true }); }
   const mo = t.closest("[data-month]"); if (mo) return openMonth(mo.dataset.month);
   const pa = t.closest("[data-pat]"); if (pa) return openPattern(pa.dataset.pat);
 });
@@ -2956,7 +3099,7 @@ function render() {
 
   // chart: the chosen metric over time; at least 30 days so "Today" still shows a trend
   const mid = L.chart, M = MET[mid];
-  $("chartMetric").innerHTML = metricOptions(mid); $("cardMetric").innerHTML = metricOptions(L.cards); $("chartCmp").checked = !!L.cmp;
+  $("chartMetric").innerHTML = metricOptions(mid); $("cardMetric").innerHTML = metricOptions(L.cards); $("chartCmp").checked = !!L.cmp; $("chartView").value = L.view || "bar";
   $("chartTitle").textContent = M.label; $("mainKeyT").textContent = M.label;
   const cdays = days.length >= 14 ? days : range(addDays(today(), -29), today());
   $("chartNote").textContent = (days.length < 14 ? "Last 30 days" : `${fmtDay(days[0])} to ${fmtDay(days[days.length - 1])}` + (days.length > 400 ? ", by month" : days.length > 92 ? ", by week" : ", by day")) + (M.hint ? `. ${M.hint}.` : ".");
@@ -2974,23 +3117,16 @@ function render() {
     const pace = M.add && part && unit !== "day" && live && elapsed >= 1 ? v * full / elapsed : null;
     const name = unit === "day" ? fmtDay(b[0]) : unit === "week" ? `Week of ${fmtDay(k)}` : new Date(k + "-15").toLocaleDateString("en-US", { month: "long", year: "numeric" });
     const tip = `${name}: ${fmtM(mid, v)} ${M.label.toLowerCase()}` + (showAds ? `, ${money(s)} ads` : "") + (live ? (pace ? `, so far (on pace for ${fmtM(mid, pace)})` : ", so far") : part ? `, ${b.length} of ${full} days in this range` : "");
-    return { v: v ?? 0, s, part, pace, tip };
+    return { v: v ?? 0, s, part, pace, tip, name, live };
   });
   // the period before, bucketed the same way and lined up bar for bar
   let cmp = [];
   if (L.cmp && prev.length && days.length >= 14) cmp = bucketize(prev).slice(-per.length).map(({ days: b }) => calc(b, list)[mid] ?? 0);
-  const vals = per.map((p) => Math.max(p.v, p.pace ?? 0)).concat(cmp), lo = Math.min(0, ...per.map((p) => p.v));
-  const max = Math.max(M.fmt === "pct" ? .01 : 1, ...vals), W = 1000, H = 170, top = 18, bw = W / per.length, sc = (v) => Math.max(0, v) / max * (H - top);
-  $("adsKey").classList.toggle("hide", !showAds); $("cmpKey").classList.toggle("hide", !cmp.length);
-  $("partKey").classList.toggle("hide", !per.some((p) => p.part));
-  $("paceKey").classList.toggle("hide", !per.some((p) => p.pace));
   const off = (cmp.length < per.length) ? per.length - cmp.length : 0;
-  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(M.label)} over time">
-    ${per.map((p, i) => { const h = sc(p.v), hs = showAds ? sc(p.s) : 0, x = i * bw + bw * .18, w = bw * .64, op = p.part ? ' fill-opacity=".3"' : "";
-      return `<g><title>${p.tip}</title>${p.pace ? `<rect x="${x}" y="${H - sc(p.pace)}" width="${w}" height="${sc(p.pace)}" rx="2" fill="none" stroke="#141414" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ""}<rect x="${x}" y="${H - h}" width="${w}" height="${h}" rx="2" fill="#141414"${op}/>${hs ? `<rect x="${i * bw + bw * .3}" y="${H - hs}" width="${bw * .4}" height="${hs}" rx="2" fill="#C58B2E"${op}/>` : ""}</g>`; }).join("")}
-    ${cmp.length ? `<polyline points="${cmp.map((v, i) => `${((i + off) * bw + bw / 2).toFixed(1)},${(H - sc(v)).toFixed(1)}`).join(" ")}" fill="none" stroke="#9A938A" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>` : ""}
-    </svg><div class="ymax num">${fmtM(mid, max)}</div>`;
-  if (lo < 0) $("chartNote").textContent += " Days below zero show as empty.";
+  $("adsKey").classList.toggle("hide", !showAds); $("cmpKey").classList.toggle("hide", !cmp.length);
+  $("chart").innerHTML = mainChart({ per, cmp, off, mid, M, showAds, view: L.view || "bar" });
+  ["partKey", "paceKey"].forEach((k) => $(k).classList.toggle("hide", (L.view || "bar") !== "bar" || !per.some((p) => k === "partKey" ? p.part : p.pace)));
+  $("adsKey").classList.toggle("hide", !showAds || !["bar", "table"].includes(L.view || "bar"));
 
   // where it comes from: the chosen metric per business
   const rel = list.filter((b) => b.id !== "_unassigned" && (!M.kinds || M.kinds.includes(b.kind)));
@@ -3088,14 +3224,17 @@ $("periodSel").onchange = () => {
   setPeriod(v);
 };
 ["pFrom", "pTo"].forEach((id) => $(id).onchange = () => { let a = $("pFrom").value, b = $("pTo").value; if (!a || !b) return; if (a > b) [a, b] = [b, a]; setPeriod(`range:${a}:${b}`); });
-$("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) drawProducts(); };
+$("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) { drawProducts(); drawChannelSales(); } };
 $("refresh").onclick = async () => {
   if (DEMO) return;
   const btn = $("refresh"); btn.disabled = true; btn.textContent = "Refreshing…";
   try {
     const { data: { session } } = await sb.auth.getSession();
-    await fetch(FN, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ days: 3 }) });
-    await load(); render();
+    await Promise.all([
+      fetch(FN, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ days: 3 }) }),
+      MZ.accts.length ? sb.functions.invoke("profitist-plaid", { body: { action: "sync" } }).catch(() => null) : null]);
+    MZ.loaded = false; PZ.loaded = false;
+    await load(); render(); if (document.querySelector(".view.on")?.dataset.view === "finances") drawMoney();
   } finally { btn.disabled = false; btn.textContent = "Refresh now"; }
 };
 $("addCost").onsubmit = async (e) => {
@@ -3288,6 +3427,77 @@ async function start() {
   ents(); render(); initReports();
   const h = location.hash.slice(1); showTab(["overview", "business", "finances", "taxes", "ask", "settings"].includes(h) ? h : h === "reports" ? "business" : "overview");
 }
+// ---------- collapsible sections: tap a heading to fold it; choices are kept on this device ----------
+const COL = (() => { try { return JSON.parse(localStorage.getItem("pf.col") || "{}"); } catch { return {}; } })();
+const colSave = () => { try { localStorage.setItem("pf.col", JSON.stringify(COL)); } catch {} };
+const colName = (h) => { for (const n of h.childNodes) { const t = (n.nodeType === 3 ? n.textContent : n.classList?.contains("cv") ? "" : n.matches?.("span:not(.num):not(.chdr)") ? n.textContent : "").trim(); if (t) return t; } return ""; };
+const colView = (el) => el.closest(".view")?.dataset.view ?? "";
+const secKey = (sec) => colView(sec) + "|" + colName(sec.querySelector(":scope>h2"));
+const subKey = (h) => { const sec = h.closest("section"); return sec ? secKey(sec) + "/" + colName(h) : ""; };
+const caret = (h, open) => { let b = h.querySelector(":scope>.cv"); if (!b) { b = document.createElement("button"); b.className = "cv"; b.type = "button"; b.textContent = "▾"; h.prepend(b); } b.setAttribute("aria-expanded", open ? "true" : "false"); b.setAttribute("aria-label", (open ? "Collapse " : "Expand ") + colName(h)); };
+function subFold(h, shut) { h.classList.toggle("colx", shut); let n = h.nextElementSibling; while (n && !/^H[23]$/.test(n.tagName)) { n.classList.toggle("colh", shut); n = n.nextElementSibling; } caret(h, !shut); }
+function applyCol() {
+  document.querySelectorAll("main .view section").forEach((sec) => { const h = sec.querySelector(":scope>h2"); if (!h) return; const k = secKey(sec); sec.classList.toggle("col", !!COL[k]); caret(h, !COL[k]);
+    sec.querySelectorAll("h3").forEach((h3) => { if (h3.closest(".col3skip") || !h3.nextElementSibling) return; h3.classList.add("colable"); subFold(h3, !!COL[subKey(h3)]); }); });
+  document.querySelectorAll("main .view").forEach((v) => { if (v.querySelector(":scope>.colbar") || v.querySelectorAll("section>h2").length < 2) return; v.insertAdjacentHTML("afterbegin", `<div class="colbar"><button type="button" data-colall="0">Expand all</button><button type="button" data-colall="1">Collapse all</button></div>`); });
+}
+let colTick = 0;
+const colObs = new MutationObserver(() => { if (colTick) return; colTick = requestAnimationFrame(() => { colTick = 0; colObs.disconnect(); applyCol(); colObs.observe(document.querySelector("main"), { childList: true, subtree: true }); }); });
+colObs.observe(document.querySelector("main"), { childList: true, subtree: true }); applyCol();
+document.querySelector("main").addEventListener("click", (e) => {
+  const all = e.target.closest("[data-colall]"); if (all) { const shut = all.dataset.colall === "1", v = all.closest(".view");
+    v.querySelectorAll("section").forEach((sec) => { if (!sec.querySelector(":scope>h2")) return; const k = secKey(sec); if (shut) COL[k] = 1; else delete COL[k]; sec.querySelectorAll("h3.colable").forEach((h3) => { const sk = subKey(h3); if (shut) COL[sk] = 1; else delete COL[sk]; }); });
+    colSave(); applyCol(); return; }
+  const h = e.target.closest("main .view section>h2, main .view section h3.colable"); if (!h) return;
+  if (e.target.closest("select,input,label,a,button:not(.cv),textarea")) return;
+  if (h.tagName === "H2") { const sec = h.parentElement, k = secKey(sec); if (COL[k]) delete COL[k]; else COL[k] = 1; }
+  else { const k = subKey(h); if (COL[k]) delete COL[k]; else COL[k] = 1; }
+  colSave(); applyCol();
+});
+
+// ---------- main chart: bars, line, running total, or table; signed colors, axis, and hover details ----------
+const plainTxt = (h) => String(h).replace(/<[^>]+>/g, "");
+function niceTicks(lo, hi, n = 4) { const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw); const out = []; for (let v = Math.floor(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10)); if (out.at(-1) < hi) out.push(out.at(-1) + step); return out; }
+function mainChart({ per, cmp, off, mid, M, showAds, view }) {
+  const fm = (v) => fmtM(mid, v), cv = (i) => i - off >= 0 && i - off < cmp.length ? cmp[i - off] : null;
+  if (view === "table") {
+    return `<div class="tw"><table class="mtab ctab"><tr><th>${per.length && per[0].name.startsWith("Week") ? "Week" : "Period"}</th><th class="num">${esc(M.label)}</th>${showAds ? `<th class="num">Ad spend</th>` : ""}${cmp.length ? `<th class="num">Period before</th><th class="num">Change</th>` : ""}</tr>
+      ${per.map((p, i) => { const c = cv(i); return `<tr><td>${esc(p.name.replace(/^Week of /, ""))}${p.live ? ` <span class="pill">So far</span>` : ""}</td><td class="num ${p.v < 0 ? "down" : ""}">${fm(p.v)}</td>${showAds ? `<td class="num">${money(p.s)}</td>` : ""}${cmp.length ? `<td class="num">${c == null ? "–" : fm(c)}</td><td class="num ${c != null && p.v - c < 0 ? "down" : c != null ? "up" : ""}">${c == null || p.live ? "–" : sgn(p.v - c, fm)}</td>` : ""}</tr>`; }).reverse().join("")}</table></div>`;
+  }
+  const cum = view === "cum", run = (a) => { let t = 0; return a.map((v) => (t += v)); };
+  const vs = cum ? run(per.map((p) => p.v)) : per.map((p) => p.v), cs = cum ? run(cmp) : cmp;
+  const hi0 = Math.max(M.fmt === "pct" ? .01 : 1, ...vs, ...cs, ...(view === "bar" ? per.map((p) => p.pace ?? 0) : [])), lo0 = Math.min(0, ...vs, ...cs);
+  const ticks = niceTicks(lo0, hi0), lo = ticks[0], hi = ticks.at(-1), W = 1000, H = 200, n = per.length, bw = W / n;
+  const y = (v) => H - (v - lo) / (hi - lo) * H, y0 = y(0), X = (i) => i * bw + bw / 2;
+  const grid = ticks.map((t) => `<line x1="0" x2="${W}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="${t === 0 ? "#B8B0A2" : "#ECE6DA"}" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("");
+  let marks = "";
+  if (view === "bar") marks = per.map((p, i) => { const x = i * bw + bw * .16, w = bw * .68, top = Math.min(y(p.v), y0), h = Math.max(Math.abs(y(p.v) - y0), p.v ? 1.5 : 0), col = p.v < 0 ? "var(--down)" : "var(--up)";
+      return `${p.pace ? `<rect x="${x}" y="${y(p.pace)}" width="${w}" height="${y0 - y(p.pace)}" rx="2" fill="none" stroke="var(--up)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ""}<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="2" fill="${col}"${p.part ? ' fill-opacity=".35"' : ""}/>${showAds && p.s ? `<rect x="${i * bw + bw * .34}" y="${y(p.s)}" width="${bw * .32}" height="${y0 - y(p.s)}" rx="1.5" fill="var(--ads)"/>` : ""}`; }).join("");
+  else { const pts = vs.map((v, i) => `${X(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    marks = `<polyline points="${pts}" fill="none" stroke="var(--up)" stroke-width="2.25" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`; }
+  const cline = cs.length ? `<polyline points="${cs.map((v, i) => `${X(i + off).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="#9A938A" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>` : "";
+  const hits = per.map((p, i) => { const c = cs.length ? (i - off >= 0 && i - off < cs.length ? cs[i - off] : null) : null, v = vs[i];
+    const lines = [p.name + (p.live ? " (so far)" : ""), `${M.label}${cum ? ", running total" : ""}: ${fm(v)}`];
+    if (cum) lines.push(`${per[0].name.startsWith("Week") ? "That week" : /^[A-Z][a-z]+ \d{4}$/.test(per[0].name) ? "That month" : "That day"}: ${fm(p.v)}`);
+    if (showAds && !cum) lines.push(`Ad spend: ${money(p.s)}`);
+    if (p.pace) lines.push(`On pace for ${fm(p.pace)}`);
+    if (c != null) lines.push(`Period before: ${fm(c)}${p.live ? "" : ` (${plainTxt(sgn(v - c, fm))})`}`);
+    return `<rect class="hit" x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent" data-tip="${esc(lines.join("\n"))}"/>`; }).join("");
+  const dots = view !== "bar" && n <= 45 ? vs.map((v, i) => `<circle cx="${X(i)}" cy="${y(v)}" r="3.5" fill="var(--up)" stroke="var(--card)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`).join("") : "";
+  const xl = [0, Math.floor((n - 1) / 2), n - 1].filter((v, k, a) => a.indexOf(v) === k).map((i) => `<span style="left:${(X(i) / W * 100).toFixed(2)}%">${esc(per[i].name.replace(/^Week of /, ""))}</span>`).join("");
+  const yl = ticks.map((t) => `<span style="top:${(y(t) / H * 100).toFixed(2)}%">${fm(t)}</span>`).join("");
+  return `<div class="cplot"><div class="cy">${yl}</div><div class="cbox"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(M.label)} over time">${grid}${marks}${cline}${view !== "bar" ? `<g>${dots}</g>` : ""}${hits}</svg><div class="cx">${xl}</div></div></div>`;
+}
+// one tooltip for every chart: anything with data-tip shows it on hover, or on tap on a phone
+const TIP = document.createElement("div"); TIP.className = "ctip hide"; document.body.appendChild(TIP);
+function tipAt(el, e) { TIP.innerHTML = el.dataset.tip.split("\n").map((l, i) => i ? `<div>${esc(l)}</div>` : `<b>${esc(l)}</b>`).join(""); TIP.classList.remove("hide");
+  const r = TIP.getBoundingClientRect(), x = Math.min(window.innerWidth - r.width - 8, Math.max(8, e.clientX + 14)), yy = e.clientY - r.height - 12 < 8 ? e.clientY + 16 : e.clientY - r.height - 12; TIP.style.left = x + "px"; TIP.style.top = yy + "px";
+  document.querySelectorAll(".hit.on").forEach((h) => h !== el && h.classList.remove("on")); el.classList.add("on"); }
+const tipOff = () => { TIP.classList.add("hide"); document.querySelectorAll(".hit.on").forEach((h) => h.classList.remove("on")); };
+document.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const el = e.target.closest?.("[data-tip]"); el ? tipAt(el, e) : tipOff(); });
+document.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") return; const el = e.target.closest?.("[data-tip]"); el ? tipAt(el, e) : tipOff(); });
+window.addEventListener("scroll", tipOff, { passive: true });
+
 if (DEMO) start();
 else sb.auth.getSession().then(({ data }) => data.session ? start() : $("signin").classList.remove("hide"));
 </script>
