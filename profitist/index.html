@@ -307,6 +307,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 .hx{display:flex;justify-content:space-around;font-size:11.5px;color:var(--mute);margin-top:4px}
 .tips{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.tips li{margin:4px 0}
 .nudge{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px;border-color:#E9D9B8;background:#FFF8EA}.nudge .s{margin-top:3px}
+.hhead{font:400 21px/1.35 "Instrument Serif",Georgia,serif;margin:0 0 12px}.hhead b{font-weight:600}.hhead .up{color:var(--up)}.hhead .down{color:var(--down)}
 .sbars{display:flex;flex-direction:column;gap:6px}
 .sbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:14px}
 .sbar small{display:block;color:var(--mute);font-size:11px}.sbar>span:first-child small{display:inline;margin-left:6px}
@@ -337,7 +338,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
     </div>
     <div class="seg tabs" id="tabs"><button data-tab="overview" class="on">Overview</button><button data-tab="business">Business</button><button data-tab="finances">Finances</button><button data-tab="taxes">Taxes</button><button data-tab="ask">Ask</button></div>
     <div class="bar" id="ovBar">
-      <label class="ppill"><select id="periodSel" aria-label="Period"><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><optgroup label="Calendar"><option value="mtd">This month</option><option value="lm">Last month</option><option value="qtd">This quarter</option><option value="lq">Last quarter</option><option value="ytd">Year to date</option><option value="ly">Last year</option></optgroup><option value="custom">Custom dates…</option></select></label>
+      <label class="ppill"><select id="periodSel" aria-label="Period"><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><optgroup label="Calendar"><option value="mtd" selected>This month</option><option value="lm">Last month</option><option value="qtd">This quarter</option><option value="lq">Last quarter</option><option value="ytd">Year to date</option><option value="ly">Last year</option></optgroup><option value="custom">Custom dates…</option></select></label>
         <span id="pCustom" class="pcustom hide"><input type="date" id="pFrom" aria-label="From"><span>to</span><input type="date" id="pTo" aria-label="To"></span>
       <div class="seg" id="entity"></div>
     </div>
@@ -346,9 +347,14 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
   <main class="wrap">
     <div id="demoNote" class="demo hide">Sample numbers for a preview. Your real numbers appear once each connection is switched on.</div>
     <div class="view on" data-view="overview">
+      <p class="hhead" id="homeHead"></p>
       <div class="kpis hkpis" id="homeKpis"></div>
       <section><h2>Outlook <small>How everything looks, zoomed out. Not financial advice.</small></h2><div class="card" id="homeOutlook"></div></section>
       <section><h2>Needs you</h2><div class="card mn" id="homeNeeds"></div></section>
+      <section><h2>Why your numbers moved <small id="whyNote"></small></h2><div class="card why" id="why"></div></section>
+      <section><h2>What moves your numbers <small id="imNote"></small></h2><div class="card im">
+        <div class="imctl"><label class="ppill"><select id="imRes" aria-label="Result"></select></label><label class="ppill"><select id="imBiz" aria-label="Business"></select></label><button class="btn ghost" id="imLog" style="padding:7px 14px;font-size:13px;margin-left:auto">Log an action</button></div>
+        <div id="imList"></div></div></section>
       <section><h2>What's in the works <small>Money and time going in, and when each may pay off</small></h2><div class="card mn" id="homeWorks"></div></section>
       <div class="two" style="margin-top:12px">
         <section style="margin-top:0"><h2>Profit by month <label class="ppill" style="margin-left:auto"><select id="hProfitPer" aria-label="Months"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option></select></label></h2><div class="card mn" id="homeProfit"></div></section>
@@ -356,10 +362,6 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
       </div>
       <section><h2>The story behind the numbers <small>This week's news, next to your numbers</small></h2><div class="card" id="homeStory"></div></section>
       <section id="homeBillsSec"><h2>Coming up <small>Repeating charges in the next 30 days</small></h2><div class="card mn" id="homeBills"></div></section>
-      <section><h2>Why your numbers moved <small id="whyNote"></small></h2><div class="card why" id="why"></div></section>
-      <section><h2>What moves your numbers <small id="imNote"></small></h2><div class="card im">
-        <div class="imctl"><label class="ppill"><select id="imRes" aria-label="Result"></select></label><label class="ppill"><select id="imBiz" aria-label="Business"></select></label><button class="btn ghost" id="imLog" style="padding:7px 14px;font-size:13px;margin-left:auto">Log an action</button></div>
-        <div id="imList"></div></div></section>
     </div>
 
     <div class="view" data-view="finances">
@@ -505,7 +507,7 @@ const range = (a, b) => { const o = []; for (let d = a; d <= b; d = addDays(d, 1
 
 // Revenue = what reached you after platform cuts and fees.
 const REVENUE = ["net_sales", "proceeds_usd", "stripe_net", "partner_net"];
-const S = { period: "today", entity: "all", ents: [], biz: [], src: [], costs: [], apps: [], metrics: [] };
+const S = { period: "mtd", entity: "all", ents: [], biz: [], src: [], costs: [], apps: [], metrics: [] };
 
 // ---------- data ----------
 async function fetchMetrics(from, to) {
@@ -3507,10 +3509,12 @@ function homeKpis() {
   }
   const [md, mp] = periodDays("mtd"), list = scopeBiz();
   if (list.length && md.length) { const A = calc(md, list), B = mp.length ? calc(mp, list) : null;
+    { const t = today(), dim = monthDays(t.slice(0, 7)).length, done = md.length, pace = done ? (A.profit ?? 0) / done * dim : 0, mn = new Date(t + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }), pm = mp.length ? new Date(mp[0] + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }) : "", d = B ? (A.profit ?? 0) - (B.profit ?? 0) : null;
+      $("homeHead").innerHTML = `You've made <b>${money(A.profit ?? 0)}</b> in profit so far in ${mn}${done < dim ? `, on pace for about <b>${money(pace)}</b> by month end` : ""}.${d != null && B.profit != null ? ` That's ${Math.abs(d) < 1 ? "the same as" : `<span class="${d >= 0 ? "up" : "down"}">${money(Math.abs(d))} ${d >= 0 ? "more" : "less"}</span> than`} the same ${done} day${done === 1 ? "" : "s"} of ${pm}.` : ""}`; }
     tiles.push({ l: "Profit this month", v: money(A.profit ?? 0), d: B ? `${plainTxt(sgn((A.profit ?? 0) - (B.profit ?? 0), money))} vs last month so far` : "Full days so far", up: !B || (A.profit ?? 0) >= (B.profit ?? 0), go: "business" }); }
   if (PZ.loaded && MZ.loaded) { const k = today().slice(0, 7), inn = (MZ.inc ?? []).filter((i) => i.day.startsWith(k) && i.kind !== "transfer" && inEnt(i.entity_id)).reduce((s, i) => s + Number(i.amount), 0),
     out = (PZ.exp ?? []).filter((e) => e.day.startsWith(k) && e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).reduce((s, e) => s + Number(e.amount), 0);
-    if (inn || out) tiles.push({ l: "Kept this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances" }); }
+    if (inn || out) tiles.push({ l: "Cash flow this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances" }); }
   $("homeKpis").innerHTML = tiles.map((t) => `<button class="kpi hk" data-go="${t.go}"><div class="l">${esc(t.l)}</div><div class="v num">${esc(t.v)}</div><div class="d ${t.up === false ? "down" : t.up ? "up" : ""}">${esc(t.d)}</div>${t.sp || ""}</button>`).join("") || `<div class="empty">Connect a store or a bank to see your picture.</div>`;
 }
 function homeNeeds() {
