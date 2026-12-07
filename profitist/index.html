@@ -276,10 +276,10 @@ section>h2:has(#mWho){display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .chsteps{margin:10px 0 0 18px;font-size:14.5px;line-height:1.55}.chsteps li{margin:6px 0}.chbrands{display:grid;gap:6px;margin-top:6px}.chbrands .chk{display:flex;gap:8px;align-items:center;font-size:14px}.chbrands .s{margin:0}
 .item.down b{color:var(--down)}
 .chnot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.chnot .s{margin:0;font-size:12.5px;color:var(--mute)}.chip2{border:1px dashed #CFC6B5;background:var(--bg);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
-main section>h2,main section h3.colable{position:relative}
-.cv{position:absolute;left:-17px;top:.45em;background:none;border:0;padding:0;margin:0;cursor:pointer;color:var(--mute);font:12px/1 Inter,sans-serif;transition:transform .15s}
+main section>h2{position:relative;padding-left:20px}main section h3.colable{position:relative}
+.cv{position:absolute;left:2px;top:.45em;background:none;border:0;padding:0;margin:0;cursor:pointer;color:var(--mute);font:12px/1 Inter,sans-serif;transition:transform .15s}
 section.col>h2>.cv,h3.colx>.cv{transform:rotate(-90deg)}
-@media (max-width:720px){.cv{left:-14px}}
+main section h3.colable>.cv{left:-14px}
 main section>h2,main section h3.colable{cursor:pointer}
 section.col>:not(h2){display:none!important}
 .colh{display:none!important}
@@ -290,6 +290,7 @@ section.col>:not(h2){display:none!important}
 .hit{cursor:crosshair}.hit.on,.hit:hover{fill:rgba(20,20,20,.05)}
 .ctip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:280px}.ctip b{font-weight:600;display:block;margin-bottom:2px}.ctip.hide{display:none}
 .ctab td,.ctab th{padding:7px 6px}
+.tips{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.tips li{margin:4px 0}
 .nudge{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px;border-color:#E9D9B8;background:#FFF8EA}.nudge .s{margin-top:3px}
 </style>
 </head>
@@ -335,6 +336,7 @@ section.col>:not(h2){display:none!important}
       <section style="margin-top:0"><h2>Accounts <small>Banks, cards, and investments, read-only</small><label class="ppill" style="margin-left:auto"><select id="mWho" aria-label="Whose money"><option value="all">Everyone</option></select></label></h2>
         <div class="card mn" id="mAcc"></div></section>
       <section id="pbSec" class="hide"><h2>Possibly business <small>Charges and income on personal accounts that look like they belong to a company</small></h2><div class="card mn" id="mPB"></div></section>
+      <section id="cardSec"><h2>Credit cards <small>Fees, rewards, benefits, and cards you don't use</small></h2><div class="card mn" id="mCards"></div></section>
       <section><h2>Cash flow <small>Money in and out each month</small></h2><div class="card mn" id="mFlow"></div></section>
       <section><h2>Spending <small>Business costs and personal spending, side by side</small></h2>
         <div class="card spend">
@@ -355,6 +357,7 @@ section.col>:not(h2){display:none!important}
           <div class="lockb hide" id="tLockBox"></div>
           <div class="pk hide" id="tPackBox"></div>
         </div></section>
+      <section id="psTax" class="hide"><h2>Personal sales <small>Your own used things sold on resale sites</small></h2><div class="card mn" id="psTaxBody"></div></section>
       <section><h2>TurboTax, step by step <small>Same order TurboTax asks. Copy each number into the matching box.</small></h2>
         <div class="card tt" id="tt"></div></section>
       <section><h2>Profit and loss by business <small>The detail behind the TurboTax numbers</small></h2>
@@ -680,7 +683,7 @@ function showTab(tab) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.dataset.view === tab));
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   $("ovBar").classList.toggle("hide", !["overview", "business"].includes(tab));
-  if (tab === "taxes") drawTaxes();
+  if (tab === "taxes") { drawTaxes(); drawPSTax(); }
   if (tab === "business") { drawProducts(); drawChannelSales(); }
   if (tab === "settings") drawChannelCheck();
   if (tab === "finances") { drawSpend(); drawMoney(); }
@@ -758,13 +761,22 @@ function drawWhy(days, prev, vs, list, A, B) {
 
 // ---------- taxes ----------
 const T = { rows: [], q: [] };
+// personal sales (her own used things on The RealReal, eBay, Poshmark): organized here for her accountant, not business income
+async function drawPSTax() {
+  try { await loadMZ(); } catch { return; }
+  const yr = ($("tYear")?.value || today().slice(0, 4)).slice(0, 4), rows = (MZ.inc ?? []).filter((i) => i.kind === "personal_sale" && i.day.startsWith(yr));
+  $("psTax").classList.toggle("hide", !rows.length); if (!rows.length) return;
+  const by = {}; for (const r of rows) { const k = /real ?real/i.test(r.payer) ? "The RealReal" : /ebay/i.test(r.payer) ? "eBay" : /poshmark/i.test(r.payer) ? "Poshmark" : String(r.payer || "Other").split(" ")[0]; by[k] = (by[k] ?? 0) + Number(r.amount); }
+  $("psTaxBody").innerHTML = `<table class="mtab">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${money(v, 2)}</td></tr>`).join("")}<tr><td><b>Total ${esc(yr)}</b></td><td class="num"><b>${money(rows.reduce((s, r) => s + Number(r.amount), 0), 2)}</b></td></tr></table>
+    <p class="s" style="margin-top:10px">Kept apart from business income and left out of every company's profit. These sites can send a 1099-K. Give any 1099-K to your accountant, with what you first paid for the items if you know it, so they can decide how to report it.</p>`;
+}
 async function drawTaxes() {
   const llcs = S.ents.filter((e) => e.kind === "llc");
   if (!$("tEnt").options.length) {
     $("tEnt").innerHTML = llcs.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
     if (S.entity !== "all" && llcs.some((e) => e.id === S.entity)) $("tEnt").value = S.entity;
     const y = Number(today().slice(0, 4)); $("tYear").innerHTML = [y, y - 1].map((v) => `<option>${v}</option>`).join("");
-    $("tEnt").onchange = $("tYear").onchange = drawTaxes;
+    $("tEnt").onchange = $("tYear").onchange = () => { drawTaxes(); drawPSTax(); };
     $("tYear").innerHTML = [y, y - 1, y - 2].map((v) => `<option>${v}</option>`).join("");
   }
   const ent = $("tEnt").value, yr = $("tYear").value, y0 = addDays(today(), -1);
@@ -1279,6 +1291,7 @@ function demoPZ() {
     if (rnd() < .04) add(day, 30 + rnd() * 120, "fur_elise", "retail_fees", "Faire commission", { business_id: "elise_galleria", platform: "faire" });
     if (dom === 20) add(day, 150, "fur_elise", "professional", "Bookkeeper");
   }
+  for (const e of E) if (!e.account_id) e.account_id = e.entity_id === "personal" ? (/dining|shopping|travel|groceries|leisure|utilities/.test(e.category_id) ? "sap" : "chk") : e.entity_id === "fur_elise" ? "amex" : "dev";
   PZ.exp = E;
   econAll().forEach((e, i) => { if (e.expected != null) e.p.on_hand = Math.max(0, Math.round(e.expected) + (e.p.id === "p1" ? -26 : 0)); });
 }
@@ -2753,11 +2766,11 @@ function balanceSeries(accts, days) {
 }
 function lineChart(pts, key, h = 150) {
   if (pts.length < 2) return "";
-  const W = 680, vals = pts.map((p) => p[key]), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * .08 || 1, y = (v) => h - 22 - (v - lo + pad) / (hi - lo + pad * 2) * (h - 34), x = (i) => 8 + i / (pts.length - 1) * (W - 16);
+  const W = 680, vals = pts.map((p) => p[key]), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * .08 || 1, y = (v) => h - 22 - (v - lo + pad) / (hi - lo + pad * 2) * (h - 34), G = 76, x = (i) => 8 + i / (pts.length - 1) * (W - 16 - G);
   const d = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join("");
   const ticks = [0, Math.floor(pts.length / 2), pts.length - 1];
   const hits = pts.map((p, i) => { const x0 = i ? (x(i - 1) + x(i)) / 2 : 0, x1 = i < pts.length - 1 ? (x(i) + x(i + 1)) / 2 : W; return `<rect class="hit" x="${x0.toFixed(1)}" y="0" width="${(x1 - x0).toFixed(1)}" height="${h - 22}" fill="transparent" data-tip="${esc(`${fmtDay(p.day)}\n${money(p[key])}${i ? `\nSince the point before: ${plainTxt(sgn(p[key] - pts[i - 1][key], money))}` : ""}`)}"/>`; }).join("");
-  return `<svg viewBox="0 0 ${W} ${h}" class="mline" role="img" aria-label="Net worth over time"><path d="${d}L${x(pts.length - 1)} ${h - 22}L8 ${h - 22}Z" fill="#1E6B4F" opacity=".07"/><path d="${d}" fill="none" stroke="#1E6B4F" stroke-width="2"/>${ticks.map((i) => `<text x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${i === pts.length - 1 ? "Today" : mName(mKey(pts[i].day))}</text>`).join("")}<text x="${W - 8}" y="12" text-anchor="end">${money(hi)}</text><text x="${W - 8}" y="${h - 28}" text-anchor="end">${money(lo)}</text>${hits}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${h}" class="mline" role="img" aria-label="Net worth over time"><path d="${d}L${x(pts.length - 1)} ${h - 22}L8 ${h - 22}Z" fill="#1E6B4F" opacity=".07"/><path d="${d}" fill="none" stroke="#1E6B4F" stroke-width="2"/>${ticks.map((i) => `<text x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}">${i === pts.length - 1 ? "Today" : mName(mKey(pts[i].day))}</text>`).join("")}<line x1="${W - G + 4}" x2="${W - G + 4}" y1="${y(hi)}" y2="${y(lo)}" stroke="#D6D3CE"/><text x="${W - 4}" y="${Math.max(12, y(hi) + 4)}" text-anchor="end">${money(hi)}</text><text x="${W - 4}" y="${y(lo) + 4}" text-anchor="end">${money(lo)}</text>${hits}</svg>`;
 }
 
 // ---- accounts + net worth ----
@@ -2898,7 +2911,7 @@ function pbItems() {
   const items = [];
   for (const e of PZ.exp ?? []) { if (!personal.has(e.entity_id) || e.category_id === "transfer" || skip["e" + e.id]) continue; const t = String(e.merchant || "").toLowerCase(), hit = PB_OUT.find(([re]) => re.test(t)); if (!hit) continue;
     items.push({ key: "e" + e.id, kind: "out", row: e, day: e.day, who: e.merchant, amount: Number(e.amount), to: hit[1] && ent(hit[1]) ? hit[1] : null, cat: hit[2], why: hit[3] }); }
-  for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
+  for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || i.kind === "personal_sale" || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
     items.push({ key: "i" + i.id, kind: "in", row: i, day: i.day, who: i.payer, amount: Number(i.amount), to: null, cat: null, why: hit[1] + ". Whether this counts as business income is a question for your accountant." }); }
   // group repeats of the same merchant so a subscription shows once
   const g = new Map(); for (const it of items) { const k = it.kind + "|" + String(it.who).toLowerCase().replace(/[^a-z]/g, "").slice(0, 16); const x = g.get(k) ?? { ...it, rows: [], total: 0, last: "" }; x.rows.push(it); x.total += it.amount; if (it.day > x.last) x.last = it.day; g.set(k, x); }
@@ -2911,8 +2924,11 @@ function drawPB() {
     <table class="mtab">${list.map((x, n) => `<tr><td><b>${esc(x.who || "No description")}</b> ${x.kind === "in" ? `<span class="pill">Review</span>` : ""}<small>${esc(x.why)} · ${x.rows.length > 1 ? `${x.rows.length} times, last ${fmtDay(x.last)}` : fmtDay(x.day)}</small></td>
       <td class="num">${x.kind === "in" ? "+" : ""}${money(x.total, 2)}</td>
       <td style="text-align:right;white-space:nowrap"><label class="ppill"><select data-pbto="${n}" aria-label="Company">${bizEnts.map((e) => `<option value="${esc(e.id)}" ${e.id === x.to ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select></label>
-        <button class="btn" data-pbmove="${n}" style="padding:6px 12px;font-size:13px">Move</button> <button class="link" data-pbskip="${n}">Not business</button></td></tr>`).join("")}</table>
+        <button class="btn" data-pbmove="${n}" style="padding:6px 12px;font-size:13px">Move</button> ${x.kind === "in" ? `<button class="link" data-pbsale="${n}">Personal sale</button> ` : ""}<button class="link" data-pbskip="${n}">Not business</button></td></tr>`).join("")}</table>
     <label class="chk2" style="margin-top:10px"><input type="checkbox" id="pbRule" checked>Also file future charges from the same name this way</label><div class="s" id="pbMsg"></div>`;
+  el.querySelectorAll("[data-pbsale]").forEach((b) => b.onclick = async () => { const x = list[+b.dataset.pbsale]; b.disabled = true;
+    for (const r of x.rows) { const err = await saveRow("profitist_income", (t) => t.update({ kind: "personal_sale" }).eq("id", r.row.id)); if (err) { $("pbMsg").textContent = err; b.disabled = false; return; } r.row.kind = "personal_sale"; }
+    $("pbMsg").textContent = `Filed ${x.who} as a personal sale. Future payouts from resale sites land there on their own.`; drawPB(); drawFlow(); });
   el.querySelectorAll("[data-pbskip]").forEach((b) => b.onclick = () => { const x = list[+b.dataset.pbskip], sk = pbSkip(); for (const r of x.rows) sk[r.key] = 1; localStorage.setItem("pf.pbSkip", JSON.stringify(sk)); drawPB(); });
   el.querySelectorAll("[data-pbmove]").forEach((b) => b.onclick = async () => {
     const n = +b.dataset.pbmove, x = list[n], to = el.querySelector(`[data-pbto="${n}"]`).value; b.disabled = true;
@@ -2927,7 +2943,7 @@ function drawPB() {
 function allTx() {
   const acc = Object.fromEntries(MZ.accts.map((a) => [a.id, a])), C = CAT(), nm = (id) => { const a = acc[id]; return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : ""; };
   return [...(PZ.exp ?? []).filter((e) => !e.dup_of).map((e) => ({ day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: C[e.category_id]?.label ?? "Other", account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer" })),
-    ...(MZ.inc ?? []).map((i) => ({ day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "transfer" ? "Transfer" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer" }))];
+    ...(MZ.inc ?? []).map((i) => ({ day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "transfer" ? "Transfer" : i.kind === "personal_sale" ? "Personal sale" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer" }))];
 }
 async function openTxList(title, sub, rows, { transfers = false } = {}) {
   if (!PZ.loaded) await loadPZ();
@@ -3054,10 +3070,179 @@ function drawPatterns() {
     <div class="mpc"><h3>Bigger than usual</h3>${odd.length ? odd.map((r) => `<div class="r"><span>${esc(r.who || C[r.cat]?.label)}<small>${fmtDay(r.day)} · ${esc(C[r.cat]?.label ?? "")}</small></span><b class="num">${money(r.amount)}</b></div>`).join("") : `<div class="s">Nothing out of the ordinary in the last 30 days.</div>`}<div class="s" style="font-size:12px;margin-top:6px">Charges over 4 times what that category usually costs.</div></div></div>`;
 }
 
+// ---------- credit cards: fees, unused cards, best card per kind of spending, rewards, benefits ----------
+// Card terms come from issuer and review sites, with the source and the date we checked. Every value can be changed in the card's drawer.
+// Rates are % back, valuing points at cpp cents each. Tags come from cardTags() below.
+const CK = "2026-12-07";
+const CARD_CAT = {
+  prime_visa: { n: "Prime Visa (Chase)", re: /prime visa|amazon/i, fee: 0, cpp: 1, base: 1, rates: { amazon: 5, dining: 2, gas: 2, transit: 2, lyft: 2 }, note: "Needs a Prime membership. 5% on Chase Travel too.", benefits: [{ t: "No foreign transaction fees" }, { t: "Extended warranty and purchase protection" }, { t: "Rental car damage cover, lost luggage and baggage delay cover" }], src: "https://www.nerdwallet.com/credit-cards/reviews/amazon-prime-rewards" },
+  sapphire_preferred: { n: "Sapphire Preferred (Chase)", re: /sapphire preferred/i, fee: 95, cpp: 1, base: 1, rates: { dining: 3, gas: 3, streaming: 3, online_grocery: 3, vacation_rental: 3, travel: 2, airfare: 2, hotel: 2, united: 2, marriott: 2 }, note: "5x on Chase Travel. Points can be worth more moved to airline and hotel partners.", benefits: [{ t: "$100 hotel credit each year (Chase Travel bookings)", v: 100 }, { t: "Global Entry or TSA PreCheck credit, up to $120 every 4 years", v: 30 }, { t: "Apple TV for a year, if turned on by Dec 31, 2026", v: 100, until: "2026-12-31" }, { t: "DoorDash DashPass membership" , v: 0 }, { t: "Primary rental car cover" }, { t: "Trip delay, cancellation, and baggage delay cover" }], src: "https://www.nerdwallet.com/credit-cards/news/chase-sapphire-preferred-june-2026-update-new-benefits" },
+  freedom_unlimited: { n: "Freedom Unlimited (Chase)", re: /freedom unlimited/i, fee: 0, cpp: 1, base: 1.5, rates: { dining: 3, drugstore: 3 }, note: "5% on Chase Travel.", benefits: [], src: "https://www.nerdwallet.com/credit-cards/learn/chase-freedom-vs-freedom-unlimited-comparison" },
+  freedom_flex: { n: "Freedom Flex (Chase)", re: /freedom flex/i, fee: 0, cpp: 1, base: 1, rates: { dining: 3, drugstore: 3 }, note: "5% in quarterly categories you turn on, up to $1,500 a quarter.", benefits: [{ t: "Turn on this quarter's 5% categories", v: 75 }], src: "https://www.nerdwallet.com/credit-cards/learn/chase-freedom-vs-freedom-unlimited-comparison" },
+  ink_cash: { n: "Ink Business Cash (Chase)", re: /ink (business )?cash/i, fee: 0, cpp: 1, base: 1, rates: { office: 5, phone: 5, gas: 2, dining: 2, lyft: 5 }, note: "5% and 2% each cover the first $25,000 a year. 3% foreign transaction fee.", benefits: [{ t: "Primary rental car cover on business rentals" }, { t: "Extended warranty and purchase protection" }], src: "https://thepointsguy.com/credit-cards/chase/chase-ink-card-showdown" },
+  ink_unlimited: { n: "Ink Business Unlimited (Chase)", re: /ink (business )?unlimited/i, fee: 0, cpp: 1, base: 1.5, rates: { lyft: 5 }, note: "3% foreign transaction fee.", benefits: [{ t: "Primary rental car cover on business rentals" }], src: "https://thepointsguy.com/credit-cards/chase/chase-ink-card-showdown" },
+  ink_preferred: { n: "Ink Business Preferred (Chase)", re: /ink (business )?preferred/i, fee: 95, cpp: 1, base: 1, rates: { travel: 3, airfare: 3, hotel: 3, shipping: 3, ads: 3, phone: 3, lyft: 5, united: 3, marriott: 3 }, note: "3x covers the first $150,000 a year. Points move to airline and hotel partners.", benefits: [{ t: "Cell phone protection when you pay the phone bill with it", v: 50 }, { t: "Primary rental car cover on business rentals" }], src: "https://thepointsguy.com/credit-cards/chase/chase-ink-card-showdown" },
+  marriott_boundless: { n: "Marriott Bonvoy Boundless (Chase)", re: /boundless|marriott/i, fee: 95, cpp: .7, base: 2, rates: { marriott: 6, groceries: 3, gas: 3, dining: 3 }, note: "3x covers the first $6,000 a year, then 2x. Points valued at 0.7¢.", benefits: [{ t: "Free night each year after your anniversary (up to 35,000 points)", v: 245 }, { t: "15 elite night credits a year and Silver Elite status" }, { t: "No foreign transaction fees" }], src: "https://www.nerdwallet.com/reviews/credit-cards/marriott-bonvoy-boundless" },
+  united_explorer: { n: "United Explorer (Chase)", re: /united.*explorer|explorer.*united/i, fee: 150, cpp: 1.2, base: 1, rates: { united: 3, airfare: 1, dining: 2, hotel: 2 }, note: "Miles valued at 1.2¢. $0 fee the first year.", benefits: [{ t: "First checked bag free for you and a companion", v: 140 }, { t: "Two United Club passes a year", v: 118 }, { t: "Rideshare credit, $5 a month (opt in each year)", v: 60 }, { t: "Two $50 United Hotels credits a year", v: 100 }, { t: "$50 Avis or Budget credit (cars.united.com)", v: 50 }, { t: "$100 JSX credit", v: 100 }, { t: "Instacart+ and $10 a month in Instacart credit, through 2027", v: 120 }, { t: "Global Entry or TSA PreCheck credit, up to $120 every 4 years", v: 30 }, { t: "Primary rental car cover and trip cancellation cover" }], src: "https://www.nerdwallet.com/credit-cards/reviews/united-explorer" },
+  sephora_visa: { n: "Sephora Visa (Comenity)", re: /sephora visa/i, fee: 0, cpp: 1, base: 1, rates: { sephora: 4 }, note: "Rewards only spend at Sephora: $5 for every 125 points, and points expire after 18 months.", benefits: [], src: "https://www.nerdwallet.com/credit-cards/learn/sephora-credit-card" },
+  sephora_card: { n: "Sephora Card (Comenity)", re: /sephora/i, fee: 0, cpp: 1, base: 0, rates: { sephora: 4 }, note: "Works only at Sephora.", benefits: [], src: "https://www.nerdwallet.com/credit-cards/learn/sephora-credit-card" },
+  nordstrom_visa: { n: "Nordstrom Visa (TD)", re: /nordstrom visa/i, fee: 0, cpp: 1, base: 1, rates: { nordstrom: 2, groceries: 2, gas: 2, dining: 2, streaming: 2 }, note: "APR is near 33%, so never carry a balance on it.", benefits: [{ t: "Nordstrom Notes for alterations on items bought with the card, up to $300", v: 0 }, { t: "5% off at Nordstrom Rack" }, { t: "Personal double points days" }], src: "https://www.nerdwallet.com/credit-cards/learn/nordstrom-credit-card" },
+  nordstrom_card: { n: "Nordstrom card (TD)", re: /nordstrom/i, fee: 0, cpp: 1, base: 0, rates: { nordstrom: 2 }, note: "Works only at Nordstrom.", benefits: [{ t: "5% off at Nordstrom Rack" }], src: "https://www.nerdwallet.com/credit-cards/learn/nordstrom-credit-card" },
+  other: { n: "Another card", re: null, fee: 0, cpp: 1, base: 1, rates: {}, note: "", benefits: [], src: "" },
+};
+const TAG_NAME = { amazon: "Amazon and Whole Foods", sephora: "Sephora", nordstrom: "Nordstrom", marriott: "Marriott hotels", united: "United", lyft: "Lyft", dining: "Dining and delivery", transit: "Rideshare and transit", gas: "Gas and EV charging", streaming: "Streaming", drugstore: "Drugstores", office: "Office supplies", phone: "Phone and internet", vacation_rental: "Airbnb and Vrbo", online_grocery: "Online groceries", ads: "Ads", shipping: "Shipping", groceries: "Groceries", travel: "Other travel", airfare: "Flights", hotel: "Other hotels", other: "Everything else" };
+const TAG_RE = [[/amazon|amzn|whole ?foods|shopbop/i, "amazon"], [/sephora/i, "sephora"], [/nordstrom/i, "nordstrom"], [/marriott|ritz.?carlton|westin|sheraton|courtyard|residence inn|st\.? regis|aloft|fairfield inn|springhill|bonvoy/i, "marriott"], [/united air|united\.com|^united\b/i, "united"], [/\blyft\b/i, "lyft"], [/doordash|grubhub|uber ?eats|caviar|postmates/i, "dining"], [/instacart/i, "online_grocery"], [/\buber\b|transit|\bmta\b|parking|toll/i, "transit"], [/shell|exxon|mobil|\bbp\b|marathon|speedway|sunoco|chevron|circle k|valero|citgo|thorntons|wawa|sheetz|ev ?charg|supercharg/i, "gas"], [/netflix|hulu|spotify|disney|hbo|max\.com|peacock|paramount|youtube ?(tv|premium)|apple tv/i, "streaming"], [/\bcvs\b|walgreens|rite aid/i, "drugstore"], [/staples|office ?depot|officemax/i, "office"], [/verizon|at&t|\batt\b|t-?mobile|spectrum|comcast|xfinity|google fi|mint mobile|cox comm/i, "phone"], [/airbnb|vrbo/i, "vacation_rental"], [/delta air|american air|southwest|jetblue|alaska air|spirit air|frontier air|airline/i, "airfare"], [/hotel|hilton|hyatt|\bihg\b|holiday inn/i, "hotel"]];
+const CAT_TAG = { dining: "dining", biz_meals: "dining", groceries: "groceries", travel: "travel", biz_travel: "travel", shipping: "shipping", marketing: "ads" };
+function cardTag(merchant, cat) { const m = String(merchant || ""); for (const [re, t] of TAG_RE) if (re.test(m)) return t; return CAT_TAG[cat] ?? "other"; }
+const CD = { loaded: false, rows: [], local: false };
+const cardsLocal = () => { try { return JSON.parse(localStorage.getItem("pf.cards") || "[]"); } catch { return []; } };
+async function loadCards() {
+  if (CD.loaded) return;
+  if (DEMO) { CD.rows = [{ id: "m1", manual: true, issuer: "Comenity", name: "Sephora Visa", mask: "4410", product: "sephora_visa", entity_id: "personal", credit_limit: 3500, balance: 0, last_used: addDays(today(), -240), used: {}, updated_at: today() }]; CD.loaded = true; return; }
+  const r = await sb.from("profitist_cards").select("*");
+  if (r.error) { CD.local = true; CD.rows = cardsLocal(); } else CD.rows = r.data ?? [];
+  CD.loaded = true;
+}
+async function saveCard(row) {
+  row.updated_at = new Date().toISOString();
+  const i = CD.rows.findIndex((x) => x.id === row.id); if (i >= 0) CD.rows[i] = row; else CD.rows.push(row);
+  if (DEMO) return null;
+  if (CD.local) { localStorage.setItem("pf.cards", JSON.stringify(CD.rows)); return null; }
+  return saveRow("profitist_cards", (t) => t.upsert(row));
+}
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+// every card: Plaid credit cards plus ones added by hand, each with its saved settings and terms
+function cardList() {
+  const out = [];
+  for (const a of MZ.accts.filter((x) => x.type === "credit")) {
+    const row = CD.rows.find((r) => r.account_id === a.id) ?? { id: "a_" + a.id, account_id: a.id, used: {} };
+    const guess = Object.entries(CARD_CAT).find(([, c]) => c.re && c.re.test(a.name || ""))?.[0];
+    out.push({ key: a.id, a, row, name: a.nickname || a.name, issuer: a.institution, mask: a.mask, ent: a.entity_id, limit: Number(a.credit_limit) || null, bal: Number(a.balance_current) || 0, hidden: a.hidden, product: row.product || guess || null, guessed: !row.product });
+  }
+  for (const r of CD.rows.filter((x) => x.manual && !x.closed && (x.updated_at || x.id === CD.draft))) out.push({ key: r.id, a: null, row: r, name: r.name, issuer: r.issuer, mask: r.mask, ent: r.entity_id || "personal", limit: Number(r.credit_limit) || null, bal: Number(r.balance) || 0, product: r.product || "other", guessed: false });
+  for (const c of out) {
+    const base = CARD_CAT[c.product] ?? CARD_CAT.other, t = c.row.terms ?? {};
+    c.terms = { ...base, ...t, rates: { ...base.rates, ...(t.rates ?? {}) }, benefits: t.benefits ?? base.benefits };
+    c.feeMonth = c.row.fee_month ?? null;
+  }
+  return out;
+}
+const rateOf = (c, tag) => !c.product ? 0 : Math.max(c.terms.rates[tag] ?? c.terms.base ?? 0, (tag === "airfare" || tag === "hotel") ? (c.terms.rates.travel ?? 0) : 0, c.terms.base ?? 0) * (c.terms.cpp ?? 1);
+function cardStats(cards) {
+  const from = addDays(today(), -365), ids = new Set(cards.filter((c) => c.a).map((c) => c.a.id));
+  const tx = (PZ.exp ?? []).filter((e) => ids.has(e.account_id) && !e.dup_of && !e.pending && e.category_id !== "transfer" && e.day >= from);
+  const per = {}, byTag = {};
+  for (const e of tx) {
+    const amt = Number(e.amount), tag = cardTag(e.merchant, e.category_id), p = per[e.account_id] ??= { spend: 0, earned: 0, last: "", n: 0 };
+    const c = cards.find((x) => x.a?.id === e.account_id);
+    p.spend += amt; p.n++; if (e.day > p.last) p.last = e.day; if (c && c.product) p.earned += amt * rateOf(c, tag) / 100;
+    const ent = c?.ent ?? e.entity_id, b = byTag[ent + "|" + tag] ??= { tag, ent, spend: 0, by: {} }; b.spend += amt; b.by[e.account_id] = (b.by[e.account_id] ?? 0) + amt;
+  }
+  // last use ever (not only this year) for the "not used" check
+  for (const c of cards) { const all = (PZ.exp ?? []).filter((e) => e.account_id === c.a?.id && Number(e.amount) > 0); c.lastUse = c.a ? all.reduce((m, e) => e.day > m ? e.day : m, "") : (c.row.last_used || ""); const p = per[c.a?.id] ?? { spend: 0, earned: 0, n: 0 }; c.spend = p.spend; c.earned = p.earned; c.n = p.n; }
+  return { byTag, tx };
+}
+function cardVerdict(c) {
+  const fee = Number(c.terms.fee) || 0, idleDays = c.lastUse ? (Date.parse(today()) - Date.parse(c.lastUse)) / 864e5 : null;
+  const unusedVal = (c.terms.benefits ?? []).filter((b, i) => b.v && !c.row.used?.[i] && !(b.until && b.until < today())).reduce((s, b) => s + b.v, 0);
+  const usedVal = (c.terms.benefits ?? []).filter((b, i) => b.v && c.row.used?.[i]).reduce((s, b) => s + b.v, 0);
+  if (fee && c.earned + usedVal < fee) return { k: "err", t: "Fee is more than you get back", why: `The ${money(fee)} fee is more than the ${money(c.earned + usedVal)} in rewards and benefits you used this year.${unusedVal ? ` Using the benefits below would add up to ${money(unusedVal)}.` : ""} Ask Chase about a no-fee version of the card before closing it: a product change keeps the account's age.` };
+  if (idleDays == null || idleDays > 180) return { k: "off", t: idleDays == null ? "No purchases seen" : `Not used in ${Math.floor(idleDays / 30)} months`, why: fee ? "This card has a fee and sits unused." : "No fee, so keeping it open costs nothing and helps your credit by adding available credit and account age. Some issuers close cards that sit unused, so a small purchase every few months keeps it open." };
+  return { k: "ok", t: "Earning its keep", why: "" };
+}
+function drawCards() {
+  const el = $("mCards"); if (!el) return;
+  if (!CD.loaded) { loadCards().then(drawCards).catch((e) => el.innerHTML = `<div class="empty">${esc(e.message)}</div>`); return; }
+  const cards = cardList().filter((c) => !c.hidden && inWho(c.ent) && (c.a || c.row.updated_at)); $("cardSec").classList.toggle("hide", !cards.length && mWho() !== "all");
+  if (!cards.length) { el.innerHTML = `<div class="empty">Connect a credit card, or add a store card by hand.</div><div style="margin-top:10px;display:flex;gap:8px"><button class="btn" id="cdAdd">Add a card by hand</button></div>`; return; }
+  const { byTag } = cardStats(cards), fees = cards.reduce((s, c) => s + (Number(c.terms.fee) || 0), 0);
+  const lim = cards.reduce((s, c) => s + (c.limit || 0), 0), bal = cards.reduce((s, c) => s + Math.max(0, c.bal), 0), util = lim ? bal / lim : null;
+  // best card per kind of spending, from what you spent on these cards in the last 12 months
+  const best = Object.values(byTag).filter((b) => b.spend >= 50).map((b) => {
+    const ranked = cards.filter((c) => c.product && c.ent === b.ent).map((c) => ({ c, r: rateOf(c, b.tag) })).sort((x, y) => y.r - x.r);
+    const top = ranked[0]; const got = Object.entries(b.by).reduce((s, [id, amt]) => { const c = cards.find((x) => x.a?.id === id); return s + (c ? amt * rateOf(c, b.tag) / 100 : 0); }, 0);
+    const usedMost = Object.entries(b.by).sort((x, y) => y[1] - x[1])[0]?.[0], um = cards.find((x) => x.a?.id === usedMost);
+    return { ...b, top, n: ranked.length, got, could: top ? b.spend * top.r / 100 : got, um };
+  }).filter((b) => b.n >= 2).sort((x, y) => (y.could - y.got) - (x.could - x.got));
+  const multiEnt = new Set(cards.map((c) => c.ent)).size > 1, earned = cards.reduce((s, c) => s + (c.a && c.product ? c.earned : 0), 0), could = earned + best.reduce((s, b) => s + Math.max(0, b.could - b.got), 0);
+  const missed = []; for (const c of cards) (c.terms.benefits ?? []).forEach((b, i) => { if (b.v && !c.row.used?.[i] && !(b.until && b.until < today())) missed.push({ c, b, i }); }); missed.sort((x, y) => y.b.v - x.b.v);
+  const unk = cards.filter((c) => !c.product || c.guessed && /rewards/i.test(c.name));
+  const rec = PZ.loaded ? recurring(flowRows().out).filter((r) => r.amount >= 5) : [];
+  const tips = [];
+  if (util != null && util > .3) tips.push(`Your cards are ${Math.round(util * 100)}% used. Under 30% (under 10% is better) helps your credit score, so paying before the statement closes can help.`);
+  for (const c of cards) if (c.limit && c.bal / c.limit > .5) tips.push(`${esc(c.name)} ··${esc(c.mask || "")} is ${Math.round(c.bal / c.limit * 100)}% used.`);
+  if (cards.some((c) => /sephora|nordstrom/.test(c.product || ""))) tips.push("Store cards charge about 30% interest or more, so pay them in full every month.");
+  tips.push("Set each card's autopay to the full statement balance in the issuer's app, so you never pay interest or a late fee.");
+  if (rec.length) tips.push(`${rec.length} charges repeat every month, ${money(rec.reduce((s, r) => s + r.amount, 0))} a month in all. Ask about them, or see them under Patterns, to cut any you no longer use.`);
+  if (cards.some((c) => c.ent === "personal") && cards.some((c) => c.ent !== "personal")) tips.push("Keep business spending on the company's card. It keeps the LLCs separate and makes taxes simpler. Possibly business above lists slips.");
+  const cell = (c) => `${esc(c.name)}${c.mask ? ` <span class="s" style="display:inline">··${esc(c.mask)}</span>` : ""}`;
+  el.innerHTML = `<div class="mtop"><div><div class="l">Rewards, last 12 months</div><div class="big num">${money(earned)}</div><div class="s">Could have been about ${money(could)} using the best card each time${fees ? ` · fees ${money(fees)} a year` : ""}</div></div>
+      <div class="mkv"><div><span>Cards</span><b class="num">${cards.length}</b></div>${util != null ? `<div><span>Used of your limits</span><b class="num">${Math.round(util * 100)}%</b></div>` : ""}</div></div>
+    ${unk.length ? `<div class="nudge card" style="margin-top:10px"><div><b>Which cards are these?</b><div class="s">We couldn't tell which card ${unk.map((c) => cell(c)).join(", ")} ${unk.length > 1 ? "are" : "is"} from the bank's name for it. Pick the card so we know its fee and rewards.</div></div><button class="btn ghost" data-card="${esc(unk[0].key)}">Pick</button></div>` : ""}
+    <h3 class="mh">Your cards</h3>
+    <table class="mtab"><tr><th>Card</th><th class="num">Spent, 12 mo</th><th class="num">Rewards</th><th class="num">Fee</th><th>Last used</th><th></th></tr>
+    ${cards.map((c) => { const v = cardVerdict(c); return `<tr data-card="${esc(c.key)}" style="cursor:pointer"><td><b>${cell(c)}</b><small>${esc([c.product ? CARD_CAT[c.product]?.n : "Card not picked yet", entName(c.ent), c.limit ? `${Math.round(Math.max(0, c.bal) / c.limit * 100)}% of ${money(c.limit)} used` : ""].filter(Boolean).join(" · "))}</small></td>
+      <td class="num">${c.a ? money(c.spend) : "—"}</td><td class="num">${c.a && c.product ? money(c.earned) : "—"}</td><td class="num">${c.terms.fee ? money(c.terms.fee) + (c.feeMonth ? `<small>${new Date(Date.UTC(2026, c.feeMonth - 1, 15)).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}</small>` : "") : "None"}</td>
+      <td class="dt">${c.lastUse ? fmtDay(c.lastUse) : "—"}</td><td style="text-align:right"><span class="pill ${v.k}">${esc(v.t)}</span></td></tr>`; }).join("")}</table>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="cdAdd" style="padding:7px 14px;font-size:13px">Add a store card by hand</button><button class="btn ghost" id="cdConnect" style="padding:7px 14px;font-size:13px">Connect a card</button></div>
+    <div class="s" style="margin-top:6px;font-size:12px">Store cards from Comenity (Bread), TD, and Synchrony usually connect through Plaid: search the store's name. Add one by hand if it isn't listed.</div>
+    ${best.length ? `<h3 class="mh">Best card for each kind of spending <small>From what you spent on these cards in the last 12 months. Company spending only goes to that company's cards.</small></h3>
+    <table class="mtab"><tr><th>Spending</th><th class="num">Spent</th><th>Use</th><th class="num">Extra a year</th></tr>${best.slice(0, 12).map((b) => `<tr><td>${esc(TAG_NAME[b.tag] ?? b.tag)}<small>${esc([multiEnt ? entName(b.ent) : "", b.um ? "mostly on " + b.um.name : ""].filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()))}</small></td><td class="num">${money(b.spend)}</td><td>${b.top ? `${esc(b.top.c.name)}${b.top.c.mask ? " ··" + esc(b.top.c.mask) : ""}<small>${(b.top.r).toFixed(b.top.r % 1 ? 1 : 0)}% back</small>` : "—"}</td><td class="num ${b.could - b.got >= 1 ? "up" : ""}">${b.could - b.got >= 1 ? "+" + money(b.could - b.got) : "Already best"}</td></tr>`).join("")}</table>` : ""}
+    ${missed.length ? `<h3 class="mh">Benefits you may not be using <small>Up to ${money(missed.reduce((s, m) => s + m.b.v, 0))} a year</small></h3>
+    <table class="mtab">${missed.slice(0, 10).map((m) => `<tr><td>${esc(m.b.t)}<small>${esc(m.c.name)}${m.c.mask ? " ··" + esc(m.c.mask) : ""}</small></td><td class="num">${money(m.b.v)}</td><td style="text-align:right"><button class="link" data-cdused="${esc(m.c.key)}|${m.i}">I use this</button></td></tr>`).join("")}</table>` : ""}
+    ${tips.length ? `<h3 class="mh">Ideas</h3><ul class="tips">${tips.map((t) => `<li>${t}</li>`).join("")}</ul>` : ""}
+    <p class="s" style="margin-top:12px;font-size:12px">Card terms are general information from issuer and review sites, checked ${fmtDay(CK)}, and can change. Each card's drawer links its source, and you can change any value. This isn't financial advice. Closing a card lowers your total available credit, which raises how much of it you use, and can shorten your credit history, so a no-fee card often costs nothing to keep.</p>`;
+}
+function openCard(key) {
+  const c = cardList().find((x) => x.key === key); if (!c) return; cardStats([c]);
+  const t = c.terms, v = cardVerdict(c), opts = Object.entries(CARD_CAT).map(([id, x]) => `<option value="${id}" ${id === c.product ? "selected" : ""}>${esc(x.n)}</option>`).join("");
+  const rates = Object.entries(t.rates).map(([k, r]) => `${TAG_NAME[k] ?? k} ${r}${t.cpp !== 1 ? "x" : "%"}`).join(", ");
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${esc(c.issuer || "")}${c.mask ? " ··" + esc(c.mask) : ""}</div><h3>${esc(c.name)}</h3></div>${xBtn}</div>
+    ${v.why ? `<div class="nudge card" style="margin:10px 0"><div><b>${esc(v.t)}</b><div class="s">${esc(v.why)}</div></div></div>` : ""}
+    <label class="f">Which card is this?<select id="cdProd">${c.product ? "" : `<option value="">Pick a card</option>`}${opts}</select></label>
+    ${c.a ? "" : `<label class="f">Name<input id="cdName" value="${esc(c.name || "")}"></label><label class="f">Bank<input id="cdIss" value="${esc(c.issuer || "")}" placeholder="Comenity, TD, Synchrony"></label><label class="f">Last 4 digits<input id="cdMask" value="${esc(c.mask || "")}" inputmode="numeric" maxlength="4"></label><label class="f">Credit limit<input id="cdLim" value="${esc(c.limit ?? "")}" inputmode="decimal"></label><label class="f">Balance now<input id="cdBal" value="${esc(c.bal || "")}" inputmode="decimal"></label><label class="f">Last used<input id="cdLast" type="date" value="${esc(c.row.last_used || "")}"></label><label class="f">Belongs to<select id="cdEnt">${entOpts(c.ent || "personal")}</select></label>`}
+    <label class="f">Annual fee<input id="cdFee" value="${esc(t.fee ?? 0)}" inputmode="decimal"></label>
+    <label class="f">Fee posts in<select id="cdFeeM"><option value="">Not sure</option>${range("2026-01-15", "2026-12-15").filter((d) => d.endsWith("-15")).map((d, i) => `<option value="${i + 1}" ${c.feeMonth === i + 1 ? "selected" : ""}>${new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })}</option>`).join("")}</select></label>
+    <div class="s" style="margin-top:12px"><b>Rewards</b><br>${esc(rates || "No bonus categories")}; ${t.base ?? 0}${t.cpp !== 1 ? "x" : "%"} on everything else${t.cpp !== 1 ? `, points valued at ${t.cpp}¢` : ""}.${t.note ? " " + esc(t.note) : ""}</div>
+    ${(t.benefits ?? []).length ? `<div class="s" style="margin-top:12px"><b>Benefits</b></div>${t.benefits.map((b, i) => `<label class="chk2" style="margin-top:6px"><input type="checkbox" data-cdb="${i}" ${c.row.used?.[i] ? "checked" : ""}>${esc(b.t)}${b.v ? ` <span class="s" style="display:inline">· about ${money(b.v)} a year</span>` : ""}</label>`).join("")}<div class="s" style="font-size:12px;margin-top:4px">Tick the ones you use.</div>` : ""}
+    <label class="f">Notes<input id="cdNote" value="${esc(c.row.note || "")}" placeholder="Retention offer, product change, and so on"></label>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="cdSave" data-key="${esc(c.key)}">Save</button>${c.a ? "" : `<button class="btn ghost" id="cdClose" data-key="${esc(c.key)}">Mark as closed</button>`}</div><div class="s" id="cdMsg" style="margin-top:8px"></div>
+    <p class="s" style="margin-top:14px;font-size:12px">${t.src ? `Terms from <a href="${esc(t.src)}" target="_blank" rel="noopener">${esc(new URL(t.src).hostname.replace(/^www\./, ""))}</a>, checked ${fmtDay(c.row.terms?.checked || CK)}. ` : ""}Check the issuer's site for the current terms.</p>`);
+}
+async function saveCardForm(key, closed) {
+  const c = cardList().find((x) => x.key === key); if (!c) return;
+  const num = (id) => { const v = $(id)?.value.trim(); return v === "" || v == null ? null : Number(v.replace(/[$,]/g, "")); };
+  const prod = $("cdProd").value || null, base = CARD_CAT[prod] ?? CARD_CAT.other, fee = num("cdFee");
+  const used = {}; document.querySelectorAll("#ev [data-cdb]").forEach((b) => { if (b.checked) used[b.dataset.cdb] = true; });
+  const terms = prod === c.product ? { ...(c.row.terms ?? {}) } : {}; if (fee != null && fee !== base.fee) terms.fee = fee; else delete terms.fee; if (Object.keys(terms).length) terms.checked = today();
+  const row = { ...c.row, id: c.row.id?.startsWith("a_") ? newId() : c.row.id, product: prod, fee_month: num("cdFeeM"), used, note: $("cdNote").value.trim() || null, terms: Object.keys(terms).length ? terms : null };
+  if (!c.a) Object.assign(row, { manual: true, name: $("cdName").value.trim() || base.n, issuer: $("cdIss").value.trim() || null, mask: $("cdMask").value.trim() || null, credit_limit: num("cdLim"), balance: num("cdBal"), last_used: $("cdLast").value || null, entity_id: $("cdEnt").value, closed: !!closed });
+  const err = await saveCard(row); if (err) { $("cdMsg").textContent = err; return; }
+  closeEv(); drawCards();
+}
+function addCardByHand() { const id = newId(); CD.draft = id; CD.rows.push({ id, manual: true, name: "", product: null, used: {}, entity_id: "personal" }); openCard(id); }
+document.addEventListener("click", (e) => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest("#cdAdd")) return addCardByHand();
+  if (t.closest("#cdConnect")) return connectBank();
+  if (t.id === "cdSave") return saveCardForm(t.dataset.key);
+  if (t.id === "cdClose") return saveCardForm(t.dataset.key, true);
+  const u = t.closest("[data-cdused]"); if (u) { const [key, i] = u.dataset.cdused.split("|"), c = cardList().find((x) => x.key === key); if (!c) return; const row = { ...c.row, id: c.row.id?.startsWith("a_") ? newId() : c.row.id, product: c.product, used: { ...(c.row.used ?? {}), [i]: true } }; saveCard(row).then(drawCards); return; }
+  const cd = t.closest("[data-card]"); if (cd) return openCard(cd.dataset.card);
+});
+// a short, plain summary for Ask, so card and subscription questions get real answers
+function cardsSummary() {
+  if (!MZ.loaded || !CD.loaded) return "";
+  const cards = cardList(); if (!cards.length) return ""; cardStats(cards);
+  const rec = PZ.loaded ? recurring(flowRows().out).slice(0, 25) : [];
+  return "Credit cards (last 12 months): " + cards.map((c) => `${c.name} ··${c.mask || ""} [${CARD_CAT[c.product]?.n ?? "unknown product"}; ${entName(c.ent)}; fee $${c.terms.fee || 0}; spent $${Math.round(c.spend)}; rewards about $${Math.round(c.earned)}; last used ${c.lastUse || "unknown"}; ${c.limit ? Math.round(Math.max(0, c.bal) / c.limit * 100) + "% of limit used" : ""}; benefits not ticked as used: ${(c.terms.benefits ?? []).filter((b, i) => b.v && !c.row.used?.[i]).map((b) => b.t).join("; ") || "none"}]`).join(" | ")
+    + (rec.length ? "\nMonthly repeating charges: " + rec.map((r) => `${r.who} $${r.amount.toFixed(2)}/mo (${entName(r.ent)})`).join("; ") : "");
+}
+
 function drawMoney() {
   if ($("mWho").options.length < 2) $("mWho").innerHTML = `<option value="all">Everyone</option>` + S.ents.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
   if (!MZ.loaded || !PZ.loaded) { $("mAcc").innerHTML = `<div class="empty">Loading…</div>`; Promise.all([loadMZ(), loadPZ()]).then(drawMoney).catch((e) => $("mAcc").innerHTML = `<div class="empty">${esc(e.message)}</div>`); return; }
-  drawAccounts(); drawPB(); drawFlow(); drawInvest(); drawPatterns(); drawOvFin();
+  drawAccounts(); drawPB(); drawCards(); drawFlow(); drawInvest(); drawPatterns(); drawOvFin();
 }
 function drawOvFin() {
   const el = $("ovFin"); if (!el || !MZ.loaded || !MZ.accts.length) return;
@@ -3275,7 +3460,7 @@ $("f2").onsubmit = async (e) => {
 
 // ---------- ask ----------
 const ASK = SB + "/functions/v1/profitist-ask";
-const CHIPS = ["How much of my Elise Galleria sales were from other vendors?", "How much did we give away this month?", "Which products sold best in the last 30 days?", "Compare Fur Elise Pets and Elise Galleria sales this month.", "How are Chewy orders trending?", "What were my sales by channel last month?"];
+const CHIPS = ["How can I get more out of my credit cards?", "Which subscriptions could I cut?", "How much of my Elise Galleria sales were from other vendors?", "How much did we give away this month?", "Which products sold best in the last 30 days?", "Compare Fur Elise Pets and Elise Galleria sales this month.", "How are Chewy orders trending?", "What were my sales by channel last month?"];
 const hist = [];
 function md(t) {
   const lines = esc(t).split("\n"); let out = "", list = false, table = [];
@@ -3303,8 +3488,9 @@ async function ask(q) {
   try {
     if (DEMO) { await new Promise((r) => setTimeout(r, 900)); answer = "**$685.48 of Elise Galleria's net sales came from other vendors**, about 13.5% of $5,059.47.\n- Furlou: $117.30\n- Catenary Home: $95.62\n- Ramona For You: $83.20\n\nOctober 8 to December 7, 2026."; }
     else {
+      if (/card|reward|subscri|benefit|annual fee|cancel|points|miles/i.test(q)) { await Promise.all([loadMZ(), loadPZ()]).catch(() => {}); await loadCards().catch(() => {}); }
       const { data } = await sb.auth.getSession();
-      const r = await fetch(ASK, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + data.session?.access_token }, body: JSON.stringify({ question: q, history: hist.slice(-6) }) });
+      const r = await fetch(ASK, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + data.session?.access_token }, body: JSON.stringify({ question: q, history: hist.slice(-6), notes: cardsSummary() }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error || "Something went wrong. Try again in a minute.");
       answer = j.answer; used = j.used;
     }
