@@ -1777,6 +1777,414 @@ function openBuy(bid) {
   draw();
 }
 
+// ---------- stock journey math (backend/journey/journey-lib.js) ----------
+
+const STAGES = [
+  ["production", "In production"], ["ready", "Ready to ship"], ["in_transit", "In transit"],
+  ["at_port", "At the port"], ["at_warehouse", "At the warehouse"], ["selling", "Selling"], ["sold_out", "Sold out"],
+];
+const MODES = { express: "Express courier", air: "Air freight", sea_lcl: "Sea, shared container (LCL)", sea_fcl: "Sea, full container (FCL)" };
+
+// US entry fees, fiscal 2027 (from Oct 1, 2026). Source: Federal Register 2026-15530.
+const MPF = { rate: 0.003464, min: 34.58, max: 670.86, formalOver: 2500, informal: 0 };
+const HMF = 0.00125; // ocean shipments only
+// Section 301 list add-ons by list (on top of the 12.5% base layer that replaced Section 122 on July 24, 2026).
+const S301_LISTS = { none: 0, "1": 0.25, "2": 0.25, "3": 0.25, "4A": 0.075 };
+
+const jn = (x) => Number(x) || 0;
+const jr2 = (x) => Math.round(x * 100) / 100;
+
+// Spread a batch's extra costs (freight, duty, fees, samples, packaging) over its product lines.
+// how: "value" (by line amount), "units" (by qty), or "volume" (by cbm per line; falls back to value).
+// Returns [{ product_id, qty, unit_cost, total }] in USD.
+function spreadLanded(lines, { fx = 1, how = "value" } = {}) {
+  const prods = lines.filter((l) => l.kind === "product" && jn(l.qty) > 0);
+  const extra = lines.filter((l) => l.kind !== "product").reduce((a, l) => a + jn(l.amount), 0);
+  const weightOf = (l) => how === "units" ? jn(l.qty) : how === "volume" && prods.every((p) => jn(p.cbm) > 0) ? jn(l.cbm) : jn(l.amount);
+  const wTot = prods.reduce((a, l) => a + weightOf(l), 0);
+  return prods.map((l) => {
+    const total = (jn(l.amount) + (wTot ? extra * weightOf(l) / wTot : 0)) * jn(fx || 1);
+    return { product_id: l.product_id ?? null, description: l.description ?? "", qty: jn(l.qty), total: jr2(total), unit_cost: jr2(total / jn(l.qty)) };
+  });
+}
+
+// Active duty layers on a day for a product, from owner-kept rows:
+// [{ id, label, origin, hts_prefix, rate, starts_on, ends_on }] ; hts_prefix "" matches every code.
+function layersFor(layers, { hts = "", origin = "CN", day }) {
+  const code = String(hts).replace(/\D/g, "");
+  return layers.filter((l) => (!l.origin || l.origin === origin)
+    && (!l.hts_prefix || code.startsWith(String(l.hts_prefix).replace(/\D/g, "")))
+    && (!l.starts_on || l.starts_on <= day) && (!l.ends_on || l.ends_on >= day));
+}
+
+// Duty estimate for one shipment line set.
+// items: [{ value, base_rate, s301_list, hts }] (value = customs value in USD, usually the factory price)
+// opts: { mode, day, layers }
+function dutyEstimate(items, { mode = "sea_lcl", day = new Date().toISOString().slice(0, 10), layers = [] } = {}) {
+  const rows = [];
+  let value = 0, duty = 0;
+  for (const it of items) {
+    const v = jn(it.value); value += v;
+    const parts = [{ label: "Base rate (HTS)", rate: jn(it.base_rate) }];
+    for (const l of layersFor(layers, { hts: it.hts, origin: it.origin ?? "CN", day })) parts.push({ label: l.label, rate: jn(l.rate) });
+    const s = S301_LISTS[it.s301_list ?? "none"] ?? 0;
+    if (s) parts.push({ label: `Section 301 List ${it.s301_list}`, rate: s });
+    const rate = parts.reduce((a, p) => a + p.rate, 0);
+    duty += v * rate;
+    rows.push({ hts: it.hts ?? "", value: v, rate, duty: jr2(v * rate), parts });
+  }
+  const formal = value > MPF.formalOver;
+  const mpf = formal ? Math.min(MPF.max, Math.max(MPF.min, value * MPF.rate)) : MPF.informal;
+  const hmf = mode.startsWith("sea") ? value * HMF : 0;
+  return { rows, value: jr2(value), duty: jr2(duty), mpf: jr2(mpf), hmf: jr2(hmf), total: jr2(duty + mpf + hmf), formal };
+}
+
+// Compare shipping options for a planned order.
+// quotes: [{ mode, total, days, cbm, weight_kg, quoted_on }] (past quotes or benchmarks)
+// order: { units, value, cbm, weight_kg, unitPrice (sale price), dailySales }
+// Scales each quote by volume (sea) or weight (air, express) when sizes are known; cash cost = goods value tied up while in transit at 1% a month.
+function compareShippers(quotes, order) {
+  const best = {};
+  for (const q of quotes) {
+    let cost = jn(q.total);
+    if (q.mode.startsWith("sea") && jn(q.cbm) && jn(order.cbm)) cost = q.mode === "sea_fcl" ? cost : cost / jn(q.cbm) * jn(order.cbm);
+    else if (!q.mode.startsWith("sea") && jn(q.weight_kg) && jn(order.weight_kg)) cost = cost / jn(q.weight_kg) * jn(order.weight_kg);
+    const days = jn(q.days) || ({ express: 7, air: 12, sea_lcl: 40, sea_fcl: 35 })[q.mode] || 30;
+    const cash = jn(order.value) * 0.01 * days / 30;
+    const missed = order.dailySales && order.daysOfStockLeft != null ? Math.max(0, days - jn(order.daysOfStockLeft)) * jn(order.dailySales) * jn(order.unitMargin) : 0;
+    const all = cost + cash + missed;
+    const row = { mode: q.mode, freight: jr2(cost), days, cash: jr2(cash), missed: jr2(missed), total: jr2(all), per_unit: order.units ? jr2(all / order.units) : null, from: q.quoted_on ?? null };
+    if (!best[q.mode] || row.total < best[q.mode].total) best[q.mode] = row;
+  }
+  return Object.values(best).sort((a, b) => a.total - b.total);
+}
+
+// Weeks of stock left and when to reorder.
+// { onHand, inbound, dailySales, leadDays, safetyDays }
+function reorder({ onHand = 0, inbound = 0, dailySales = 0, leadDays = 60, safetyDays = 14 }) {
+  const have = jn(onHand) + jn(inbound);
+  if (!(dailySales > 0)) return { daysLeft: null, orderInDays: null, status: "no_sales" };
+  const daysLeft = have / dailySales;
+  const orderInDays = Math.floor(daysLeft - leadDays - safetyDays);
+  const status = orderInDays <= 0 ? "order_now" : orderInDays <= 14 ? "order_soon" : "ok";
+  return { daysLeft: Math.round(daysLeft), orderInDays, status, suggestUnits: Math.ceil(dailySales * (leadDays + safetyDays + 90) - have) };
+}
+
+// Lead time from past batches: median days from ordered_on to received_on.
+function leadTime(purchases, fallback = 60) {
+  const d = purchases.filter((p) => p.ordered_on && p.received_on && p.received_on >= p.ordered_on)
+    .map((p) => (Date.parse(p.received_on) - Date.parse(p.ordered_on)) / 864e5).sort((a, b) => a - b);
+  if (!d.length) return fallback;
+  return Math.round(d.length % 2 ? d.at((d.length - 1) / 2) : (d.at(d.length / 2 - 1) + d.at(d.length / 2)) / 2);
+}
+
+// 3PL vs packing yourself, per month.
+// { orders, unitsPerOrder, hoursPerOrder, hourValue, homeSupplies, plPick, plExtraUnit, plStorage, plMonthlyMin, plReceiving }
+function threePL(i) {
+  const orders = jn(i.orders), upo = Math.max(1, jn(i.unitsPerOrder) || 1);
+  const self = orders * (jn(i.hoursPerOrder) * jn(i.hourValue) + jn(i.homeSupplies));
+  const pl = Math.max(jn(i.plMonthlyMin), orders * (jn(i.plPick) + Math.max(0, upo - 1) * jn(i.plExtraUnit)) + jn(i.plStorage) + jn(i.plReceiving));
+  const perOrderSelf = jn(i.hoursPerOrder) * jn(i.hourValue) + jn(i.homeSupplies), perOrderPl = jn(i.plPick) + Math.max(0, upo - 1) * jn(i.plExtraUnit);
+  const fixed = jn(i.plStorage) + jn(i.plReceiving);
+  let breakEven = null;
+  if (perOrderSelf > perOrderPl) breakEven = Math.max(Math.ceil(fixed / (perOrderSelf - perOrderPl)), Math.ceil(jn(i.plMonthlyMin) / perOrderSelf));
+  return { self: jr2(self), pl: jr2(pl), saves: jr2(self - pl), breakEven };
+}
+
+// ---------- stock journey: follows each supplier order from the factory to the last sale (The Stockist, inside The Profitist) ----------
+// Needs journey-lib.js pasted above it (without "export"). Estimates only; reads everything, writes only Profitist tables.
+const JF = SB + "/functions/v1/profitist-journey";
+const JZ = { loaded: false, j: [], ev: [], partners: [], quotes: [], hts: [], layers: [], view: "batches" };
+const STAGE = Object.fromEntries(STAGES);
+const jPct = (x) => (Math.round(Number(x) * 1000) / 10) + "%";
+const PKIND = { factory: "Factory", trading_company: "Trading company", agent: "Sourcing agent", forwarder: "Freight forwarder", broker: "Customs broker", "3pl": "3PL or warehouse", other: "Other" };
+const jPill = (s) => `<span class="pill" style="background:${s === "selling" || s === "at_warehouse" ? "#E3F0E8;color:var(--up)" : s === "sold_out" ? "var(--soft);color:var(--mute)" : s === "at_port" || s === "in_transit" ? "#F6EBD6;color:#8A5A12" : "var(--soft);color:var(--ink)"}">${esc(STAGE[s] ?? s)}</span>`;
+async function jCall(body) {
+  const { data: { session } } = await sb.auth.getSession();
+  return fetch(JF, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + session?.access_token }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({ error: "Network problem" }));
+}
+async function loadJZ(force) {
+  if (JZ.loaded && !force) return;
+  if (!PZ.loaded) await loadPZ();
+  if (DEMO) { demoJZ(); JZ.loaded = true; return; }
+  const q = (t, o) => { let x = sb.from(t).select("*"); if (o) x = x.order(o, { ascending: false }); return x.then((r) => r.data ?? []); };
+  const [j, ev, partners, quotes, hts, layers] = await Promise.all([q("profitist_journey"), q("profitist_journey_events", "at"), q("profitist_partners"), q("profitist_freight_quotes", "quoted_on"), q("profitist_hts"), q("profitist_duty_layers")]);
+  Object.assign(JZ, { j, ev, partners, quotes, hts, layers, loaded: true });
+}
+function demoJZ() {
+  const t = today(), b = PZ.purch;
+  JZ.partners = [{ id: "f1", kind: "factory", name: "Yiwu Petbright Co.", city: "Yiwu", country: "CN", makes: "Plush toys" }, { id: "w1", kind: "forwarder", name: "Harbor Line Logistics", city: "Shenzhen", country: "CN", makes: "" }];
+  JZ.j = b.map((x, i) => ({ purchase_id: x.id, stage: i === 0 ? "selling" : "in_transit", ship_mode: i === 0 ? "air" : "sea_lcl", factory_id: "f1", forwarder_id: "w1", eta: i ? addDays(t, 12) : null, cartons: 12, cbm: 1.4, weight_kg: 180, spread: "value", landed_final: i === 0, container_no: i ? "MSKU1234565" : "", bill_of_lading: "", carrier_scac: i ? "MAEU" : "", tracking_no: "", last_event: i ? "On the water, due in 12 days" : "", notes: "" }));
+  JZ.ev = b.slice(1).map((x) => ({ purchase_id: x.id, at: addDays(t, -9) + "T08:00:00Z", stage: "in_transit", source: "supplier", note: "Loaded at Ningbo, 12 cartons" }));
+  JZ.quotes = [{ id: "q1", mode: "air", total: 520, weight_kg: 180, days: 10, quoted_on: addDays(t, -150) }, { id: "q2", mode: "sea_lcl", total: 610, cbm: 1.4, days: 38, quoted_on: addDays(t, -60) }, { id: "q3", mode: "express", total: 980, weight_kg: 180, days: 6, quoted_on: addDays(t, -60) }];
+  JZ.hts = PZ.prods.slice(0, 2).map((p) => ({ product_id: p.id, hts_code: "9503.00.0073", hts_text: "Stuffed toys", base_rate: 0, s301_list: "4A", origin: "CN", checked_on: t }));
+  JZ.layers = [{ id: "l1", label: "Section 301 base layer (replaced Section 122)", origin: "CN", hts_prefix: "", rate: 0.125, starts_on: "2026-07-24", source_url: "https://zonos.com/us-tariff-updates", checked_on: "2026-12-07" }];
+}
+const jOf = (bid) => JZ.j.find((x) => x.purchase_id === bid) ?? { purchase_id: bid, stage: "production", spread: "value" };
+const partner = (id) => JZ.partners.find((p) => p.id === id);
+const plinesOf = (bid) => PZ.plines.filter((l) => l.purchase_id === bid);
+const prodName = (id) => { const p = PZ.prods.find((x) => x.id === id); return p ? p.product_title + (p.variant_title ? " · " + p.variant_title : "") : ""; };
+const units = (bid) => plinesOf(bid).filter((l) => l.kind === "product").reduce((a, l) => a + Number(l.qty || 0), 0);
+const htsOf = (pid) => JZ.hts.find((h) => h.product_id === pid);
+
+// sales per variant per day (last 60 days), and per channel (last 30)
+function jSales() {
+  const since60 = addDays(today(), -60), since30 = addDays(today(), -30), per = new Map(), ch = new Map();
+  for (const l of PZ.lines) {
+    if (!(l.kind === "sale" || l.kind === "chewy") || l.day < since60) continue;
+    const k = l.variant_id || ("sku:" + l.business_id + ":" + l.sku), q = Number(l.qty) || 0;
+    per.set(k, (per.get(k) ?? 0) + q);
+    if (l.day >= since30) { const c = ch.get(k) ?? {}; const name = l.kind === "chewy" ? "Chewy" : (l.channel || bizName(l.business_id) || "Store"); c[name] = (c[name] ?? 0) + q; ch.set(k, c); }
+  }
+  return { daily: (k) => (per.get(k) ?? 0) / 60, channels: (k) => ch.get(k) ?? {} };
+}
+
+function drawJourney() {
+  const host = $("jr"); if (!host) return;
+  if (!JZ.loaded) { host.innerHTML = `<div class="note">Loading the stock journey…</div>`; loadJZ().then(drawJourney).catch((e) => host.innerHTML = `<div class="note">${esc(e.message)}. The journey tables may not be set up yet.</div>`); return; }
+  const live = PZ.purch.filter((b) => b.status !== "canceled");
+  const onWay = live.filter((b) => ["production", "ready", "in_transit", "at_port"].includes(jOf(b.id).stage));
+  const tabs = [["batches", "Batches"], ["stock", "Stock and reorders"], ["duties", "Duties"], ["ship", "Shipping compare"], ["pl", "3PL check"], ["people", "People"]];
+  let body = "";
+  if (JZ.view === "batches") body = jBatches(live);
+  if (JZ.view === "stock") body = jStock();
+  if (JZ.view === "duties") body = jDuties();
+  if (JZ.view === "ship") body = jShip();
+  if (JZ.view === "pl") body = jPL();
+  if (JZ.view === "people") body = jPeople();
+  host.innerHTML = `<div class="row2" style="margin-top:0"><div class="seg" id="jrTabs">${tabs.map(([k, v]) => `<button data-jv="${k}" class="${JZ.view === k ? "on" : ""}">${v}</button>`).join("")}</div><small style="color:var(--mute)">${int(onWay.length)} on the way · ${int(onWay.reduce((a, b) => a + units(b.id), 0))} units</small></div>${body}`;
+  $("jrTabs").onclick = (e) => { const b = e.target.closest("[data-jv]"); if (b) { JZ.view = b.dataset.jv; drawJourney(); } };
+  host.querySelectorAll("[data-jb]").forEach((el) => el.onclick = () => openJourney(el.dataset.jb));
+  host.querySelectorAll("[data-jh]").forEach((el) => el.onclick = () => openHts(el.dataset.jh));
+  host.querySelectorAll("[data-jp]").forEach((el) => el.onclick = () => openPartner(el.dataset.jp));
+  if (JZ.view === "ship") wireShip();
+  if (JZ.view === "pl") wirePL();
+  if ($("jrAddP")) $("jrAddP").onclick = () => openPartner();
+  if ($("jrLayers")) $("jrLayers").onclick = () => openLayers();
+}
+
+function landedFor(bid) {
+  const b = PZ.purch.find((x) => x.id === bid), j = jOf(bid);
+  return spreadLanded(plinesOf(bid), { fx: Number(b?.fx_to_usd) || 1, how: j.spread || "value" });
+}
+function jBatches(live) {
+  if (!live.length) return `<div class="note">No supplier orders yet. Add one with "Add an Alibaba order" above, and it shows up here.</div>`;
+  const order = ["at_port", "in_transit", "ready", "production", "at_warehouse", "selling", "sold_out"];
+  const rows = [...live].sort((a, b) => order.indexOf(jOf(a.id).stage) - order.indexOf(jOf(b.id).stage) || String(b.ordered_on).localeCompare(String(a.ordered_on)));
+  return `<div class="tw" style="margin-top:10px"><table><tr><th>Order</th><th>Where</th><th>Units</th><th>Landed per unit</th><th>Next</th></tr>${rows.slice(0, 80).map((b) => {
+    const j = jOf(b.id), L = landedFor(b.id), u = L.reduce((a, x) => a + x.qty, 0), tot = L.reduce((a, x) => a + x.total, 0);
+    const next = j.stage === "at_port" && j.last_free_day ? `Pick up by ${fmtDay(j.last_free_day)}` : j.eta && ["ready", "in_transit"].includes(j.stage) ? `Due ${fmtDay(j.eta)}` : j.ready_on && j.stage === "production" ? `Ready ${fmtDay(j.ready_on)}` : j.last_event || "";
+    return `<tr data-jb="${esc(b.id)}" style="cursor:pointer"><td>${esc(b.supplier || "Supplier")}<small style="display:block;color:var(--mute)">${b.ordered_on ? fmtDay(b.ordered_on) : ""}${b.order_ref ? " · " + esc(b.order_ref) : ""}</small></td><td>${jPill(j.stage)}</td><td class="num">${int(u)}</td><td class="num">${u ? usd(tot / u, 2) : "–"}${j.landed_final ? "" : `<span class="chipS est">Estimate</span>`}</td><td><small>${esc(next)}</small></td></tr>`;
+  }).join("")}</table></div><div class="note">Landed per unit = factory price plus freight, duties, fees, samples, and packaging, spread across the order. It stays an estimate until you mark the final bills in.</div>`;
+}
+
+function openJourney(bid) {
+  const b = PZ.purch.find((x) => x.id === bid); if (!b) return;
+  const j = { ...jOf(bid) }, L = landedFor(bid), ev = JZ.ev.filter((e) => e.purchase_id === bid).slice(0, 12);
+  const pl = plinesOf(bid), extra = (k) => pl.filter((l) => l.kind === k).reduce((a, l) => a + Number(l.amount || 0), 0) * (Number(b.fx_to_usd) || 1);
+  const dutyItems = pl.filter((l) => l.kind === "product" && l.product_id).map((l) => { const h = htsOf(l.product_id); return h ? { value: Number(l.amount) * (Number(b.fx_to_usd) || 1), base_rate: Number(h.base_rate), s301_list: h.s301_list, hts: h.hts_code, origin: h.origin } : null; });
+  const dEst = dutyItems.every(Boolean) && dutyItems.length ? dutyEstimate(dutyItems, { mode: j.ship_mode || "sea_lcl", day: j.shipped_on || today(), layers: JZ.layers }) : null;
+  const opt = (kind, sel) => `<option value="">Not set</option>` + JZ.partners.filter((p) => kind.includes(p.kind)).map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  openDrawer(`<div class="evtop"><div><h3>${esc(b.supplier || "Supplier order")}</h3><div class="evsum">${b.ordered_on ? "Ordered " + fmtDay(b.ordered_on) : ""}${b.order_ref ? " · " + esc(b.order_ref) : ""} · ${int(units(bid))} units</div></div>${xBtn}</div>
+  <h4>Where it is</h4><div class="seg" id="jSt" style="flex-wrap:wrap">${STAGES.map(([k, v]) => `<button data-s="${k}" class="${j.stage === k ? "on" : ""}">${v}</button>`).join("")}</div>
+  ${j.last_event ? `<div class="s">${esc(j.last_event)}${j.last_free_day ? ` · last free day at the port ${fmtDay(j.last_free_day)}` : ""}</div>` : ""}
+  <div class="row2"><label class="f">Shipping<select id="jMode"><option value="">Not set</option>${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${j.ship_mode === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label class="f">Spread extra costs by<select id="jSpread">${[["value", "Value"], ["units", "Units"], ["volume", "Volume (needs carton sizes)"]].map(([k, v]) => `<option value="${k}" ${j.spread === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
+  <div class="row2"><label class="f">Factory or seller<select id="jFac">${opt(["factory", "trading_company", "agent"], j.factory_id)}</select></label><label class="f">Forwarder<select id="jFwd">${opt(["forwarder"], j.forwarder_id)}</select></label></div>
+  <div class="row2"><label class="f">Ready<input id="jReady" type="date" value="${j.ready_on ?? ""}"></label><label class="f">Shipped<input id="jShip" type="date" value="${j.shipped_on ?? ""}"></label></div>
+  <div class="row2"><label class="f">Due<input id="jEta" type="date" value="${j.eta ?? ""}"></label><label class="f">Arrived<input id="jArr" type="date" value="${j.arrived_on ?? ""}"></label></div>
+  <div class="row2"><label class="f">Cartons<input id="jCt" type="number" min="0" value="${j.cartons ?? ""}"></label><label class="f">Volume (m³) and weight (kg)<span style="display:flex;gap:6px"><input id="jCbm" type="number" min="0" step="0.01" value="${j.cbm ?? ""}" placeholder="m³"><input id="jKg" type="number" min="0" step="0.1" value="${j.weight_kg ?? ""}" placeholder="kg"></span></label></div>
+  <div class="row2"><label class="f">Bill of lading or container<span style="display:flex;gap:6px"><input id="jBl" value="${esc(j.bill_of_lading ?? "")}" placeholder="Bill of lading"><input id="jCn" value="${esc(j.container_no ?? "")}" placeholder="Container"></span></label><label class="f">Shipping line code and courier tracking<span style="display:flex;gap:6px"><input id="jScac" value="${esc(j.carrier_scac ?? "")}" placeholder="SCAC" maxlength="4" style="max-width:80px"><input id="jTrk" value="${esc(j.tracking_no ?? "")}" placeholder="Tracking number"></span></label></div>
+  <label class="f">Notes<input id="jNotes" value="${esc(j.notes ?? "")}"></label>
+  <label class="chk2" style="margin-top:10px;display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="jFinal" ${j.landed_final ? "checked" : ""} style="width:auto">All freight, duty, and fee bills are in (landed cost is final)</label>
+  <div class="btns"><button class="btn" id="jSave">Save</button><button class="btn ghost" id="jLink">Copy supplier link</button><button class="btn ghost" id="jTrack">Track container</button><button class="btn ghost" id="jCosts">Edit costs</button></div><div class="s" id="jMsg"></div>
+  <h4>Landed cost per unit</h4>${L.length ? `<div class="tw"><table><tr><th>Product</th><th>Units</th><th>Per unit</th><th>Total</th></tr>${L.map((x) => `<tr><td>${esc(prodName(x.product_id) || x.description || "Product")}</td><td class="num">${int(x.qty)}</td><td class="num">${usd(x.unit_cost, 2)}</td><td class="num">${usd(x.total, 2)}</td></tr>`).join("")}</table></div>` : `<div class="item">Add the product lines with "Edit costs" to see landed cost.</div>`}
+  <div class="item">Freight ${usd(extra("freight"), 2)} · Duties ${usd(extra("duty"), 2)} · Fees ${usd(extra("fees"), 2)}${dEst ? `<small style="display:block;color:var(--mute);margin-top:4px">Duty estimate from your HTS codes: ${usd(dEst.total, 2)} (duty ${usd(dEst.duty, 2)}, processing fee ${usd(dEst.mpf, 2)}${dEst.hmf ? `, harbor fee ${usd(dEst.hmf, 2)}` : ""}). ${extra("duty") ? `Your duty line is ${usd(extra("duty"), 2)}.` : "Add it as a duty line until the real bill arrives."} An estimate, so confirm with your broker.</small>` : `<small style="display:block;color:var(--mute);margin-top:4px">Set HTS codes in Duties to see a duty estimate.</small>`}</div>
+  ${ev.length ? `<h4>History</h4>${ev.map((e) => `<div class="item">${esc(e.note || STAGE[e.stage] || "")}<small style="display:block;color:var(--mute)">${fmtDay(String(e.at).slice(0, 10))} · ${e.source === "supplier" ? "From the supplier" : e.source === "tracking" ? "From tracking" : "You"}</small></div>`).join("")}` : ""}`);
+  $("jSt").onclick = (e) => { const x = e.target.closest("[data-s]"); if (!x) return; j.stage = x.dataset.s; $("jSt").querySelectorAll("[data-s]").forEach((y) => y.classList.toggle("on", y === x)); };
+  $("jCosts").onclick = () => openBuy(bid);
+  $("jSave").onclick = async () => {
+    const v = (id) => $(id).value.trim(), nOr = (id) => v(id) === "" ? null : Number(v(id));
+    const row = { purchase_id: bid, stage: j.stage, ship_mode: v("jMode") || null, spread: v("jSpread"), factory_id: v("jFac") || null, forwarder_id: v("jFwd") || null, ready_on: v("jReady") || null, shipped_on: v("jShip") || null, eta: v("jEta") || null, arrived_on: v("jArr") || null, cartons: nOr("jCt"), cbm: nOr("jCbm"), weight_kg: nOr("jKg"), bill_of_lading: v("jBl").toUpperCase(), container_no: v("jCn").toUpperCase(), carrier_scac: v("jScac").toUpperCase(), tracking_no: v("jTrk"), notes: v("jNotes"), landed_final: $("jFinal").checked, updated_at: new Date().toISOString() };
+    const was = jOf(bid).stage;
+    if (!DEMO) {
+      const exists = JZ.j.some((x) => x.purchase_id === bid);
+      const r = exists ? await sb.from("profitist_journey").update(row).eq("purchase_id", bid) : await sb.from("profitist_journey").insert(row);
+      if (r.error) return $("jMsg").textContent = r.error.message;
+      if (was !== row.stage) await sb.from("profitist_journey_events").insert({ purchase_id: bid, stage: row.stage, source: "owner", note: STAGE[row.stage] });
+    }
+    JZ.j = [{ ...jOf(bid), ...row }, ...JZ.j.filter((x) => x.purchase_id !== bid)];
+    if (was !== row.stage) JZ.ev.unshift({ purchase_id: bid, at: new Date().toISOString(), stage: row.stage, source: "owner", note: STAGE[row.stage] });
+    drawJourney(); openJourney(bid); $("jMsg").textContent = "Saved.";
+  };
+  $("jLink").onclick = async () => {
+    if (DEMO) return $("jMsg").textContent = "In sample mode we don't make links.";
+    $("jMsg").textContent = "Making a link…";
+    const r = await jCall({ action: "link_create", purchase_id: bid });
+    if (r.error) return $("jMsg").textContent = r.error;
+    try { await navigator.clipboard.writeText(r.url); $("jMsg").textContent = "Copied. Send it to the supplier: they can mark it ready or shipped and add carton sizes and tracking, with no sign-in. It works for 120 days."; }
+    catch { $("jMsg").innerHTML = `Send this link to the supplier: <input value="${esc(r.url)}" readonly onclick="this.select()">`; }
+  };
+  $("jTrack").onclick = async () => {
+    if (DEMO) return $("jMsg").textContent = "In sample mode we don't track containers.";
+    $("jMsg").textContent = "Starting tracking…";
+    const r = await jCall({ action: "track", purchase_id: bid });
+    $("jMsg").textContent = r.error ? r.error : "Tracking started. Arrival dates and port pickup deadlines update on their own.";
+  };
+}
+
+function jStock() {
+  const S2 = jSales(), lead = leadTime(PZ.purch.filter((b) => b.status !== "canceled"));
+  const inbound = new Map(), making = new Map();
+  for (const b of PZ.purch) {
+    if (b.status === "canceled") continue;
+    const st = jOf(b.id).stage;
+    if (!["production", "ready", "in_transit", "at_port"].includes(st)) continue;
+    for (const l of plinesOf(b.id)) if (l.kind === "product" && l.product_id) { const m = st === "production" || st === "ready" ? making : inbound; m.set(l.product_id, (m.get(l.product_id) ?? 0) + Number(l.qty || 0)); }
+  }
+  const own = PZ.prods.filter((p) => p.status === "ACTIVE" && p.tracked !== false);
+  const rows = own.map((p) => {
+    const k = p.shopify_variant_id || ("sku:" + p.business_id + ":" + p.sku), d = S2.daily(k), oh = Number(p.on_hand) || 0, inb = (inbound.get(p.id) ?? 0) + (making.get(p.id) ?? 0);
+    return { p, d, oh, make: making.get(p.id) ?? 0, way: inbound.get(p.id) ?? 0, ch: S2.channels(k), r: reorder({ onHand: oh, inbound: inb, dailySales: d, leadDays: lead }) };
+  }).filter((x) => x.d > 0 || x.make || x.way);
+  const rank = { order_now: 0, order_soon: 1, ok: 2, no_sales: 3 };
+  rows.sort((a, b) => rank[a.r.status] - rank[b.r.status] || (a.r.daysLeft ?? 1e9) - (b.r.daysLeft ?? 1e9));
+  if (!rows.length) return `<div class="note">Products show up here once they sell or have an order on the way.</div>`;
+  const tag = (s) => s === "order_now" ? `<span class="pill" style="background:#F7E1DC;color:var(--down)">Order now</span>` : s === "order_soon" ? `<span class="pill" style="background:#F6EBD6;color:#8A5A12">Order soon</span>` : s === "ok" ? `<span class="pill" style="background:#E3F0E8;color:var(--up)">Fine</span>` : "";
+  return `<div class="tw" style="margin-top:10px"><table><tr><th>Product</th><th>Being made</th><th>On the way</th><th>In stock</th><th>Sold, 30 days</th><th>Days left</th><th></th></tr>${rows.slice(0, 120).map((x) => {
+    const chs = Object.entries(x.ch).sort((a, b) => b[1] - a[1]), sold = chs.reduce((a, c) => a + c[1], 0);
+    return `<tr><td>${esc(x.p.product_title)}<small style="display:block;color:var(--mute)">${esc(x.p.variant_title || bizName(x.p.business_id) || "")}</small></td><td class="num">${x.make ? int(x.make) : ""}</td><td class="num">${x.way ? int(x.way) : ""}</td><td class="num">${int(x.oh)}</td><td class="num">${int(sold)}${chs.length ? `<small style="display:block;color:var(--mute)">${chs.slice(0, 3).map(([c, q]) => esc(c) + " " + int(q)).join(", ")}</small>` : ""}</td><td class="num">${x.r.daysLeft ?? "–"}</td><td>${tag(x.r.status)}${x.r.status === "order_now" || x.r.status === "order_soon" ? `<small style="display:block;color:var(--mute)">About ${int(Math.max(0, x.r.suggestUnits))} units</small>` : ""}</td></tr>`;
+  }).join("")}</table></div><div class="note">In stock is Shopify's number from the last sync. Days left counts stock plus orders on the way at the last 60 days' pace. Order now means the stock runs out before a new order could arrive: your orders take about ${lead} days from order to arrival, plus 14 days of cushion. Wholesale shops' shelves aren't counted.</div>`;
+}
+
+function jDuties() {
+  const used = new Set(PZ.plines.filter((l) => l.kind === "product" && l.product_id).map((l) => l.product_id));
+  const prods = PZ.prods.filter((p) => used.has(p.id) || htsOf(p.id));
+  const layerTxt = JZ.layers.length ? JZ.layers.map((l) => `${esc(l.label)} ${jPct(l.rate)}`).join(", ") : "none yet";
+  return `<div class="item" style="margin-top:10px">Duty on goods from China stacks in layers: the HTS base rate, then extra layers that change with trade news, plus a customs processing fee (0.3464%, $34.58 to $670.86 per formal entry) and a harbor fee on sea shipments (0.125%). Every number here is an estimate, so confirm codes and rates with your customs broker.<small style="display:block;color:var(--mute);margin-top:4px">Extra layers you keep: ${layerTxt}. <button class="link" id="jrLayers">Edit layers</button></small></div>
+  ${prods.length ? `<div class="tw" style="margin-top:10px"><table><tr><th>Product</th><th>HTS code</th><th>Base</th><th>Section 301 list</th><th>Total rate</th><th>Checked</th></tr>${prods.slice(0, 150).map((p) => { const h = htsOf(p.id); const d = h ? dutyEstimate([{ value: 100, base_rate: Number(h.base_rate), s301_list: h.s301_list, hts: h.hts_code, origin: h.origin }], { layers: JZ.layers, day: today() }) : null; return `<tr data-jh="${esc(p.id)}" style="cursor:pointer"><td>${esc(p.product_title)}<small style="display:block;color:var(--mute)">${esc(p.variant_title || "")}</small></td><td>${h ? esc(h.hts_code) : `<button class="link">Set code</button>`}</td><td class="num">${h ? jPct(h.base_rate) : ""}</td><td>${h && h.s301_list !== "none" ? "List " + esc(h.s301_list) : h ? "None" : ""}</td><td class="num">${d ? jPct(d.rows[0].rate) : ""}</td><td><small>${h?.checked_on ? fmtDay(h.checked_on) : ""}</small></td></tr>`; }).join("")}</table></div>` : `<div class="note">Products show up here once they're linked to a supplier order.</div>`}
+  <div class="note">Total rate leaves out the two entry fees, since they're per shipment. Sources: <a href="https://hts.usitc.gov" target="_blank" rel="noopener">USITC tariff schedule</a> for base rates, <a href="https://zonos.com/us-tariff-updates" target="_blank" rel="noopener">Zonos tariff updates</a> for the China layers.</div>`;
+}
+
+function openHts(pid) {
+  const p = PZ.prods.find((x) => x.id === pid); if (!p) return;
+  const h = { ...(htsOf(pid) ?? { product_id: pid, hts_code: "", hts_text: "", base_rate: 0, s301_list: "none", origin: "CN" }) };
+  openDrawer(`<div class="evtop"><div><h3>Duty for ${esc(p.product_title)}</h3><div class="evsum">Pick the HTS code once. The base rate comes from the US tariff schedule; the Section 301 list is on your broker's entry summary or the USTR lists.</div></div>${xBtn}</div>
+  <label class="f">Search the tariff schedule<span style="display:flex;gap:6px"><input id="hQ" placeholder="For example: dog toy, pet bed, or 9503"><button class="btn ghost" id="hGo">Search</button></span></label><div id="hRes"></div>
+  <div class="row2"><label class="f">HTS code<input id="hCode" value="${esc(h.hts_code)}" placeholder="0000.00.0000"></label><label class="f">Base rate (%)<input id="hRate" type="number" step="0.1" min="0" value="${Math.round(Number(h.base_rate) * 1000) / 10}"></label></div>
+  <div class="row2"><label class="f">Section 301 list<select id="hList">${[["none", "None"], ["1", "List 1 (25%)"], ["2", "List 2 (25%)"], ["3", "List 3 (25%)"], ["4A", "List 4A (7.5%)"]].map(([k, v]) => `<option value="${k}" ${h.s301_list === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label class="f">Made in<select id="hOrig">${[["CN", "China"], ["VN", "Vietnam"], ["IN", "India"], ["US", "United States"], ["OT", "Somewhere else"]].map(([k, v]) => `<option value="${k}" ${h.origin === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
+  <label class="f">What the code covers<input id="hText" value="${esc(h.hts_text)}"></label>
+  <div class="btns"><button class="btn" id="hSave">Save</button></div><div class="s" id="hMsg"></div>`);
+  $("hGo").onclick = async () => {
+    if (DEMO) return $("hRes").innerHTML = `<div class="s">In sample mode we don't search.</div>`;
+    $("hRes").innerHTML = `<div class="s">Searching…</div>`;
+    const r = await jCall({ action: "hts_search", q: $("hQ").value });
+    if (r.error) return $("hRes").innerHTML = `<div class="s">${esc(r.error)}</div>`;
+    $("hRes").innerHTML = (r.results ?? []).map((x, i) => `<div class="item" data-hi="${i}" style="cursor:pointer"><b>${esc(x.hts)}</b> · ${esc(x.general || "rate varies")}<small style="display:block;color:var(--mute)">${esc(x.text)}</small></div>`).join("") || `<div class="s">Nothing found. Try a simpler word.</div>`;
+    $("hRes").querySelectorAll("[data-hi]").forEach((el) => el.onclick = () => { const x = r.results[+el.dataset.hi]; $("hCode").value = x.hts; $("hText").value = x.text; if (x.base_rate != null) $("hRate").value = Math.round(x.base_rate * 1000) / 10; else $("hMsg").textContent = "This code's rate isn't a simple percentage. Enter it by hand."; });
+  };
+  $("hSave").onclick = async () => {
+    const row = { product_id: pid, hts_code: $("hCode").value.trim(), hts_text: $("hText").value.trim(), base_rate: (Number($("hRate").value) || 0) / 100, s301_list: $("hList").value, origin: $("hOrig").value, checked_on: today(), updated_at: new Date().toISOString() };
+    const err = await saveRow("profitist_hts", (t) => t.upsert(row, { onConflict: "product_id" }));
+    if (err) return $("hMsg").textContent = err;
+    JZ.hts = [row, ...JZ.hts.filter((x) => x.product_id !== pid)]; drawJourney(); $("evX")?.click();
+  };
+}
+
+function openLayers() {
+  const L = JZ.layers.map((l) => ({ ...l }));
+  const draw = () => {
+    openDrawer(`<div class="evtop"><div><h3>Extra duty layers</h3><div class="evsum">Layers on top of the base rate, kept current from public notices. Each one shows when you last checked it.</div></div>${xBtn}</div>
+    ${L.map((l, i) => `<div class="item" data-li="${i}"><div class="row2" style="margin-top:0"><label class="f">Name<input data-f="label" value="${esc(l.label)}"></label><label class="f">Rate (%)<input data-f="rate" type="number" step="0.1" value="${Math.round(Number(l.rate) * 1000) / 10}"></label></div><div class="row2"><label class="f">Codes starting with (blank = all)<input data-f="hts_prefix" value="${esc(l.hts_prefix ?? "")}"></label><label class="f">Country<input data-f="origin" value="${esc(l.origin ?? "CN")}"></label></div><div class="row2"><label class="f">Starts<input data-f="starts_on" type="date" value="${l.starts_on ?? ""}"></label><label class="f">Ends<input data-f="ends_on" type="date" value="${l.ends_on ?? ""}"></label></div><label class="f">Source link<input data-f="source_url" value="${esc(l.source_url ?? "")}"></label><div class="s">Checked ${l.checked_on ? fmtDay(l.checked_on) : "never"}</div></div>`).join("")}
+    <div class="btns"><button class="btn ghost" id="lAdd">Add a layer</button><button class="btn" id="lSave">Save, checked today</button></div><div class="s" id="lMsg"></div>`);
+    $("lAdd").onclick = () => { keep(); L.push({ label: "", origin: "CN", hts_prefix: "", rate: 0, starts_on: today() }); draw(); };
+    $("lSave").onclick = async () => {
+      keep();
+      const rows = L.filter((l) => l.label).map((l) => ({ ...l, rate: Number(l.rate) || 0, starts_on: l.starts_on || null, ends_on: l.ends_on || null, checked_on: today() }));
+      if (!DEMO) for (const r of rows) { const { id, created_at, ...x } = r; const q = id ? await sb.from("profitist_duty_layers").update(x).eq("id", id) : await sb.from("profitist_duty_layers").insert(x); if (q.error) return $("lMsg").textContent = q.error.message; }
+      if (!DEMO) JZ.layers = await sb.from("profitist_duty_layers").select("*").then((r) => r.data ?? []); else JZ.layers = rows;
+      drawJourney(); $("evX")?.click();
+    };
+  };
+  const keep = () => $("ev").querySelectorAll("[data-li]").forEach((el) => { const l = L[+el.dataset.li]; el.querySelectorAll("[data-f]").forEach((f) => l[f.dataset.f] = f.dataset.f === "rate" ? (Number(f.value) || 0) / 100 : f.value.trim()); });
+  draw();
+}
+
+const SHIPIN = JSON.parse(localStorage.getItem("pf.jship") || '{"units":500,"value":2500,"cbm":2,"weight_kg":250}');
+function jShip() {
+  return `<div class="item" style="margin-top:10px">Compare ways to ship a planned order. Costs come from your own past quotes and bills, scaled to this order's size. Cash cost counts the money tied up while the goods travel (about 1% a month).</div>
+  <div class="row2" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px">${[["units", "Units"], ["value", "Goods value ($)"], ["cbm", "Volume (m³)"], ["weight_kg", "Weight (kg)"]].map(([k, v]) => `<label class="f" style="font-size:12px;color:var(--mute)">${v}<input data-sh="${k}" type="number" min="0" value="${SHIPIN[k] ?? ""}"></label>`).join("")}</div>
+  <div id="shOut"></div>
+  <h4 style="margin-top:14px">Your quotes and bills</h4>
+  ${JZ.quotes.length ? `<div class="tw"><table><tr><th>Date</th><th>Mode</th><th>Total</th><th>Size</th><th>Days</th><th></th></tr>${JZ.quotes.map((q) => `<tr><td>${fmtDay(q.quoted_on)}</td><td>${esc(MODES[q.mode])}</td><td class="num">${usd(Number(q.total))}</td><td>${q.cbm ? q.cbm + " m³" : ""}${q.cbm && q.weight_kg ? ", " : ""}${q.weight_kg ? q.weight_kg + " kg" : ""}</td><td class="num">${q.days ?? ""}</td><td><button class="link" data-qdel="${esc(q.id)}">×</button></td></tr>`).join("")}</table></div>` : `<div class="note">No quotes yet. Add the ones you have, even old ones; each one makes the compare sharper.</div>`}
+  <div class="row2" style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr auto;gap:6px;align-items:end;margin-top:8px"><select id="qMode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select><input id="qTot" type="number" min="0" placeholder="Total $"><input id="qCbm" type="number" min="0" step="0.01" placeholder="m³"><input id="qKg" type="number" min="0" placeholder="kg"><input id="qDays" type="number" min="0" placeholder="Days"><button class="btn ghost" id="qAdd">Add</button></div>`;
+}
+function wireShip() {
+  const out = () => {
+    const rows = compareShippers(JZ.quotes, { ...SHIPIN, units: Number(SHIPIN.units) || 0, value: Number(SHIPIN.value) || 0, cbm: Number(SHIPIN.cbm) || 0, weight_kg: Number(SHIPIN.weight_kg) || 0 });
+    $("shOut").innerHTML = rows.length ? `<div class="tw" style="margin-top:10px"><table><tr><th>Option</th><th>Freight</th><th>Days</th><th>Cash cost</th><th>Total</th><th>Per unit</th></tr>${rows.map((r, i) => `<tr><td>${esc(MODES[r.mode])}${i === 0 ? `<span class="chipS ready">Cheapest</span>` : ""}</td><td class="num">${usd(r.freight)}</td><td class="num">${r.days}</td><td class="num">${usd(r.cash)}</td><td class="num"><b>${usd(r.total)}</b></td><td class="num">${r.per_unit == null ? "–" : usd(r.per_unit, 2)}</td></tr>`).join("")}</table></div>` : "";
+  };
+  $("jr").querySelectorAll("[data-sh]").forEach((el) => el.oninput = () => { SHIPIN[el.dataset.sh] = Number(el.value) || 0; localStorage.setItem("pf.jship", JSON.stringify(SHIPIN)); out(); });
+  $("jr").querySelectorAll("[data-qdel]").forEach((el) => el.onclick = async () => { const err = await saveRow("profitist_freight_quotes", (t) => t.delete().eq("id", el.dataset.qdel)); if (err) return alert(err); JZ.quotes = JZ.quotes.filter((q) => q.id !== el.dataset.qdel); drawJourney(); });
+  $("qAdd").onclick = async () => {
+    const n = (id) => $(id).value === "" ? null : Number($(id).value);
+    const row = { mode: $("qMode").value, total: n("qTot"), cbm: n("qCbm"), weight_kg: n("qKg"), days: n("qDays"), quoted_on: today() };
+    if (!(row.total >= 0) || row.total == null) return;
+    let id = "q" + Date.now();
+    if (!DEMO) { const r = await sb.from("profitist_freight_quotes").insert(row).select("id").single(); if (r.error) return alert(r.error.message); id = r.data.id; }
+    JZ.quotes.unshift({ ...row, id }); drawJourney();
+  };
+  out();
+}
+
+const PLIN = JSON.parse(localStorage.getItem("pf.j3pl") || '{"orders":300,"unitsPerOrder":1.3,"hoursPerOrder":0.12,"hourValue":35,"homeSupplies":0.6,"plPick":3.25,"plExtraUnit":0.75,"plStorage":120,"plReceiving":45,"plMonthlyMin":0}');
+function jPL() {
+  const f = [["orders", "Orders a month"], ["unitsPerOrder", "Units per order"], ["hoursPerOrder", "Your hours per order"], ["hourValue", "What your hour is worth ($)"], ["homeSupplies", "Boxes and tape per order ($)"], ["plPick", "3PL per order ($)"], ["plExtraUnit", "3PL per extra unit ($)"], ["plStorage", "3PL storage a month ($)"], ["plReceiving", "3PL receiving a month ($)"], ["plMonthlyMin", "3PL monthly minimum ($)"]];
+  return `<div class="item" style="margin-top:10px">Packing orders yourself versus a 3PL, per month. Fill in a 3PL's quote; shipping labels cost about the same either way, so they're left out.</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px">${f.map(([k, v]) => `<label class="f" style="font-size:12px;color:var(--mute)">${v}<input data-pl="${k}" type="number" min="0" step="any" value="${PLIN[k]}"></label>`).join("")}</div><div id="plOut" class="item"></div>`;
+}
+function wirePL() {
+  const out = () => { const r = threePL(PLIN); $("plOut").innerHTML = `Packing yourself: <b>${usd(r.self)}</b> a month · 3PL: <b>${usd(r.pl)}</b> a month<small style="display:block;color:var(--mute);margin-top:4px">${r.saves > 0 ? `A 3PL saves about ${usd(r.saves)} a month at this volume.` : `Packing yourself costs ${usd(-r.saves)} less at this volume.`} ${r.breakEven ? `A 3PL starts paying off at about ${int(r.breakEven)} orders a month.` : "At these rates a 3PL doesn't pay off on cost alone; time back and faster shipping may still be worth it."}</small>`; };
+  $("jr").querySelectorAll("[data-pl]").forEach((el) => el.oninput = () => { PLIN[el.dataset.pl] = Number(el.value) || 0; localStorage.setItem("pf.j3pl", JSON.stringify(PLIN)); out(); });
+  out();
+}
+
+function jPeople() {
+  const stats = (p) => {
+    const bs = PZ.purch.filter((b) => b.status !== "canceled" && (jOf(b.id).factory_id === p.id || jOf(b.id).forwarder_id === p.id || (b.supplier && b.supplier.toLowerCase() === p.name.toLowerCase())));
+    const spent = bs.reduce((a, b) => a + plinesOf(b.id).reduce((x, l) => x + Number(l.amount || 0), 0) * (Number(b.fx_to_usd) || 1), 0);
+    return { n: bs.length, spent, lead: bs.some((b) => b.received_on) ? leadTime(bs, null) : null };
+  };
+  const known = new Set(JZ.partners.map((p) => p.name.toLowerCase()));
+  const unlisted = [...new Set(PZ.purch.map((b) => b.supplier).filter((s) => s && !known.has(s.toLowerCase())))];
+  return `<div class="btns" style="margin-top:10px"><button class="btn ghost" id="jrAddP">Add a factory, forwarder, or 3PL</button></div>
+  ${JZ.partners.length ? `<div class="tw" style="margin-top:10px"><table><tr><th>Name</th><th>Kind</th><th>Where</th><th>Orders</th><th>Spent</th><th>Days to arrive</th></tr>${JZ.partners.map((p) => { const s = stats(p); return `<tr data-jp="${esc(p.id)}" style="cursor:pointer"><td>${esc(p.name)}<small style="display:block;color:var(--mute)">${esc(p.makes || "")}</small></td><td>${esc(PKIND[p.kind] ?? p.kind)}</td><td>${esc([p.city, p.country].filter(Boolean).join(", "))}</td><td class="num">${s.n || ""}</td><td class="num">${s.spent ? usd(s.spent) : ""}</td><td class="num">${s.lead ?? ""}</td></tr>`; }).join("")}</table></div>` : ""}
+  ${unlisted.length ? `<div class="note">Suppliers on your orders that aren't listed yet: ${unlisted.slice(0, 12).map((s) => `<button class="link" data-jp="new:${esc(s)}">${esc(s)}</button>`).join(", ")}</div>` : ""}`;
+}
+function openPartner(id) {
+  const p = id && !String(id).startsWith("new:") ? { ...JZ.partners.find((x) => x.id === id) } : { kind: "factory", name: id ? String(id).slice(4) : "", contact: "", city: "", country: "CN", makes: "", notes: "" };
+  openDrawer(`<div class="evtop"><div><h3>${p.id ? esc(p.name) : "Add a partner"}</h3><div class="evsum">Who makes, sells, ships, or stores your goods.</div></div>${xBtn}</div>
+  <div class="row2"><label class="f">Name<input id="ppN" value="${esc(p.name)}"></label><label class="f">Kind<select id="ppK">${Object.entries(PKIND).map(([k, v]) => `<option value="${k}" ${p.kind === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
+  <div class="row2"><label class="f">City<input id="ppC" value="${esc(p.city)}"></label><label class="f">Country<input id="ppCo" value="${esc(p.country)}"></label></div>
+  <label class="f">What they make or do<input id="ppM" value="${esc(p.makes)}"></label><label class="f">Contact<input id="ppCt" value="${esc(p.contact)}"></label><label class="f">Notes<input id="ppNo" value="${esc(p.notes)}"></label>
+  <div class="btns"><button class="btn" id="ppSave">Save</button>${p.id ? `<button class="btn ghost" id="ppDel">Remove</button>` : ""}</div><div class="s" id="ppMsg"></div>`);
+  $("ppSave").onclick = async () => {
+    const row = { name: $("ppN").value.trim(), kind: $("ppK").value, city: $("ppC").value.trim(), country: $("ppCo").value.trim() || "CN", makes: $("ppM").value.trim(), contact: $("ppCt").value.trim(), notes: $("ppNo").value.trim() };
+    if (!row.name) return $("ppMsg").textContent = "Add a name.";
+    let nid = p.id ?? "p" + Date.now();
+    if (!DEMO) { const r = p.id ? await sb.from("profitist_partners").update(row).eq("id", p.id) : await sb.from("profitist_partners").insert(row).select("id").single(); if (r.error) return $("ppMsg").textContent = r.error.message; if (!p.id) nid = r.data.id; }
+    JZ.partners = [{ ...row, id: nid }, ...JZ.partners.filter((x) => x.id !== nid)]; drawJourney(); $("evX")?.click();
+  };
+  if ($("ppDel")) $("ppDel").onclick = async () => { if (!confirm("Remove this partner? Orders keep their history.")) return; const err = await saveRow("profitist_partners", (t) => t.delete().eq("id", p.id)); if (err) return alert(err); JZ.partners = JZ.partners.filter((x) => x.id !== p.id); drawJourney(); $("evX")?.click(); };
+}
+
+// Mount: a "Stock journey" section right under Products in Business, drawn whenever Products redraws.
+(() => {
+  const prod = document.querySelector("section.prod");
+  if (prod && !$("jr")) prod.insertAdjacentHTML("afterend", `<section class="rep jrs"><h2>Stock journey <small>From the factory to the last sale, with landed cost, duties, and reorders</small></h2><div class="card" id="jr"></div></section>`);
+  const draw0 = drawProducts;
+  drawProducts = function (...a) { const r = draw0.apply(this, a); try { drawJourney(); } catch (e) { console.error(e); } return r; };
+})();
+
 // ---- spending ----
 const SP = { side: null, grp: null, cat: null, key: null };
 function spendRange(v) {
