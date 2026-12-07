@@ -17,6 +17,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font:400 15px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 h1,h2,.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.01em}
+h2 .ppill,h2 .ppill select{font-family:Inter,system-ui,sans-serif;letter-spacing:0}
 button,input,select{font:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums}
 .hide{display:none!important}
@@ -290,6 +291,11 @@ section.col>:not(h2){display:none!important}
 .hit{cursor:crosshair}.hit.on,.hit:hover{fill:rgba(20,20,20,.05)}
 .ctip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:280px}.ctip b{font-weight:600;display:block;margin-bottom:2px}.ctip.hide{display:none}
 .ctab td,.ctab th{padding:7px 6px}
+.hkpis{margin-bottom:6px}.hk{text-align:left;font:inherit;color:inherit}.hk .d{font-size:12.5px;color:var(--mute);margin-top:4px}.hk .d.up{color:var(--up)}.hk .d.down{color:var(--down)}.spk{display:block;width:100%;height:30px;margin-top:8px}
+.olhd{display:flex;gap:10px;align-items:center}.olread{font-size:16px;line-height:1.5;margin:10px 0 0}.olas{margin-top:10px;font-size:13.5px}.olas summary{cursor:pointer;color:var(--mute)}
+@media(max-width:640px){.wtab tr:first-child{display:none}.wtab tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}.wtab td{display:block;border:0!important;padding:0!important;text-align:left!important;min-width:0!important}.wtab td:first-child,.wtab td:nth-child(4),.wtab td:nth-child(5){grid-column:1/-1}.wtab td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}.wtab td:empty{display:none}}
+.rng{position:relative;height:8px;background:var(--soft);border-radius:999px;margin-top:6px}.rng i{position:absolute;top:0;bottom:0;background:#BFDCCB;border-radius:999px}.rng b{position:absolute;top:-3px;width:3px;height:14px;background:var(--up);border-radius:2px;transform:translateX(-50%)}
+.hx{display:flex;justify-content:space-around;font-size:11.5px;color:var(--mute);margin-top:4px}
 .tips{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.tips li{margin:4px 0}
 .nudge{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px;border-color:#E9D9B8;background:#FFF8EA}.nudge .s{margin-top:3px}
 </style>
@@ -322,14 +328,20 @@ section.col>:not(h2){display:none!important}
   <main class="wrap">
     <div id="demoNote" class="demo hide">Sample numbers for a preview. Your real numbers appear once each connection is switched on.</div>
     <div class="view on" data-view="overview">
-      <section style="margin-top:0"><h2>Why your numbers moved <small id="whyNote"></small></h2><div class="card why" id="why"></div></section>
-      <section style="margin-top:12px"><h2>What moves your numbers <small id="imNote"></small></h2><div class="card im">
+      <div class="kpis hkpis" id="homeKpis"></div>
+      <section><h2>Outlook <small>How everything looks, zoomed out. Not financial advice.</small></h2><div class="card" id="homeOutlook"></div></section>
+      <section><h2>Needs you</h2><div class="card mn" id="homeNeeds"></div></section>
+      <section><h2>What's in the works <small>Money and time going in, and when each may pay off</small></h2><div class="card mn" id="homeWorks"></div></section>
+      <div class="two" style="margin-top:12px">
+        <section style="margin-top:0"><h2>Profit by month <label class="ppill" style="margin-left:auto"><select id="hProfitPer" aria-label="Months"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option></select></label></h2><div class="card mn" id="homeProfit"></div></section>
+        <section style="margin-top:0"><h2>Best and slowest <label class="ppill" style="margin-left:auto"><select id="hBestPer" aria-label="Period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></h2><div class="card mn" id="homeBest"></div></section>
+      </div>
+      <section><h2>The story behind the numbers <small>This week's news, next to your numbers</small></h2><div class="card" id="homeStory"></div></section>
+      <section id="homeBillsSec"><h2>Coming up <small>Repeating charges in the next 30 days</small></h2><div class="card mn" id="homeBills"></div></section>
+      <section><h2>Why your numbers moved <small id="whyNote"></small></h2><div class="card why" id="why"></div></section>
+      <section><h2>What moves your numbers <small id="imNote"></small></h2><div class="card im">
         <div class="imctl"><label class="ppill"><select id="imRes" aria-label="Result"></select></label><label class="ppill"><select id="imBiz" aria-label="Business"></select></label><button class="btn ghost" id="imLog" style="padding:7px 14px;font-size:13px;margin-left:auto">Log an action</button></div>
         <div id="imList"></div></div></section>
-      <div class="two" style="margin-top:12px">
-        <section style="margin-top:0"><h2>Business</h2><div class="card"><div class="mini" id="ovBiz"></div><button class="link" data-go="business" style="margin-top:10px">Open Business →</button></div></section>
-        <section style="margin-top:0"><h2>Finances</h2><div class="card"><div class="mini" id="ovFin"></div><button class="link" data-go="finances" style="margin-top:10px">Open Finances →</button></div></section>
-      </div>
     </div>
 
     <div class="view" data-view="finances">
@@ -687,13 +699,15 @@ function showTab(tab) {
   if (tab === "business") { drawProducts(); drawChannelSales(); }
   if (tab === "settings") drawChannelCheck();
   if (tab === "finances") { drawSpend(); drawMoney(); }
-  if (tab === "overview") drawImpact();
+  if (tab === "overview") { drawImpact(); drawHome(); }
   if (location.hash.slice(1) !== tab) history.replaceState(null, "", location.pathname + location.search + "#" + tab);
   scrollTo(0, 0);
 }
 $("tabs").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); };
 $("setBtn").onclick = () => showTab("settings");
-document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) showTab(g.dataset.go); });
+document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (!g) return; showTab(g.dataset.go); if (g.dataset.at) setTimeout(() => $(g.dataset.at)?.scrollIntoView({ behavior: "smooth", block: "start" }), 400); });
+$("hProfitPer").onchange = () => { setHomePer("hprofit", $("hProfitPer").value); homeProfit(); };
+$("hBestPer").onchange = () => { setHomePer("hbest", $("hBestPer").value); homeBest(); };
 
 // ---------- overview: why the numbers moved ----------
 const whole = (n) => n >= 10 ? usd(n) : usd(n, 2);
@@ -754,8 +768,8 @@ function drawWhy(days, prev, vs, list, A, B) {
   }
   const row = (l, v, d) => `<div class="r"><span>${l}</span><b>${v}${d ? ` <small style="font-weight:500;margin-left:4px">${d}</small>` : ""}</b></div>`;
   const dd = (id) => B ? (MET[id].fmt === "pct" ? pctPts(A[id], B[id]) : delta(A[id] ?? 0, B[id] ?? 0, MET[id].inv)) : "";
-  $("ovBiz").innerHTML = ["revenue", "profit", "costs", ...(stores ? ["orders"] : []), ...(apps ? ["new_subs"] : [])].map((id) => row(MET[id].label, fmtM(id, A[id]), dd(id))).join("");
-  $("ovFin").innerHTML = [["Cash in the bank", "–"], ["Money in", "–"], ["Money out", "–"], ["Net worth", "–"]].map(([l, v]) => row(l, v)).join("") + `<div class="s" style="font-size:12px;color:var(--mute);margin-top:6px">Appears once your banks are connected.</div>`;
+  if ($("ovBiz")) $("ovBiz").innerHTML = ["revenue", "profit", "costs", ...(stores ? ["orders"] : []), ...(apps ? ["new_subs"] : [])].map((id) => row(MET[id].label, fmtM(id, A[id]), dd(id))).join("");
+  if ($("ovFin")) $("ovFin").innerHTML = [["Cash in the bank", "–"], ["Money in", "–"], ["Money out", "–"], ["Net worth", "–"]].map(([l, v]) => row(l, v)).join("") + `<div class="s" style="font-size:12px;color:var(--mute);margin-top:6px">Appears once your banks are connected.</div>`;
   if (MZ.loaded) drawOvFin(); else loadMZ().then(() => PZ.loaded ? drawOvFin() : loadPZ().then(drawOvFin)).catch(() => {});
 }
 
@@ -3239,6 +3253,180 @@ function cardsSummary() {
     + (rec.length ? "\nMonthly repeating charges: " + rec.map((r) => `${r.who} $${r.amount.toFixed(2)}/mo (${entName(r.ent)})`).join("; ") : "");
 }
 
+// ---------- Overview: the zoomed-out picture (businesses and money together, what's in the works, outlook, news) ----------
+const HZ = { loaded: false, ven: [], story: null, outlook: null, busy: false };
+const homeHide = () => { try { return JSON.parse(localStorage.getItem("pf.hideTips") || "[]"); } catch { return []; } };
+const homePer = (k, d) => localStorage.getItem("pf.per." + k) || d;
+const setHomePer = (k, v) => localStorage.setItem("pf.per." + k, v);
+const VSTAGE = { idea: "Idea", building: "Building", live: "Live", growing: "Growing", paused: "Paused", winding_down: "Winding down" };
+async function loadHome(force) {
+  if (HZ.loaded && !force) return;
+  if (DEMO) {
+    HZ.ven = [{ id: "fe_eg", name: "Fur Elise Pets and Elise Galleria", entity_id: "fur_elise", business_ids: ["fur_elise", "elise_galleria"], kind: "store", stage: "live", monthly_cost: 840, outlook_low: 6000, outlook_likely: 10000, outlook_high: 16000, invested: 18000, hours_week: 15 },
+      { id: "collabist", name: "The Collabist", entity_id: "developist", business_ids: ["collabist"], kind: "shopify_app", stage: "building", outlook_low: 0, outlook_likely: 2000, outlook_high: 10000, hours_week: 10 },
+      { id: "contentist", name: "The Contentist", entity_id: "developist", business_ids: ["contentist"], kind: "app", stage: "live", monthly_cost: 25, outlook_low: 200, outlook_likely: 1500, outlook_high: 8000, invested: 1200, hours_week: 6 }];
+    HZ.story = { as_of: today(), headline: "Tech stocks fell this week while holiday shopping stayed strong, so your investments moved more than your stores.", paragraphs: ["Sample text. Your real story is written each morning from current news, with sources."], upside: ["Holiday spending is running ahead of last year."], risks: ["New tariff threats could raise the cost of goods made overseas."], sources: [{ title: "Sample source", url: "https://example.com", date: today() }] };
+    HZ.outlook = { as_of: today(), mood: "mixed", read: "Sample read. Your stores are steady, your apps are still early, and your investments had a rough week.", ventures: [{ id: "fe_eg", read: "Steady and profitable.", payoff: "Already paying back" }, { id: "collabist", read: "Not earning yet.", payoff: "6 to 12 months if 10 brands pay $49 a month" }], suggestions: [{ id: "s1", title: "Move the top two Fur Elise toys onto Amazon Prime", why: "Amazon drove most of last month's growth.", effort: "small", area: "Fur Elise Pets" }, { id: "s2", title: "Set a monthly budget cap for app servers", why: "Costs are rising faster than app income.", effort: "small", area: "The Developist" }], assumptions: ["Sample data."] };
+    HZ.loaded = true; return;
+  }
+  const [v, c] = await Promise.all([sb.from("profitist_ventures").select("*").order("sort"), sb.from("profitist_context").select("key,body").in("key", ["story", "outlook"])]);
+  HZ.ven = v.data ?? []; const ctx = Object.fromEntries((c.data ?? []).map((r) => [r.key, r.body])); HZ.story = ctx.story ?? null; HZ.outlook = ctx.outlook ?? null; HZ.loaded = true;
+}
+const inEnt = (ent) => S.entity === "all" || ent === S.entity;
+function spark(vals, w = 120, h = 30) {
+  if (vals.length < 2) return ""; const lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 3 - (v - lo) / r * (h - 6)).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${w} ${h}" class="spk" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--up)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+const monthDays = (k) => { const [y, m] = k.split("-").map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), out = []; for (let d = 1; d <= n; d++) out.push(`${k}-${String(d).padStart(2, "0")}`); return out; };
+function homeKpis() {
+  const accts = MZ.accts.filter((a) => !a.hidden && inEnt(a.entity_id || "personal")), tiles = [];
+  if (accts.length) {
+    const days = range(addDays(today(), -90), today()).filter((d, i, a) => i % 7 === 0 || i === a.length - 1), ser = balanceSeries(accts, days), now = ser.at(-1), m30 = balanceSeries(accts, [addDays(today(), -30)])[0];
+    tiles.push({ l: "Net worth", v: money(now.net), d: `${plainTxt(sgn(now.net - m30.net, money))} in 30 days`, up: now.net >= m30.net, sp: spark(ser.map((p) => p.net)), go: "finances" });
+    tiles.push({ l: "Cash on hand", v: money(now.cash), d: accts.filter((a) => a.type === "depository").length + " bank accounts", go: "finances" });
+  }
+  const [md, mp] = periodDays("mtd"), list = scopeBiz();
+  if (list.length && md.length) { const A = calc(md, list), B = mp.length ? calc(mp, list) : null;
+    tiles.push({ l: "Business profit, this month", v: money(A.profit ?? 0), d: B ? `${plainTxt(sgn((A.profit ?? 0) - (B.profit ?? 0), money))} vs the same days last month` : "Full days so far", up: !B || (A.profit ?? 0) >= (B.profit ?? 0), go: "business" }); }
+  if (PZ.loaded && MZ.loaded) { const k = today().slice(0, 7), inn = (MZ.inc ?? []).filter((i) => i.day.startsWith(k) && i.kind !== "transfer" && inEnt(i.entity_id)).reduce((s, i) => s + Number(i.amount), 0),
+    out = (PZ.exp ?? []).filter((e) => e.day.startsWith(k) && e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).reduce((s, e) => s + Number(e.amount), 0);
+    if (inn || out) tiles.push({ l: "Kept this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances" }); }
+  $("homeKpis").innerHTML = tiles.map((t) => `<button class="kpi hk" data-go="${t.go}"><div class="l">${esc(t.l)}</div><div class="v num">${esc(t.v)}</div><div class="d ${t.up === false ? "down" : t.up ? "up" : ""}">${esc(t.d)}</div>${t.sp || ""}</button>`).join("") || `<div class="empty">Connect a store or a bank to see your picture.</div>`;
+}
+function homeNeeds() {
+  const items = [];
+  const pb = MZ.loaded && PZ.loaded ? pbItems() : []; if (pb.length) items.push([`${int(pb.length)} personal charge${pb.length === 1 ? "" : "s"} or payout${pb.length === 1 ? "" : "s"} may belong to a company`, "Review", "finances", "pbSec"]);
+  for (const src of (S.src ?? []).filter((x) => x.kind === "shopify" && x.config?.drift)) { const d = src.config.drift, n = new Set([...(d.oversold ?? []).map((o) => o.sku), ...(d.shared ?? []).flatMap((c) => (c.off ?? []).map((o) => o.sku))].filter(Boolean)).size; if (n) items.push([`Recount ${int(n)} item${n === 1 ? "" : "s"} at ${String(src.label || src.id).replace(/^Shopify:\s*/, "")}`, "See items", "business", "skNudge"]); }
+  for (const it of (MZ.items ?? []).filter((i) => i.status === "needs_login")) items.push([`${it.institution} needs you to sign in again`, "Open", "finances", "mAcc"]);
+  if (MZ.loaded && CD.loaded) { const cards = cardList().filter((c) => !c.hidden && inEnt(c.ent)), m = +today().slice(5, 7);
+    const unk = cards.filter((c) => !c.product); if (unk.length) items.push([`Say which card ${unk.length === 1 ? "this is" : "these are"}: ${unk.map((c) => c.name + (c.mask ? " ··" + c.mask : "")).join(", ")}`, "Pick", "finances", "cardSec"]);
+    for (const c of cards) if (c.terms.fee && c.feeMonth && ((c.feeMonth - m + 12) % 12) <= 1) items.push([`${c.name} annual fee of ${money(c.terms.fee)} posts ${c.feeMonth === m ? "this month" : "next month"}`, "Review card", "finances", "cardSec"]);
+    for (const c of cards) { const v = cardVerdict(cardStats([c]) && c); if (v.k === "err") items.push([`${c.name}: ${v.t.toLowerCase()}`, "Review card", "finances", "cardSec"]); } }
+  const vm = HZ.ven.filter((v) => !v.hidden && inEnt(v.entity_id) && v.invested == null && v.hours_week == null); if (vm.length) items.push([`Add money and time put in for ${int(vm.length)} venture${vm.length === 1 ? "" : "s"}, so payoff estimates get sharper`, "Add", "overview", "homeWorks"]);
+  $("homeNeeds").innerHTML = items.length ? `<table class="mtab">${items.map(([t, b, go, at]) => `<tr><td>${esc(t)}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost" data-go="${go}" data-at="${at}" style="padding:6px 12px;font-size:13px">${esc(b)}</button></td></tr>`).join("")}</table>` : `<div class="s">Nothing needs you right now.</div>`;
+}
+function ventureNow(v) {
+  const ids = new Set(v.business_ids ?? []); if (!ids.size) return null; const list = S.biz.filter((b) => ids.has(b.id)); if (!list.length) return null;
+  const days = range(addDays(today(), -30), addDays(today(), -1)), A = calc(days, list); return { rev: A.revenue ?? 0, profit: A.profit ?? 0 };
+}
+function homeWorks() {
+  const ven = HZ.ven.filter((v) => !v.hidden && inEnt(v.entity_id)), oread = Object.fromEntries((HZ.outlook?.ventures ?? []).map((x) => [x.id, x]));
+  const onOrder = (PZ.purch ?? []).filter((p) => (p.status === "ordered" || p.status === "shipped") && inEnt(p.entity_id));
+  const orderVal = onOrder.reduce((s, p) => s + (PZ.plines ?? []).filter((l) => l.purchase_id === p.id).reduce((a, l) => a + Number(l.amount) * Number(p.fx_to_usd || 1), 0), 0);
+  const mx = Math.max(1, ...ven.map((v) => Number(v.outlook_high) || 0));
+  const rows = ven.map((v) => { const now = ventureNow(v), mc = Number(v.monthly_cost) || 0, perMo = now ? now.profit : null;
+    const pay = oread[v.id]?.payoff ?? (v.invested && perMo > 0 ? `About ${Math.max(1, Math.round(Number(v.invested) / perMo))} months to earn back ${money(Number(v.invested))}` : v.invested && !(perMo > 0) ? "Not earning back yet" : "");
+    const lo = Number(v.outlook_low) || 0, li = Number(v.outlook_likely) || 0, hi = Number(v.outlook_high) || 0;
+    const bar = hi ? `<div class="rng" title="${esc(`Next 12 months: ${money(lo)} low, ${money(li)} likely, ${money(hi)} high`)}"><i style="left:${(lo / mx * 100).toFixed(1)}%;width:${Math.max(1, (hi - lo) / mx * 100).toFixed(1)}%"></i><b style="left:${(li / mx * 100).toFixed(1)}%"></b></div><small>${money(lo)} to ${money(hi)}, likely ${money(li)}</small>` : `<small>No estimate yet</small>`;
+    return `<tr data-ven="${esc(v.id)}" style="cursor:pointer"><td><b>${esc(v.name)}</b> <span class="pill off">${esc(VSTAGE[v.stage] ?? v.stage)}</span><small>${esc(oread[v.id]?.read ?? "")}</small></td>
+      <td class="num" data-l="Last 30 days">${now ? money(now.rev) : "—"}<small>${now ? "profit " + money(now.profit) : ""}</small></td>
+      <td class="num" data-l="Put in">${v.invested != null ? money(Number(v.invested)) : "—"}<small>${[mc ? money(mc) + "/mo" : "", v.hours_week != null ? v.hours_week + " h/wk" : ""].filter(Boolean).join(" · ")}</small></td>
+      <td style="min-width:150px" data-l="Next 12 months">${bar}</td><td data-l="When it may pay off"><small style="font-size:12.5px;color:var(--ink)">${esc(pay)}</small></td></tr>`; }).join("");
+  $("homeWorks").innerHTML = `<div class="tw"><table class="mtab wtab"><tr><th>Venture</th><th class="num">Last 30 days</th><th class="num">Put in</th><th>Next 12 months</th><th>When it may pay off</th></tr>${rows}
+    ${onOrder.length ? `<tr><td><b>Inventory on the way</b> <span class="pill off">Ordered</span><small>${int(onOrder.length)} supplier order${onOrder.length === 1 ? "" : "s"}</small></td><td class="num">—</td><td class="num" data-l="Put in">${money(orderVal)}</td><td></td><td data-l="When it may pay off"><small style="font-size:12.5px;color:var(--ink)">Pays back as it sells. See Stock journey.</small></td></tr>` : ""}</table></div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="venAdd" style="padding:7px 14px;font-size:13px">Add a venture</button></div>
+    <div class="note">Tap a venture to set what you've put in, monthly costs, your hours, and the 12-month range. Ranges start from the December 2026 estimate. Estimates, not promises.</div>`;
+}
+function openVenture(id) {
+  const v = HZ.ven.find((x) => x.id === id) ?? { id: "", name: "", entity_id: S.entity === "all" ? "developist" : S.entity, business_ids: [], kind: "other", stage: "building" };
+  const f = (k, l, ph = "") => `<label class="f">${l}<input id="vf_${k}" value="${esc(v[k] ?? "")}" inputmode="decimal" placeholder="${esc(ph)}"></label>`;
+  openDrawer(`<div class="evtop"><div><h3>${esc(v.name || "New venture")}</h3><div class="evsum">Anything you're putting money or time into: a store, an app, a product line, a big inventory order.</div></div>${xBtn}</div>
+    <label class="f">Name<input id="vf_name" value="${esc(v.name)}"></label>
+    <label class="f">Belongs to<select id="vf_ent">${entOpts(v.entity_id || "personal")}</select></label>
+    <label class="f">Stage<select id="vf_stage">${Object.entries(VSTAGE).map(([k, l]) => `<option value="${k}" ${k === v.stage ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label class="f">Linked businesses<select id="vf_biz" multiple size="5">${S.biz.filter((b) => b.kind !== "social").map((b) => `<option value="${esc(b.id)}" ${(v.business_ids ?? []).includes(b.id) ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>
+    <label class="f">Started<input id="vf_started" type="date" value="${esc(v.started ?? "")}"></label>
+    ${f("invested", "Money put in so far ($)")}${f("monthly_cost", "Running cost per month ($)")}${f("hours_week", "Your hours per week")}
+    <div class="s" style="margin-top:12px"><b>Profit over the next 12 months</b></div>${f("outlook_low", "Low ($)")}${f("outlook_likely", "Likely ($)")}${f("outlook_high", "High ($)")}
+    <label class="f">Notes<input id="vf_note" value="${esc(v.note ?? "")}"></label>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn" id="venSave" data-id="${esc(v.id)}">Save</button>${v.id ? `<button class="btn ghost" id="venHide" data-id="${esc(v.id)}">Hide from Overview</button>` : ""}</div><div class="s" id="venMsg" style="margin-top:8px"></div>`);
+}
+async function saveVenture(id, hide) {
+  const num = (k) => { const x = $("vf_" + k)?.value.trim(); return x ? Number(x.replace(/[$,]/g, "")) : null; };
+  const old = HZ.ven.find((x) => x.id === id) ?? {};
+  const row = hide ? { ...old, hidden: true } : { ...old, id: id || newId(), name: $("vf_name").value.trim() || "Untitled", entity_id: $("vf_ent").value, stage: $("vf_stage").value, business_ids: [...$("vf_biz").selectedOptions].map((o) => o.value), started: $("vf_started").value || null,
+    invested: num("invested"), monthly_cost: num("monthly_cost"), hours_week: num("hours_week"), outlook_low: num("outlook_low"), outlook_likely: num("outlook_likely"), outlook_high: num("outlook_high"), note: $("vf_note").value.trim() || null, updated_at: new Date().toISOString() };
+  const err = await saveRow("profitist_ventures", (t) => t.upsert(row)); if (err) { $("venMsg").textContent = err; return; }
+  const i = HZ.ven.findIndex((x) => x.id === row.id); if (i >= 0) HZ.ven[i] = row; else HZ.ven.push(row); closeEv(); drawHome();
+}
+const MOOD = { good: ["Looking good", "ok"], mixed: ["Mixed", "mid"], rough: ["Rough patch", "err"] };
+function homeOutlook() {
+  const o = HZ.outlook, el = $("homeOutlook"); if (!o) { el.innerHTML = `<div class="s">Your first outlook is on its way. <button class="link" id="olNew">Write it now</button></div>`; return; }
+  const hidden = new Set(homeHide()), sug = (o.suggestions ?? []).filter((s) => !hidden.has(s.id)), [ml, mc] = MOOD[o.mood] ?? MOOD.mixed;
+  el.innerHTML = `<div class="olhd"><span class="flag ${mc}">${ml}</span><span class="s" style="margin:0">Written ${fmtDay(String(o.at || o.as_of).slice(0, 10))}</span></div>
+    <p class="olread">${esc(o.read)}</p>
+    ${sug.length ? `<div class="s" style="margin:12px 0 4px"><b>Ideas for this month</b></div><table class="mtab">${sug.map((s) => `<tr><td><b>${esc(s.title)}</b><small>${esc([s.why, s.area].filter(Boolean).join(" · "))}</small></td><td><span class="pill off">${esc({ small: "Quick", medium: "Some work", big: "Big lift" }[s.effort] ?? s.effort)}</span></td><td style="text-align:right"><button class="link" data-olhide="${esc(s.id)}">Hide</button></td></tr>`).join("")}</table>` : `<div class="s">You've hidden every idea. Ask for new ones below.</div>`}
+    <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="olNew" style="padding:7px 14px;font-size:13px">New ideas</button>${hidden.size ? `<button class="link" id="olShow">Show hidden (${hidden.size})</button>` : ""}<span class="s" id="olMsg" style="margin:0"></span></div>
+    <details class="olas"><summary>What this assumes</summary><ul class="tips">${(o.assumptions ?? []).map((a) => `<li>${esc(a)}</li>`).join("")}</ul></details>
+    <p class="s" style="font-size:12px;margin-top:8px">An AI read of your numbers and this week's news. Perspective, not financial, tax, or legal advice.</p>`;
+}
+function homeStory() {
+  const s = HZ.story, el = $("homeStory"); if (!s) { el.innerHTML = `<div class="s">The first story arrives tomorrow morning.</div>`; return; }
+  el.innerHTML = `<div class="olread" style="font-family:'Instrument Serif',Georgia,serif;font-size:22px;line-height:1.25">${esc(s.headline)}</div>
+    <details class="olas" style="margin-top:8px"><summary>Read the story</summary>${(s.paragraphs ?? []).map((p) => `<p style="margin:10px 0;font-size:14.5px;line-height:1.55">${esc(p)}</p>`).join("")}</details>
+    <div class="two" style="margin-top:10px"><div><div class="s" style="margin:0 0 4px"><b>Possible upside</b></div><ul class="tips">${(s.upside ?? []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div><div class="s" style="margin:0 0 4px"><b>Risks to watch</b></div><ul class="tips">${(s.risks ?? []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
+    <details class="olas"><summary>Sources (${(s.sources ?? []).length})</summary><ul class="tips">${(s.sources ?? []).map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${x.date ? ` <span class="s" style="display:inline">· ${fmtDay(x.date)}</span>` : ""}</li>`).join("")}</ul></details>
+    <p class="s" style="font-size:12px;margin-top:8px">Written ${fmtDay(String(s.as_of || s.at).slice(0, 10))} from current news. Perspective, not financial advice.</p>`;
+}
+function homeProfit() {
+  const n = +homePer("hprofit", "6"), months = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(today() + "T12:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+  const list = scopeBiz(), y = addDays(today(), -1);
+  const per = months.map((k) => { const all = monthDays(k), days = all.filter((d) => d <= y), A = days.length ? calc(days, list) : { profit: 0 }, live = all.at(-1) > y;
+    return { k, name: mName(k, true), v: A.profit ?? 0, live, pace: live && days.length ? (A.profit ?? 0) / days.length * all.length : null }; });
+  const hi = Math.max(1, ...per.map((p) => Math.max(p.v, p.pace ?? 0))), lo = Math.min(0, ...per.map((p) => p.v)), H = 150, W = 600, bw = W / per.length, yv = (v) => 8 + (hi - v) / (hi - lo) * (H - 16);
+  const bars = per.map((p, i) => { const x = i * bw + bw * .18, w = bw * .64, top = yv(Math.max(0, p.v)), h = Math.max(2, Math.abs(yv(p.v) - yv(0)));
+    return `${p.pace != null && p.pace > p.v ? `<rect x="${x}" y="${yv(p.pace)}" width="${w}" height="${yv(0) - yv(p.pace)}" rx="4" fill="none" stroke="var(--up)" stroke-dasharray="4 3" opacity=".7"/>` : ""}<rect x="${x}" y="${p.v >= 0 ? top : yv(0)}" width="${w}" height="${h}" rx="4" fill="${p.v >= 0 ? "var(--up)" : "var(--down)"}" opacity="${p.live ? .35 : 1}"/><rect class="hit" x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent" data-tip="${esc(`${p.name}${p.live ? " (so far)" : ""}\nProfit: ${money(p.v)}${p.pace != null ? `\nOn pace for ${money(p.pace)}` : ""}`)}"/>`; }).join("");
+  $("homeProfit").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Estimated profit by month"><line x1="0" x2="${W}" y1="${yv(0)}" y2="${yv(0)}" stroke="#D6D3CE"/>${bars}</svg>
+    <div class="hx">${per.map((p) => `<span>${esc(mName(p.k))}</span>`).join("")}</div>
+    <div class="note">Estimated profit across ${S.entity === "all" ? "every business" : esc(entName(S.entity))}. The current month is light, with a dashed outline where it's on pace to finish.</div>`;
+}
+function homeBest() {
+  const days = +homePer("hbest", "30"), el = $("homeBest"); if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; return; }
+  const since = addDays(today(), -days), stores = new Set(scopeBiz().filter((b) => b.kind === "store").map((b) => b.id));
+  const by = new Map(); for (const l of PZ.lines) { if (l.day < since || !(l.kind === "sale" || l.kind === "chewy") || !stores.has(l.business_id)) continue; const k = l.product || l.sku || "Other"; by.set(k, (by.get(k) ?? 0) + (Number(l.net) || 0)); }
+  const prods = [...by.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), ch = chRows(days).filter((r) => r.net > 0);
+  const list = (rows, f) => rows.map(([n, v]) => `<tr><td>${esc(n)}</td><td class="num">${f(v)}</td></tr>`).join("");
+  el.innerHTML = prods.length ? `<div class="s" style="margin:0 0 4px"><b>Best sellers</b></div><table class="mtab">${list(prods.slice(0, 3), money)}</table>
+    ${prods.length > 6 ? `<div class="s" style="margin:12px 0 4px"><b>Slowest sellers</b> <span style="font-weight:400">that still sold</span></div><table class="mtab">${list(prods.slice(-3).reverse(), money)}</table>` : ""}
+    ${ch.length > 1 ? `<div class="s" style="margin:12px 0 4px"><b>Channels by profit</b></div><table class="mtab">${ch.sort((a, b) => b.profit - a.profit).map((r) => `<tr><td>${esc(r.n)}</td><td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}<small>${r.net ? Math.round(r.profit / r.net * 100) + "% margin" : ""}</small></td></tr>`).join("")}</table>` : ""}` : `<div class="s">No store sales in this period.</div>`;
+}
+function homeBills() {
+  const el = $("homeBills"); if (!PZ.loaded || !MZ.loaded) return; const out = (PZ.exp ?? []).filter((e) => e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).map((e) => ({ day: e.day, amount: Number(e.amount), cat: e.category_id, who: e.merchant || "", ent: e.entity_id }));
+  const up = upcoming(out); $("homeBillsSec").classList.toggle("hide", !up.length); if (!up.length) return;
+  el.innerHTML = `<table class="mtab">${up.slice(0, 10).map((u) => `<tr><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}${u.rose ? ` · up ${money(u.rose)} lately` : ""}</small></td><td class="num">${money(u.amount, 2)}</td></tr>`).join("")}</table><div class="note">${money(up.reduce((s, u) => s + u.amount, 0))} in the next 30 days, from charges that repeat each month.</div>`;
+}
+async function drawHome() {
+  if (!$("homeKpis")) return;
+  try { await Promise.all([loadMZ().catch(() => {}), loadPZ().catch(() => {}), loadHome().catch(() => {})]); await loadCards().catch(() => {}); } catch { /* sections show what they have */ }
+  for (const f of [homeKpis, homeOutlook, homeNeeds, homeWorks, homeProfit, homeBest, homeStory, homeBills]) { try { f(); } catch (e) { console.error(f.name, e); } }
+  $("hProfitPer").value = homePer("hprofit", "6"); $("hBestPer").value = homePer("hbest", "30");
+}
+function homeNumbers() {
+  try { const t = [...document.querySelectorAll("#homeKpis .kpi")].map((k) => k.innerText.replace(/\n+/g, ": ")).join("; "); return t + (MZ.loaded && CD.loaded ? "\n" + cardsSummary() : ""); } catch { return ""; }
+}
+async function newOutlook() {
+  if (HZ.busy) return; HZ.busy = true; const m = $("olMsg"); if (m) m.textContent = "Writing new ideas. This takes about a minute…";
+  try {
+    if (DEMO) { await new Promise((r) => setTimeout(r, 600)); } else {
+      const { data, error } = await sb.functions.invoke("profitist-story", { body: { action: "outlook", numbers: homeNumbers(), hidden: homeHide() } });
+      if (error || !data?.outlook) throw new Error(data?.error || "We couldn't write new ideas just now. Try again in a minute."); HZ.outlook = data.outlook;
+    }
+    homeOutlook(); homeWorks();
+  } catch (e) { if ($("olMsg")) $("olMsg").textContent = e.message; }
+  HZ.busy = false;
+}
+document.addEventListener("click", (e) => {
+  const t = e.target; if (!t.closest) return;
+  const h = t.closest("[data-olhide]"); if (h) { const s = new Set(homeHide()); s.add(h.dataset.olhide); localStorage.setItem("pf.hideTips", JSON.stringify([...s])); return homeOutlook(); }
+  if (t.closest("#olShow")) { localStorage.removeItem("pf.hideTips"); return homeOutlook(); }
+  if (t.closest("#olNew")) return newOutlook();
+  if (t.closest("#venAdd")) return openVenture("");
+  if (t.id === "venSave") return saveVenture(t.dataset.id);
+  if (t.id === "venHide") return saveVenture(t.dataset.id, true);
+  const v = t.closest("[data-ven]"); if (v) return openVenture(v.dataset.ven);
+});
+
 function drawMoney() {
   if ($("mWho").options.length < 2) $("mWho").innerHTML = `<option value="all">Everyone</option>` + S.ents.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
   if (!MZ.loaded || !PZ.loaded) { $("mAcc").innerHTML = `<div class="empty">Loading…</div>`; Promise.all([loadMZ(), loadPZ()]).then(drawMoney).catch((e) => $("mAcc").innerHTML = `<div class="empty">${esc(e.message)}</div>`); return; }
@@ -3323,6 +3511,7 @@ function render() {
     : `<div class="s" style="color:var(--mute);font-size:14px;padding:4px 0">${M.need === "sessions" ? "Store visits appear once Shopify traffic access is switched on." : "Nothing for this period yet."}</div>`;
 
   drawWhy(days, prev, vs, list, A, B);
+  if (document.querySelector('.view[data-view="overview"]')?.classList.contains("on")) drawHome();
   if (document.querySelector('.view.on')?.dataset.view === "overview") drawImpact();
 
   // business cards grouped by entity
