@@ -1362,7 +1362,7 @@ const skMsg = (t, bad) => { const m = $("skMsg"); if (m) { m.textContent = t; m.
 
 async function openStock() {
   SK.step = "pick"; SK.plan = SK.result = SK.check = null; SK.confirm = false;
-  openDrawer(`<div class="evtop"><div><h3>Count stock</h3><div class="evsum">Count each item at one location, check the differences, then update Shopify. Amazon, Faire, and the Fur Elise store follow Shopify.</div></div>${xBtn}</div><div id="skBody"><div class="s">Loading…</div></div>`);
+  openDrawer(`<div class="evtop"><div><h3>Count stock</h3><div class="evsum">Count your own products at one location, check the differences, then update Shopify. Partner brands are never counted or changed. Amazon, Faire, and the Fur Elise store follow Shopify.</div></div>${xBtn}</div><div id="skBody"><div class="s">Loading…</div></div>`);
   let open = [];
   if (DEMO) open = skDemo().counts.filter((c) => c.status === "counting");
   else { const { data } = await sb.from("profitist_stock_counts").select("*").eq("status", "counting").order("started_at", { ascending: false }); open = data ?? []; }
@@ -1371,7 +1371,7 @@ async function openStock() {
     <h4>Start a new count</h4>
     <div class="row2"><label class="ppill"><select id="skStore" aria-label="Store">${skStores.map(([id, n]) => `<option value="${id}">${n}</option>`).join("")}</select></label><label class="ppill"><select id="skLoc" aria-label="Location"><option>Loading locations…</option></select></label></div>
     <div class="btns"><button class="btn" id="skStart">Start counting</button></div>
-    <div class="s" id="skMsg">We list every tracked item stocked at that location. Bundles from Simple Bundles are left out, since their stock comes from their pieces.</div>
+    <div class="s" id="skMsg">We list your own tracked products at that location (Fur Elise Pets, Elise Galleria, and The Hourist brands). Partner and Collective brands are left out and never changed. Bundles from Simple Bundles are left out, since their stock comes from their pieces.</div>
     ${recent.length ? `<h4>Recent counts</h4>${recent.map((c) => `<div class="item">${esc(c.location_name)} · ${esc(skStoreName(c.source_id))}<small>Sent to Shopify ${new Date(c.pushed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ${int(c.push_result?.set ?? 0)} items updated</small></div>`).join("")}` : ""}`;
   $("skStore").onchange = skLoadLocs; skLoadLocs();
   $("skStart").onclick = skStart;
@@ -1395,12 +1395,12 @@ async function skStart() {
   const loc = $("skLoc").value; if (!loc) return;
   $("skStart").disabled = true; skMsg("Reading Shopify's numbers for every item at this location…");
   try {
-    if (DEMO) { const d = skDemo(); const c = { id: "demo-" + Date.now(), source_id: $("skStore").value, location_id: loc, location_name: $("skLoc").selectedOptions[0].textContent, status: "counting", started_at: new Date().toISOString() }; d.counts.push(c); d.lines[c.id] = skDemoLines(); skDemoSave(d); return skResume(c.id, 3); }
+    if (DEMO) { const d = skDemo(); const c = { id: "demo-" + Date.now(), source_id: $("skStore").value, location_id: loc, location_name: $("skLoc").selectedOptions[0].textContent, status: "counting", started_at: new Date().toISOString() }; d.counts.push(c); d.lines[c.id] = skDemoLines(); skDemoSave(d); return skResume(c.id, 3, 412); }
     const r = await skCall("start", { source_id: $("skStore").value, location_id: loc });
-    skResume(r.count.id, r.bundles_skipped);
+    skResume(r.count.id, r.bundles_skipped, r.partner_skipped);
   } catch (e) { $("skStart").disabled = false; skMsg(e.message, true); }
 }
-async function skResume(id, bundles) {
+async function skResume(id, bundles, partners) {
   SK.step = "count"; SK.filter = "todo"; SK.q = ""; SK.limit = 200; SK.plan = SK.result = SK.check = null; SK.confirm = false;
   if (DEMO) { const d = skDemo(); SK.count = d.counts.find((c) => c.id === id); SK.lines = d.lines[id]; }
   else {
@@ -1408,7 +1408,7 @@ async function skResume(id, bundles) {
     for (let from = 0; ; from += 1000) { const { data } = await sb.from("profitist_stock_count_lines").select("*").eq("count_id", id).order("product_title").order("variant_title").range(from, from + 999); SK.lines.push(...(data ?? [])); if (!data || data.length < 1000) break; }
   }
   SK.lines.sort((a, b) => a.product_title.localeCompare(b.product_title) || a.variant_title.localeCompare(b.variant_title, undefined, { numeric: true }));
-  SK.bundles = bundles; skDraw();
+  SK.bundles = bundles; if (partners != null) SK.partners = partners; skDraw();
 }
 function skSave(l) {
   l.counted_at = l.counted == null ? null : new Date().toISOString();
@@ -1450,7 +1450,7 @@ function skDraw() {
     <div class="skscan"><input id="skScan" placeholder="Scan a barcode or type a SKU, then Enter" autocomplete="off" enterkeyhint="done"><span class="s" id="skHit"></span></div>
     <div class="ctl3" style="margin-top:10px"><div class="seg" id="skFilt">${[["todo", "To count"], ["done", "Counted"], ["diff", "Different"], ["all", "All"]].map(([k, t]) => `<button data-f="${k}" class="${SK.filter === k ? "on" : ""}">${t}</button>`).join("")}</div><input id="skFind" placeholder="Find an item" value="${esc(SK.q)}"></div>
     <div id="skList" class="sklist"></div>
-    <div class="skfoot"><div class="s" id="skMsg">${SK.bundles ? `${int(SK.bundles)} bundle${SK.bundles === 1 ? "" : "s"} left out: their stock follows their pieces. ` : ""}Counts save as you go. Items you don't count stay as they are in Shopify.</div>
+    <div class="skfoot"><div class="s" id="skMsg">${SK.partners ? `${int(SK.partners)} partner-brand item${SK.partners === 1 ? "" : "s"} left out and never changed. ` : ""}${SK.bundles ? `${int(SK.bundles)} bundle${SK.bundles === 1 ? "" : "s"} left out: their stock follows their pieces. ` : ""}Counts save as you go. Items you don't count stay as they are in Shopify.</div>
       <div class="btns"><button class="btn" id="skReview">Review differences</button><button class="btn ghost" id="skRefresh">Refresh Shopify's numbers</button><button class="btn ghost" id="skBack">All counts</button></div></div>`;
   skProgress(); skRows();
   $("skScan").focus();
@@ -1491,11 +1491,11 @@ async function skReview() {
   SK.step = "review"; SK.confirm = false;
   let plan;
   if (DEMO) plan = skDiffs().map((l) => ({ variant_id: l.variant_id, title: [l.product_title, l.variant_title].filter(Boolean).join(" · "), sku: l.sku, from: Number(l.expected), to: Number(l.counted) }));
-  else { await new Promise((r) => setTimeout(r, 400)); try { plan = (await skCall("push", { count_id: SK.count.id })).plan; } catch (e) { return skMsg(e.message, true); } }
+  else { await new Promise((r) => setTimeout(r, 400)); try { const pr = await skCall("push", { count_id: SK.count.id }); plan = pr.plan; SK.blocked = pr.blocked || 0; } catch (e) { return skMsg(e.message, true); } }
   SK.plan = plan; const up = plan.filter((p) => p.to > p.from).reduce((s, p) => s + p.to - p.from, 0), down = plan.filter((p) => p.to < p.from).reduce((s, p) => s + p.from - p.to, 0);
   const notCounted = SK.lines.length - skDone();
   $("ev").innerHTML = `<div class="evtop"><div><div class="s" style="margin:0">${esc(skStoreName(SK.count.source_id))} · ${esc(SK.count.location_name)}</div><h3>Review before updating Shopify</h3></div>${xBtn}</div>
-    <div class="evsum">${int(plan.length)} item${plan.length === 1 ? "" : "s"} will change: ${int(up)} more unit${up === 1 ? "" : "s"} and ${int(down)} fewer in total. ${notCounted ? `${int(notCounted)} item${notCounted === 1 ? "" : "s"} you didn't count stay as they are.` : ""}</div>
+    <div class="evsum">${int(plan.length)} item${plan.length === 1 ? "" : "s"} will change: ${int(up)} more unit${up === 1 ? "" : "s"} and ${int(down)} fewer in total. ${notCounted ? `${int(notCounted)} item${notCounted === 1 ? "" : "s"} you didn't count stay as they are.` : ""}${SK.blocked ? ` ${int(SK.blocked)} partner-brand item${SK.blocked === 1 ? "" : "s"} left out.` : ""} Only your own brands change.</div>
     <div class="tw"><table><tr><th>Item</th><th>Shopify now</th><th>Your count</th><th>Change</th></tr>${plan.map((p) => `<tr><td>${esc(p.title)}<div class="s" style="margin:0">${esc(p.sku || "")}</div></td><td>${int(p.from)}</td><td><b>${int(p.to)}</b></td><td class="${p.to < p.from ? "down" : "up"}">${p.to > p.from ? "+" : "−"}${int(Math.abs(p.to - p.from))}</td></tr>`).join("")}</table></div>
     <div class="item"><b>What happens next</b><small>We set the on-hand number for these items at ${esc(SK.count.location_name)} in Shopify. If an order or return changes an item while you review, Shopify keeps its number for that item and we list it for a recount. Amazon (through CedCommerce), Faire, and the Fur Elise store pick up the new numbers from Shopify.</small></div>
     <div class="btns"><button class="btn" id="skPush">Update Shopify</button><button class="btn ghost" id="skEdit">Back to counting</button></div><div class="s" id="skMsg"></div>`;
