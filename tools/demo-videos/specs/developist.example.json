@@ -1,0 +1,13 @@
+{"name":"The <em>Developist</em>","icon":"../../_demo-videos/Developist/icon-1024.png",
+ "endLine":"Apps for small businesses, with one price up front.",
+ "brand":{"bg":"#F4F0E8","fg":"#0B0B0B","muted":"#6E675E","screenBg":"#F4F0E8"},
+ "scenes":[
+  {"img":"../../_demo-videos/Developist/appstore-6.9/02-estimate.png","dur":3.4,"cap":"Price your app <em>in a minute</em>","sub":"Pick a package and see the price up front.","taps":[{"x":0.89,"y":0.33,"at":1.3}]},
+  {"img":"../../_demo-videos/Developist/appstore-6.9/03-project.png","dur":3.2,"cap":"Follow every step <em>of your build</em>","sub":"See what's next and what needs you.","taps":[{"x":0.45,"y":0.285,"at":2.3}]},
+  {"img":"../../_demo-videos/Developist/appstore-6.9/04-checkpoint.png","dur":3.0,"cap":"Approve it <em>with one tap</em>","sub":"Review real screens before launch.","taps":[{"x":0.5,"y":0.752,"at":2.1}]},
+  {"img":"../../_demo-videos/Developist/appstore-6.9/07-today.png","dur":3.2,"enter":"fade","cap":"Run your studio <em>from your phone</em>","sub":"Requests, messages, and calls in one place.","taps":[{"x":0.45,"y":0.374,"at":2.3}]},
+  {"img":"../../_demo-videos/Developist/appstore-6.9/05-quote.png","dur":3.6,"cap":"Send a quote <em>in minutes</em>","sub":"Every extra priced clearly, with no surprises.","taps":[{"x":0.84,"y":0.463,"at":1.4}]},
+  {"img":"../../_demo-videos/Developist/appstore-6.9/06-compare.png","dur":3.4,"taps":[{"x":0.5,"y":0.75,"at":2.4}]},
+  {"img":"../../_demo-videos/Developist/screens-v4/09-studio-money.png","dur":3.0,"enter":"fade","cap":"Know where <em>you stand</em>","sub":"Paid, owed, and booked work at a glance."},
+  {"img":"../../_demo-videos/Developist/screens-v6/studio-setup-pine.png","dur":3.0,"cap":"Make it <em>your studio</em>","sub":"Your name, colors, and prices for your own clients."}
+ ]}
