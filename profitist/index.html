@@ -309,6 +309,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 .nudge{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px;border-color:#E9D9B8;background:#FFF8EA}.nudge .s{margin-top:3px}
 .hhead{font:400 21px/1.35 "Instrument Serif",Georgia,serif;margin:0 0 12px}.hhead b{font-weight:600}.hhead .up{color:var(--up)}.hhead .down{color:var(--down)}
 .f.usd{position:relative}.f.usd::after{content:"$";position:absolute;left:11px;bottom:10px;color:var(--mute);font-size:14px;pointer-events:none}.f.usd input{padding-left:22px}
+.num.rfd{text-decoration:line-through;color:var(--mute)}
 .subact{white-space:nowrap;text-align:right}.subctl{display:flex;gap:6px;justify-content:flex-end;align-items:center}.subctl select,.subctl input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}.subbtns{margin-top:4px;font-size:13px;text-align:right}.subctl select{width:auto}.subbtns .link{font-size:13px}
 .sbars{display:flex;flex-direction:column;gap:6px}
 .sbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:14px}
@@ -2886,7 +2887,7 @@ async function connectBank(itemId) {
 function flowRows() {
   const acctEnt = Object.fromEntries(MZ.accts.map((a) => [a.id, a])), skip = new Set(MZ.accts.filter((a) => a.hidden).map((a) => a.id));
   const out = PZ.exp.filter((e) => e.category_id !== "transfer" && !e.dup_of && !e.pending && !skip.has(e.account_id) && inWho(e.entity_id)).map((e) => ({ day: e.day, amount: Number(e.amount), cat: e.category_id, who: e.merchant || "", ent: e.entity_id }));
-  const inn = MZ.inc.filter((i) => i.kind !== "transfer" && !skip.has(i.account_id) && inWho(i.entity_id || acctEnt[i.account_id]?.entity_id)).map((i) => ({ day: i.day, amount: Number(i.amount), kind: i.kind, who: i.payer || "", ent: i.entity_id }));
+  const inn = MZ.inc.filter((i) => i.kind !== "transfer" && i.kind !== "refund" && !skip.has(i.account_id) && inWho(i.entity_id || acctEnt[i.account_id]?.entity_id)).map((i) => ({ day: i.day, amount: Number(i.amount), kind: i.kind, who: i.payer || "", ent: i.entity_id }));
   return { out, inn };
 }
 function drawFlow() {
@@ -2955,7 +2956,7 @@ function pbItems() {
   const items = [];
   for (const e of PZ.exp ?? []) { if (!personal.has(e.entity_id) || e.category_id === "transfer" || skip["e" + e.id]) continue; const t = String(e.merchant || "").toLowerCase(), hit = PB_OUT.find(([re]) => re.test(t)); if (!hit) continue;
     items.push({ key: "e" + e.id, kind: "out", row: e, day: e.day, who: e.merchant, amount: Number(e.amount), to: hit[1] && ent(hit[1]) ? hit[1] : null, cat: hit[2], why: hit[3] }); }
-  for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || i.kind === "personal_sale" || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
+  for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || i.kind === "refund" || i.kind === "personal_sale" || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
     items.push({ key: "i" + i.id, kind: "in", row: i, day: i.day, who: i.payer, amount: Number(i.amount), to: null, cat: null, why: hit[1] + ". Whether this counts as business income is a question for your accountant." }); }
   // group repeats of the same merchant so a subscription shows once
   const g = new Map(); for (const it of items) { const k = it.kind + "|" + String(it.who).toLowerCase().replace(/[^a-z]/g, "").slice(0, 16); const x = g.get(k) ?? { ...it, rows: [], total: 0, last: "" }; x.rows.push(it); x.total += it.amount; if (it.day > x.last) x.last = it.day; g.set(k, x); }
@@ -2986,17 +2987,17 @@ function drawPB() {
 // ---------- drill-in: the transactions or orders behind any number, with search and filters ----------
 function allTx() {
   const acc = Object.fromEntries(MZ.accts.map((a) => [a.id, a])), C = CAT(), nm = (id) => { const a = acc[id]; return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : ""; };
-  return [...(PZ.exp ?? []).filter((e) => !e.dup_of).map((e) => ({ day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: C[e.category_id]?.label ?? "Other", account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer" })),
-    ...(MZ.inc ?? []).map((i) => ({ day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "transfer" ? "Transfer" : i.kind === "personal_sale" ? "Personal sale" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer" }))];
+  return [...(PZ.exp ?? []).filter((e) => !e.dup_of || String(e.dup_of).startsWith("refund:")).map((e) => ({ refunded: String(e.dup_of ?? "").startsWith("refund:"), day: e.day, who: e.merchant || "", amount: -Number(e.amount), cat: e.category_id, catName: C[e.category_id]?.label ?? "Other", account_id: e.account_id, acct: nm(e.account_id), ent: e.entity_id, pending: !!e.pending, transfer: e.category_id === "transfer" })),
+    ...(MZ.inc ?? []).map((i) => ({ refunded: i.kind === "refund", day: i.day, who: i.payer || "", amount: Number(i.amount), cat: i.kind, catName: i.kind === "refund" ? (i.note || "Refund") : i.kind === "transfer" ? "Transfer" : i.kind === "personal_sale" ? "Personal sale" : String(i.kind || "Income").replace(/^./, (c) => c.toUpperCase()), account_id: i.account_id, acct: nm(i.account_id), ent: i.entity_id ?? acc[i.account_id]?.entity_id, pending: false, transfer: i.kind === "transfer" }))];
 }
 async function openTxList(title, sub, rows, { transfers = false } = {}) {
   if (!PZ.loaded) await loadPZ();
   const st = { q: "", dir: "all", tr: transfers, n: 200 };
   const draw = () => {
     const q = st.q.toLowerCase(), list = rows.filter((r) => (st.tr || !r.transfer) && (st.dir === "all" || (st.dir === "in" ? r.amount > 0 : r.amount < 0)) && (!q || `${r.who} ${r.catName} ${r.acct} ${r.day}`.toLowerCase().includes(q))).sort((a, b) => b.day.localeCompare(a.day));
-    const tin = list.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0), tout = -list.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0);
-    $("txBody").innerHTML = `<div class="s" style="margin:8px 0">${int(list.length)} transaction${list.length === 1 ? "" : "s"} · in ${money(tin)} · out ${money(tout)}</div>
-      <table class="mtab">${list.slice(0, st.n).map((r) => `<tr><td class="dt">${fmtDay(r.day)}</td><td>${esc(r.who || "No description")}${r.pending ? ` <span class="pill">Pending</span>` : ""}<small>${esc([r.catName, r.acct].filter(Boolean).join(" · "))}</small></td><td class="num ${r.amount > 0 ? "up" : ""}">${r.amount > 0 ? "+" : "−"}${money(Math.abs(r.amount), 2)}</td></tr>`).join("") || `<tr><td class="s">No matches.</td></tr>`}</table>
+    const tin = list.filter((r) => r.amount > 0 && !r.refunded).reduce((s, r) => s + r.amount, 0), tout = -list.filter((r) => r.amount < 0 && !r.refunded).reduce((s, r) => s + r.amount, 0), nRf = list.filter((r) => r.refunded && r.amount < 0).length;
+    $("txBody").innerHTML = `<div class="s" style="margin:8px 0">${int(list.length)} transaction${list.length === 1 ? "" : "s"} · in ${money(tin)} · out ${money(tout)}${nRf ? ` · ${nRf} refunded, not counted` : ""}</div>
+      <table class="mtab">${list.slice(0, st.n).map((r) => `<tr><td class="dt">${fmtDay(r.day)}</td><td>${esc(r.who || "No description")}${r.pending ? ` <span class="pill">Pending</span>` : ""}${r.refunded ? ` <span class="pill ok">Refunded</span>` : ""}<small>${esc([r.catName, r.acct].filter(Boolean).join(" · "))}</small></td><td class="num ${r.refunded ? "rfd" : r.amount > 0 ? "up" : ""}">${r.amount > 0 ? "+" : "−"}${money(Math.abs(r.amount), 2)}</td></tr>`).join("") || `<tr><td class="s">No matches.</td></tr>`}</table>
       ${list.length > st.n ? `<button class="btn ghost" id="txMore" style="margin-top:10px">Show ${int(Math.min(200, list.length - st.n))} more</button>` : ""}`;
     if ($("txMore")) $("txMore").onclick = () => { st.n += 200; draw(); };
   };
@@ -3537,7 +3538,7 @@ function homeKpis() {
     { const t = today(), dim = monthDays(t.slice(0, 7)).length, done = md.length, pace = done ? (A.profit ?? 0) / done * dim : 0, mn = new Date(t + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }), pm = mp.length ? new Date(mp[0] + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }) : "", d = B ? (A.profit ?? 0) - (B.profit ?? 0) : null;
       $("homeHead").innerHTML = `You've made <b>${money(A.profit ?? 0)}</b> in profit so far in ${mn}${done < dim ? `, on pace for about <b>${money(pace)}</b> by month end` : ""}.${d != null && B.profit != null ? ` That's ${Math.abs(d) < 1 ? "the same as" : `<span class="${d >= 0 ? "up" : "down"}">${money(Math.abs(d))} ${d >= 0 ? "more" : "less"}</span> than`} the same ${done} day${done === 1 ? "" : "s"} of ${pm}.` : ""}`; }
     tiles.push({ l: "Profit this month", v: money(A.profit ?? 0), d: B ? `${plainTxt(sgn((A.profit ?? 0) - (B.profit ?? 0), money))} vs last month so far` : "Full days so far", up: !B || (A.profit ?? 0) >= (B.profit ?? 0), go: "business" }); }
-  if (PZ.loaded && MZ.loaded) { const k = today().slice(0, 7), inn = (MZ.inc ?? []).filter((i) => i.day.startsWith(k) && i.kind !== "transfer" && inEnt(i.entity_id)).reduce((s, i) => s + Number(i.amount), 0),
+  if (PZ.loaded && MZ.loaded) { const k = today().slice(0, 7), inn = (MZ.inc ?? []).filter((i) => i.day.startsWith(k) && i.kind !== "transfer" && i.kind !== "refund" && inEnt(i.entity_id)).reduce((s, i) => s + Number(i.amount), 0),
     out = (PZ.exp ?? []).filter((e) => e.day.startsWith(k) && e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).reduce((s, e) => s + Number(e.amount), 0);
     if (inn || out) tiles.push({ l: "Cash flow this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances" }); }
   $("homeKpis").innerHTML = tiles.map((t) => `<button class="kpi hk" data-go="${t.go}"><div class="l">${esc(t.l)}</div><div class="v num">${esc(t.v)}</div><div class="d ${t.up === false ? "down" : t.up ? "up" : ""}">${esc(t.d)}</div>${t.sp || ""}</button>`).join("") || `<div class="empty">Connect a store or a bank to see your picture.</div>`;
