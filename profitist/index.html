@@ -315,6 +315,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;font-size:14px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.18);z-index:90;max-width:calc(100vw - 32px)}
 #toast button{background:transparent;border:0;color:#7FCB9E;font:inherit;font-weight:600;cursor:pointer;padding:4px 6px}#toast .tx{opacity:.6;font-weight:400;color:var(--bg)}
 .hist td{vertical-align:top}.hist .undone{opacity:.55}.hist .undone b{text-decoration:line-through}
+.chev{display:inline;margin-left:6px;color:var(--mute)}
 .subact{white-space:nowrap;text-align:right}.subctl{display:flex;gap:6px;justify-content:flex-end;align-items:center}.subctl select,.subctl input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}.subbtns{margin-top:4px;font-size:13px;text-align:right}.subctl select{width:auto}.subbtns .link{font-size:13px}
 .sbars{display:flex;flex-direction:column;gap:6px}
 .sbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:14px}
@@ -2910,7 +2911,7 @@ function drawFlow() {
     <div class="mkv"><div><span>${mName(months.at(-1), true)} so far</span><b class="num">${sgn(cur.i - cur.o, money)}</b></div><div><span>Day ${dom} of ${dim}</span><b class="num" style="font-weight:500">In ${money(cur.i)} · out ${money(cur.o)}</b></div></div></div>
     <div class="mbars" style="grid-template-columns:repeat(${months.length},1fr);gap:${nM > 12 ? 3 : 6}px">${months.map((k, n) => `<button data-month="${k}" data-tip="${esc(`${mName(k, true)}${k === months.at(-1) ? " (so far)" : ""}\nMoney in: ${money(M[k].i)}\nMoney out: ${money(M[k].o)}\nKept: ${plainTxt(sgn(M[k].i - M[k].o, money))}\nTap to see the transactions`)}"><div class="bp"><i class="in" style="height:${M[k].i / max * 100}%"></i><i class="out" style="height:${M[k].o / max * 100}%"></i></div><small>${n === months.length - 1 ? "So far" : nM > 12 && n % 2 ? "" : mName(k).slice(0, 3)}</small></button>`).join("")}</div>
     <div class="legend"><span><i style="background:#1E6B4F"></i>Money in</span><span><i style="background:#C9BFAE"></i>Money out</span><span>Transfers between your own accounts and card payments aren't counted.</span></div>
-    ${up.length ? `<h3 class="mh">Coming up in the next 30 days <small>${money(up.reduce((s, u) => s + u.amount, 0))}</small></h3><table class="mtab">${up.slice(0, 8).map((u) => `<tr><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}</small></td><td class="num">${money(u.amount)}</td></tr>`).join("")}</table>` : ""}`;
+    ${up.length ? `<h3 class="mh">Coming up in the next 30 days <small>${money(up.reduce((s, u) => s + u.amount, 0))}</small></h3><table class="mtab">${up.slice(0, 8).map((u) => `<tr data-chg="${esc(u.who)}" data-next="${u.next}" style="cursor:pointer"><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}${u.rose ? ` · up ${money(u.rose)} lately` : ""}</small></td><td class="num">${money(u.amount)}<small class="chev">›</small></td></tr>`).join("")}</table>` : ""}`;
 }
 function recurring(out) {
   const by = {}; for (const r of out) { const k = r.who.toLowerCase().replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim().slice(0, 24); if (k) (by[k] ??= []).push(r); }
@@ -3501,11 +3502,55 @@ document.addEventListener("change", async (e) => {
   } catch (x) { console.error(x); }
   drawSubs();
 });
+// ---------- one repeating charge up close (Connie Dec 8): which card, where it came from, when it started, how the price moved, every past charge ----------
+const chgKeyOf = (who) => String(who || "").toLowerCase().replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
+const acctLabel = (id) => { const a = (MZ.accts ?? []).find((x) => x.id === id); return a ? `${a.nickname || a.name}${a.mask ? " ··" + a.mask : ""}` : "An account no longer linked"; };
+function chargeHist(who) {
+  const k = chgKeyOf(who); if (!k) return [];
+  return (PZ.exp ?? []).filter((e) => e.category_id !== "transfer" && !e.pending && (!e.dup_of || String(e.dup_of).startsWith("refund:")) && chgKeyOf(e.merchant) === k).sort((a, b) => a.day.localeCompare(b.day));
+}
+function chargeBlock(who, next) {
+  const rows = chargeHist(who); if (!rows.length) return "";
+  const paid = rows.filter((r) => !r.dup_of), accts = [...new Set(paid.slice().reverse().map((r) => r.account_id))], inst = (MZ.accts ?? []).find((a) => a.id === accts[0])?.institution;
+  const total = paid.reduce((s, r) => s + Number(r.amount), 0), last = paid.at(-1) ?? rows.at(-1);
+  // price changes: a charge more than 2% away from the one before it
+  const pts = paid.map((r, i) => ({ day: r.day, v: Number(r.amount), ch: i && Math.abs(Number(r.amount) - Number(paid[i - 1].amount)) > Math.max(0.5, Number(paid[i - 1].amount) * .02) ? Number(r.amount) - Number(paid[i - 1].amount) : 0 }));
+  const changes = pts.filter((p) => p.ch);
+  let chart = "";
+  if (pts.length > 1) {
+    const W = 600, H = 130, L = 46, B = 22, t0 = Date.parse(pts[0].day), t1 = Math.max(Date.parse(pts.at(-1).day), t0 + 864e5), lo = Math.min(...pts.map((p) => p.v)) * .9, hi = Math.max(...pts.map((p) => p.v)) * 1.05 || 1;
+    const x = (d) => L + (Date.parse(d) - t0) / (t1 - t0) * (W - L - 8), y = (v) => 8 + (1 - (v - lo) / (hi - lo || 1)) * (H - B - 8);
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+    chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Cost of each charge over time" style="margin:6px 0 2px">
+      <line x1="${L}" x2="${W - 8}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/><text x="${L - 6}" y="${y(hi) + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${esc(plainTxt(money(hi)))}</text><text x="${L - 6}" y="${y(lo) + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${esc(plainTxt(money(lo)))}</text>
+      <text x="${L}" y="${H - 6}" font-size="11" fill="var(--mute)">${esc(fmtDay(pts[0].day))}</text><text x="${W - 8}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--mute)">${esc(fmtDay(pts.at(-1).day))}</text>
+      <path d="${line}" fill="none" stroke="var(--up)" stroke-width="2" stroke-linejoin="round"/>
+      ${pts.map((p) => `<circle cx="${x(p.day).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${p.ch ? 5 : 3}" fill="${p.ch > 0 ? "var(--down)" : p.ch < 0 ? "var(--up)" : "var(--card)"}" stroke="${p.ch > 0 ? "var(--down)" : "var(--up)"}" stroke-width="2"/><circle class="hit" cx="${x(p.day).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="12" fill="transparent" data-tip="${esc(`${fmtDay(p.day)}\n${plainTxt(money(p.v, 2))}${p.ch ? `\n${p.ch > 0 ? "Up" : "Down"} ${plainTxt(money(Math.abs(p.ch), 2))} from the charge before` : ""}`)}"/>`).join("")}</svg>
+      <div class="legend"><span><i style="background:var(--down)"></i>Price went up</span><span><i style="background:var(--up)"></i>Price went down</span></div>`;
+  }
+  return `<div class="kv" style="margin-top:8px"><div><span>Paid with</span><b>${esc(accts.map(acctLabel).join(", "))}</b></div><div><span>Source</span><b>${esc(inst ? `${inst}, via your bank link` : "Your bank link")}</b></div>
+      <div><span>First charge</span><b>${esc(fmtDay(rows[0].day))}</b></div><div><span>Charged</span><b>${int(paid.length)} time${paid.length === 1 ? "" : "s"}, ${money(total, 2)}</b></div>
+      <div><span>Last charge</span><b>${esc(fmtDay(last.day))}, ${money(Number(last.amount), 2)}</b></div>${next ? `<div><span>Next charge</span><b>${esc(fmtDay(next))}</b></div>` : ""}</div>
+    <h4 style="margin-top:14px">Cost over time${changes.length ? ` <small style="font-weight:400;color:var(--mute)">${changes.length} price change${changes.length === 1 ? "" : "s"}</small>` : ""}</h4>${chart || `<div class="s">One charge so far.</div>`}
+    ${changes.length ? `<div class="s" style="font-size:13px">${changes.slice(-3).map((c) => `${c.ch > 0 ? "Up" : "Down"} ${money(Math.abs(c.ch), 2)} on ${fmtDay(c.day)}`).join(" · ")}</div>` : ""}
+    <h4 style="margin-top:14px">Past charges</h4><table class="mtab">${rows.slice().reverse().slice(0, 36).map((r) => `<tr><td class="dt">${fmtDay(r.day)}</td><td>${esc(acctLabel(r.account_id))}${r.dup_of ? ` <span class="pill ok">Refunded</span>` : ""}</td><td class="num ${r.dup_of ? "rfd" : ""}">${money(Number(r.amount), 2)}</td></tr>`).join("")}</table>${rows.length > 36 ? `<div class="s">Showing the latest 36 of ${int(rows.length)}.</div>` : ""}`;
+}
+function openCharge(who, next) {
+  const sub = typeof subList === "function" && SZ.loaded ? subList().find((x) => chgKeyOf(x.name) === chgKeyOf(who) || (x.match && chgKeyOf(who).startsWith(chgKeyOf(x.match)))) : null;
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">Repeating charge</div><h3>${esc(who)}</h3></div>${xBtn}</div>
+    ${chargeBlock(who, next) || `<div class="s">No charges found for this name.</div>`}
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${sub ? `${sub.keep ? `<span class="pill ok">You keep this</span>` : `<button class="btn" data-subkeep="${esc(sub.id)}">Keep</button>`}${sub.cancel_url ? `<a class="btn ghost" href="${esc(sub.cancel_url)}" target="_blank" rel="noopener">Cancel</a>` : ""}<button class="btn ghost" data-sub="${esc(sub.id)}">Edit details</button>` : `<button class="btn ghost" data-chgsub="${esc(who)}">Track as a subscription</button>`}</div>`);
+}
+document.addEventListener("click", async (e) => {
+  const c = e.target.closest?.("[data-chg]"); if (c) { if (!SZ.loaded) await loadSubs().catch(() => {}); return openCharge(c.dataset.chg, c.dataset.next); }
+  const t = e.target.closest?.("[data-chgsub]"); if (t) { const who = t.dataset.chgsub, rows = chargeHist(who), last = rows.at(-1); try { await saveSub(newId(), { name: who, source: "bank", category: subGuessCat(who, last?.category_id), amount: last ? Number(last.amount) : null, period: "month", status: "active", entity_id: last?.entity_id ?? "personal", match: chgKeyOf(who), evidence: "Repeat charges on your accounts" }); toast(`Tracking ${who} as a subscription`, "Undo", () => undoStep()); closeEv(); } catch (x) { toast(x.message); } }
+});
 function openSub(id) {
   const s = subList().find((x) => x.id === id) ?? SZ.rows.find((x) => x.id === id) ?? { id: "", name: "", source: "manual", category: "other", period: "month", status: "active", entity_id: "personal" };
   const sel = (id2, o, v) => `<select id="${id2}">${Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">${s.source === "apple_receipts" ? "From your Apple receipts" : s.source === "bank" ? "From your bank's repeat charges" : s.id ? "Added by you" : "New"}</div><h3>${esc(s.name || "Add a subscription")}</h3></div>${xBtn}</div>
     ${s.note ? `<div class="note" style="margin:8px 0">${esc(s.note)}</div>` : ""}${s.evidence ? `<div class="s" style="font-size:12px">Seen in: ${esc(s.evidence)}</div>` : ""}
+    ${s.id && PZ.loaded ? (chargeBlock(s.match || s.name, s.next || s.next_date) ? `<details open style="margin:8px 0 12px"><summary class="s" style="cursor:pointer">Charges on your cards</summary>${chargeBlock(s.match || s.name, s.next || s.next_date)}</details>` : s.source === "apple_receipts" ? `<div class="s" style="font-size:12px;margin:6px 0">Billed through Apple, so your card shows "Apple" rather than this name. Charges from Apple receipts: ${esc(s.evidence || "")}</div>` : "") : ""}
     <label class="f">Name<input id="suN" value="${esc(s.name || "")}"></label>
     <label class="f">Plan<input id="suP" value="${esc(s.plan || "")}" placeholder="Monthly, 2 TB, family"></label>
     <label class="f">Price<input id="suA" value="${esc(s.amount ?? "")}" inputmode="decimal"></label>
@@ -3728,7 +3773,7 @@ async function homeBest() {
 function homeBills() {
   const el = $("homeBills"); if (!PZ.loaded || !MZ.loaded) return; const out = (PZ.exp ?? []).filter((e) => e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).map((e) => ({ day: e.day, amount: Number(e.amount), cat: e.category_id, who: e.merchant || "", ent: e.entity_id }));
   const up = upcoming(out); $("homeBillsSec").classList.toggle("hide", !up.length); if (!up.length) return;
-  el.innerHTML = `<table class="mtab">${up.slice(0, 10).map((u) => `<tr><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}${u.rose ? ` · up ${money(u.rose)} lately` : ""}</small></td><td class="num">${money(u.amount, 2)}</td></tr>`).join("")}</table><div class="note">${money(up.reduce((s, u) => s + u.amount, 0))} in the next 30 days, from charges that repeat each month.</div>`;
+  el.innerHTML = `<table class="mtab">${up.slice(0, 10).map((u) => `<tr data-chg="${esc(u.who)}" data-next="${u.next}" style="cursor:pointer"><td class="dt">${fmtDay(u.next)}</td><td>${esc(u.who)}<small>${esc(entName(u.ent))}${u.rose ? ` · up ${money(u.rose)} lately` : ""}</small></td><td class="num">${money(u.amount, 2)}</td></tr>`).join("")}</table><div class="note">${money(up.reduce((s, u) => s + u.amount, 0))} in the next 30 days, from charges that repeat each month.</div>`;
 }
 async function drawHome() {
   if (!$("homeKpis")) return;
