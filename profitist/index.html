@@ -316,6 +316,9 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 #toast button{background:transparent;border:0;color:#7FCB9E;font:inherit;font-weight:600;cursor:pointer;padding:4px 6px}#toast .tx{opacity:.6;font-weight:400;color:var(--bg)}
 .hist td{vertical-align:top}.hist .undone{opacity:.55}.hist .undone b{text-decoration:line-through}
 .chev{display:inline;margin-left:6px;color:var(--mute)}
+.inf{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);font:600 10px/1 Georgia,serif;font-style:italic;cursor:help;vertical-align:1px;margin-left:2px}.inf:focus-visible{outline:2px solid var(--up);outline-offset:2px}
+.nd td:first-child{border-left:3px solid var(--ndc);padding-left:12px}.ntag{display:inline-block;min-width:58px;text-align:center;box-sizing:border-box;font-size:11px;font-weight:600;letter-spacing:.02em;padding:2px 8px;border-radius:999px;margin-right:8px;color:var(--ndc);background:color-mix(in srgb,var(--ndc) 12%,transparent);vertical-align:1px}
+.nd-urgent{--ndc:#B3261E}.nd-money{--ndc:#9A6A00}.nd-review{--ndc:#2D5FA8}.nd-stock{--ndc:#1E6B4F}.nd-plan{--ndc:#6F6A61}
 .subact{white-space:nowrap;text-align:right}.subctl{display:flex;gap:6px;justify-content:flex-end;align-items:center}.subctl select,.subctl input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}.subbtns{margin-top:4px;font-size:13px;text-align:right}.subctl select{width:auto}.subbtns .link{font-size:13px}
 .sbars{display:flex;flex-direction:column;gap:6px}
 .sbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:14px}
@@ -508,6 +511,9 @@ let PRIV = localStorage.getItem("pf.priv") === "1";
 const usd = (n, d = 0) => PRIV ? (n < 0 ? "−" : "") + "$•••" : (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = (n) => Math.abs(n) >= 1000 ? usd(n) : usd(n, Math.abs(n) < 100 && n % 1 ? 2 : 0);
 const int = (n) => Math.round(n).toLocaleString("en-US");
+// small tappable info icon (Connie's rule: explain our app names and new terms where they appear); the text shows in the shared tooltip
+const infoI = (title, body) => `<span class="inf" tabindex="0" role="button" aria-label="${esc(`About ${title}`)}" data-tip="${esc(`${title}\n${body}`)}">i</span>`;
+const SISTER_INFO = ["Sister-store orders", "When Fur Elise Pets sells an Elise Galleria item through Shopify Collective, both stores record the same sale. Both belong to Fur Elise Pets, LLC, so we count the sale once, at Elise Galleria, and keep the Fur Elise copy here instead of in income."];
 const TZ = "America/New_York";
 const weekStart = (d) => addDays(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
 const todayFraction = () => { const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).split(":").map(Number); return Math.max(0.02, (h * 60 + m) / 1440); };
@@ -863,7 +869,7 @@ async function drawTaxes() {
     .filter((r) => !r.vals || r.cls === "tot" || r.key === "give" || r.vals.some((v) => Math.abs(v) >= .005));
   const render2 = () => {
     $("tTable").innerHTML = `<tr>${T.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>` + T.rows.map((r) => r.cls === "grp" ? `<tr class="grp"><td colspan="${T.head.length}">${r.label}</td></tr>`
-      : `<tr class="${r.cls}"><td>${esc(r.label)}</td>${r.vals.map((v) => `<td>${v == null ? "…" : usd(v, 2)}</td>`).join("")}</tr>`).join("");
+      : `<tr class="${r.cls}"><td>${esc(r.label)}${r.key === "internal" ? " " + infoI(...SISTER_INFO) : ""}</td>${r.vals.map((v) => `<td>${v == null ? "…" : usd(v, 2)}</td>`).join("")}</tr>`).join("");
   };
   // giveaways come from order lines; fill them in when the report answers
   const gRow = T.rows.find((r) => r.key === "give"); gRow.vals = gRow.vals.map(() => DEMO ? 0 : null);
@@ -3641,18 +3647,19 @@ function homeKpis() {
     if (inn || out) tiles.push({ l: "Cash flow this month", v: plainTxt(sgn(inn - out, money)), d: `In ${money(inn)} · out ${money(out)}`, up: inn >= out, go: "finances" }); }
   $("homeKpis").innerHTML = tiles.map((t) => `<button class="kpi hk" data-go="${t.go}"><div class="l">${esc(t.l)}</div><div class="v num">${esc(t.v)}</div><div class="d ${t.up === false ? "down" : t.up ? "up" : ""}">${esc(t.d)}</div>${t.sp || ""}</button>`).join("") || `<div class="empty">Connect a store or a bank to see your picture.</div>`;
 }
+const NDORD = ["urgent", "money", "review", "stock", "plan"], NDTAG = { urgent: "Now", money: "Money", review: "Review", stock: "Stock", plan: "Plan" };
 function homeNeeds() {
   const items = [];
-  const pb = MZ.loaded && PZ.loaded ? pbItems() : []; if (pb.length) items.push([`${int(pb.length)} personal charge${pb.length === 1 ? "" : "s"} or payout${pb.length === 1 ? "" : "s"} may belong to a company`, "Review", "finances", "pbSec"]);
-  for (const src of (S.src ?? []).filter((x) => x.kind === "shopify" && x.config?.drift)) { const d = src.config.drift, n = new Set([...(d.oversold ?? []).map((o) => o.sku), ...(d.shared ?? []).flatMap((c) => (c.off ?? []).map((o) => o.sku))].filter(Boolean)).size; if (n) items.push([`Recount ${int(n)} item${n === 1 ? "" : "s"} at ${String(src.label || src.id).replace(/^Shopify:\s*/, "")}`, "See items", "business", "skNudge"]); }
-  for (const it of (MZ.items ?? []).filter((i) => i.status === "needs_login")) items.push([`${it.institution} needs you to sign in again`, "Open", "finances", "mAcc"]);
+  const pb = MZ.loaded && PZ.loaded ? pbItems() : []; if (pb.length) items.push([`${int(pb.length)} personal charge${pb.length === 1 ? "" : "s"} or payout${pb.length === 1 ? "" : "s"} may belong to a company`, "Review", "finances", "pbSec", "review"]);
+  for (const src of (S.src ?? []).filter((x) => x.kind === "shopify" && x.config?.drift)) { const d = src.config.drift, n = new Set([...(d.oversold ?? []).map((o) => o.sku), ...(d.shared ?? []).flatMap((c) => (c.off ?? []).map((o) => o.sku))].filter(Boolean)).size; if (n) items.push([`Recount ${int(n)} item${n === 1 ? "" : "s"} at ${String(src.label || src.id).replace(/^Shopify:\s*/, "")}`, "See items", "business", "skNudge", "stock"]); }
+  for (const it of (MZ.items ?? []).filter((i) => i.status === "needs_login")) items.push([`${it.institution} needs you to sign in again`, "Open", "finances", "mAcc", "urgent"]);
   if (MZ.loaded && CD.loaded) { const cards = cardList().filter((c) => !c.hidden && inEnt(c.ent)), m = +today().slice(5, 7);
-    const unk = cards.filter((c) => !c.product); if (unk.length) items.push([`Say which card ${unk.length === 1 ? "this is" : "these are"}: ${unk.map((c) => c.name + (c.mask ? " ··" + c.mask : "")).join(", ")}`, "Pick", "finances", "cardSec"]);
-    for (const c of cards) if (c.terms.fee && c.feeMonth && ((c.feeMonth - m + 12) % 12) <= 1) items.push([`${c.name} annual fee of ${money(c.terms.fee)} posts ${c.feeMonth === m ? "this month" : "next month"}`, "Review card", "finances", "cardSec"]);
-    for (const c of cards) { const v = cardVerdict(cardStats([c]) && c); if (v.k === "err") items.push([`${c.name}: ${v.t.toLowerCase()}`, "Review card", "finances", "cardSec"]); } }
-  if (!SZ.loaded) loadSubs().then(() => SZ.loaded && homeNeeds()).catch(() => {}); else for (const t of subsNeeds()) items.push([t, "Review", "finances", "subSec"]);
-  const vm = HZ.ven.filter((v) => !v.hidden && inEnt(v.entity_id) && v.invested == null && v.hours_week == null); if (vm.length) items.push([`Add money and time put in for ${int(vm.length)} venture${vm.length === 1 ? "" : "s"}, so payoff estimates get sharper`, "Add", "overview", "homeWorks"]);
-  $("homeNeeds").innerHTML = items.length ? `<table class="mtab">${items.map(([t, b, go, at]) => `<tr><td>${esc(t)}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost" data-go="${go}" data-at="${at}" style="padding:6px 12px;font-size:13px">${esc(b)}</button></td></tr>`).join("")}</table>` : `<div class="s">Nothing needs you right now.</div>`;
+    const unk = cards.filter((c) => !c.product); if (unk.length) items.push([`Say which card ${unk.length === 1 ? "this is" : "these are"}: ${unk.map((c) => c.name + (c.mask ? " ··" + c.mask : "")).join(", ")}`, "Pick", "finances", "cardSec", "review"]);
+    for (const c of cards) if (c.terms.fee && c.feeMonth && ((c.feeMonth - m + 12) % 12) <= 1) items.push([`${c.name} annual fee of ${money(c.terms.fee)} posts ${c.feeMonth === m ? "this month" : "next month"}`, "Review card", "finances", "cardSec", "money"]);
+    for (const c of cards) { const v = cardVerdict(cardStats([c]) && c); if (v.k === "err") items.push([`${c.name}: ${v.t.toLowerCase()}`, "Review card", "finances", "cardSec", "money"]); } }
+  if (!SZ.loaded) loadSubs().then(() => SZ.loaded && homeNeeds()).catch(() => {}); else for (const t of subsNeeds()) items.push([t, "Review", "finances", "subSec", /trial ends/.test(t) ? "urgent" : "money"]);
+  const vm = HZ.ven.filter((v) => !v.hidden && inEnt(v.entity_id) && v.invested == null && v.hours_week == null); if (vm.length) items.push([`Add money and time put in for ${int(vm.length)} venture${vm.length === 1 ? "" : "s"}, so payoff estimates get sharper`, "Add", "overview", "homeWorks", "plan"]);
+  $("homeNeeds").innerHTML = items.length ? `<table class="mtab">${items.sort((a, b) => NDORD.indexOf(a[4] ?? "plan") - NDORD.indexOf(b[4] ?? "plan")).map(([t, b, go, at, tone = "plan"]) => `<tr class="nd nd-${tone}"><td><span class="ntag">${NDTAG[tone]}</span>${esc(t)}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost" data-go="${go}" data-at="${at}" style="padding:6px 12px;font-size:13px">${esc(b)}</button></td></tr>`).join("")}</table>` : `<div class="s">Nothing needs you right now.</div>`;
 }
 function ventureNow(v) {
   const ids = new Set(v.business_ids ?? []); if (!ids.size) return null; const list = S.biz.filter((b) => ids.has(b.id)); if (!list.length) return null;
