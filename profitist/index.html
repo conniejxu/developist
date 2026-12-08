@@ -308,6 +308,8 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 .tips{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.tips li{margin:4px 0}
 .nudge{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:10px;border-color:#E9D9B8;background:#FFF8EA}.nudge .s{margin-top:3px}
 .hhead{font:400 21px/1.35 "Instrument Serif",Georgia,serif;margin:0 0 12px}.hhead b{font-weight:600}.hhead .up{color:var(--up)}.hhead .down{color:var(--down)}
+.f.usd{position:relative}.f.usd::after{content:"$";position:absolute;left:11px;bottom:10px;color:var(--mute);font-size:14px;pointer-events:none}.f.usd input{padding-left:22px}
+.subact{white-space:nowrap;text-align:right}.subctl{display:flex;gap:6px;justify-content:flex-end;align-items:center}.subctl select,.subctl input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}.subbtns{margin-top:4px;font-size:13px;text-align:right}.subctl select{width:auto}.subbtns .link{font-size:13px}
 .sbars{display:flex;flex-direction:column;gap:6px}
 .sbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:14px}
 .sbar small{display:block;color:var(--mute);font-size:11px}.sbar>span:first-child small{display:inline;margin-left:6px}
@@ -809,7 +811,7 @@ async function drawPSTax() {
   $("psTax").classList.toggle("hide", !rows.length); if (!rows.length) return;
   const by = {}; for (const r of rows) { const k = /real ?real/i.test(r.payer) ? "The RealReal" : /ebay/i.test(r.payer) ? "eBay" : /poshmark/i.test(r.payer) ? "Poshmark" : String(r.payer || "Other").split(" ")[0]; by[k] = (by[k] ?? 0) + Number(r.amount); }
   $("psTaxBody").innerHTML = `<table class="mtab">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${money(v, 2)}</td></tr>`).join("")}<tr><td><b>Total ${esc(yr)}</b></td><td class="num"><b>${money(rows.reduce((s, r) => s + Number(r.amount), 0), 2)}</b></td></tr></table>
-    <p class="s" style="margin-top:10px">Kept apart from business income and left out of every company's profit. These sites can send a 1099-K. Give any 1099-K to your accountant, with what you first paid for the items if you know it, so they can decide how to report it.</p>`;
+    <p class="s" style="margin-top:10px">Kept apart from business income and left out of every company's profit. These sites can send a 1099‑K. Give any 1099‑K to your accountant, with what you first paid for the items if you know it, so they can decide how to report it.</p>`;
 }
 async function drawTaxes() {
   const llcs = S.ents.filter((e) => e.kind === "llc");
@@ -1015,10 +1017,10 @@ async function drawTT() {
   steps.push(`<div class="step"><div class="sh">Before you start</div><div class="sd">${esc(entName)}, ${yr}. ${f === "c" ? "A single-member LLC goes on Schedule C in TurboTax Home & Business or Premium." : `A ${f === "1065" ? "partnership" : "S corporation"} files in TurboTax Business; the questions match, the line numbers differ. Ask your CPA which applies.`} TurboTax asks for your business name, address, EIN, accounting method (most small shops use cash), and a business code first. Then come the numbers below.</div></div>`);
   // income
   let inc = `<div class="step"><div class="sh">1 · Income</div>`;
-  inc += `<div class="q"><div><div class="ql">Did you get any 1099-K forms?${chip(V.k1099 ? "you" : "enter")}</div>${where(`${SC} › Income › 1099-K`)}<div class="qw">Payment companies send these in January. Type box 1a from each form. TurboTax counts them toward your gross receipts, so the total below still matches line 1. Forms include sales tax, shipping, and refunds, so they usually run higher than your sales.</div>
+  inc += `<div class="q"><div><div class="ql">Did you get any 1099‑K forms?${chip(V.k1099 ? "you" : "enter")}</div>${where(`${SC} › Income › 1099‑K`)}<div class="qw">Payment companies send these in January. Type box 1a from each form. TurboTax counts them toward your gross receipts, so the total below still matches line 1. Forms include sales tax, shipping, and refunds, so they usually run higher than your sales.</div>
     <table class="k99"><tr><th>From</th><th>Box 1a on the form</th><th>Our records</th><th>Difference</th></tr>${payers.map((p) => { const v = K[p]; const rec = V.recs[p]; return `<tr><td>${esc(p)}</td><td><input inputmode="decimal" data-k99="${esc(p)}" value="${v == null ? "" : esc(v)}" placeholder="0.00" ${TT.lock ? "disabled" : ""}></td><td>${rec == null ? "–" : usd(rec, 2)}</td><td>${v == null || rec == null ? "–" : usd(num0(v) - rec, 2)}</td></tr>`; }).join("")}</table></div>
     <div class="qr"><button class="mini" data-ev="k1099">Evidence${TT.ev.filter((e) => e.line_key === "k1099").length ? ` (${TT.ev.filter((e) => e.line_key === "k1099").length})` : ""}</button></div></div>`;
-  inc += qRow("l1", "Gross receipts or sales", V.l1, { st: ST.l1, line: "1", tt: `${SC} › Income › General income (${ln(1) || "gross receipts"})`, why: `Store sales after discounts (before tax and shipping), App Store proceeds after Apple's cut, Stripe charges, and Shopify Partner earnings. Shipping you charged customers isn't counted yet; add it here if you charged any. If you entered 1099-K forms, TurboTax only needs the amount not on them.` });
+  inc += qRow("l1", "Gross receipts or sales", V.l1, { st: ST.l1, line: "1", tt: `${SC} › Income › General income (${ln(1) || "gross receipts"})`, why: `Store sales after discounts (before tax and shipping), App Store proceeds after Apple's cut, Stripe charges, and Shopify Partner earnings. Shipping you charged customers isn't counted yet; add it here if you charged any. If you entered 1099‑K forms, TurboTax only needs the amount not on them.` });
   inc += qRow("l2", "Returns and allowances (refunds)", V.l2, { st: ST.l2, line: "2", tt: `${SC} › Income › Returns and allowances${ln(2) ? ` (${ln(2)})` : ""}` });
   inc += qRow("l6", "Other income (rebates, prizes, interest)", V.l6, { st: ST.l6, line: "6", input: "l6", raw: TT.I.l6, tt: `${SC} › Income › Other income${ln(6) ? ` (${ln(6)})` : ""}` });
   steps.push(inc + `</div>`);
@@ -1060,7 +1062,7 @@ async function drawTT() {
   drawLog();
 }
 function drawLog() {
-  const nm = (k) => ({ l6: "Other income", inv_start: "Starting inventory", inv_end: "Ending inventory", purchases: "Purchases", miles: "Business miles", sqft: "Home office square feet", k1099: "1099-K amounts", est_payments: "Estimated payments", cost_map: "Cost categories", filing: "How the company files" }[k] ?? (k?.startsWith("x") ? XL[k.slice(1)]?.n ?? k : k));
+  const nm = (k) => ({ l6: "Other income", inv_start: "Starting inventory", inv_end: "Ending inventory", purchases: "Purchases", miles: "Business miles", sqft: "Home office square feet", k1099: "1099‑K amounts", est_payments: "Estimated payments", cost_map: "Cost categories", filing: "How the company files" }[k] ?? (k?.startsWith("x") ? XL[k.slice(1)]?.n ?? k : k));
   const what = (r) => r.tbl === "profitist_locks" ? (r.action === "insert" ? `Locked ${r.year}` : r.action === "delete" ? `Unlocked ${r.year}` : `Lock changed`)
     : r.tbl === "profitist_evidence" ? `${r.action === "delete" ? "Removed" : "Added"} ${(r.after ?? r.before)?.kind === "receipt" ? "a receipt" : "a note"} on ${esc(TT.vals[(r.after ?? r.before)?.line_key]?.label ?? (r.after ?? r.before)?.line_key ?? "")}`
     : r.tbl === "profitist_costs" ? `${r.action === "insert" ? "Added" : r.action === "delete" ? "Removed" : "Changed"} monthly cost “${esc(r.row_key)}”`
@@ -1127,7 +1129,7 @@ function byOrder(lines) { const o = new Map();
   return [...o.values()]; }
 let EVK = "";
 async function openEv(key) {
-  EVK = key; const C = TT.ctx, v = TT.vals[key] ?? { label: key === "k1099" ? "1099-K forms" : key === "est" ? "Estimated tax payments" : key, value: key === "est" ? C.V.est : key === "k1099" ? C.V.k1099 : null };
+  EVK = key; const C = TT.ctx, v = TT.vals[key] ?? { label: key === "k1099" ? "1099‑K forms" : key === "est" ? "Estimated tax payments" : key, value: key === "est" ? C.V.est : key === "k1099" ? C.V.k1099 : null };
   $("evBg").classList.remove("hide"); document.body.style.overflow = "hidden"; $("ev").scrollTop = 0;
   const ms = evMetrics(key), months = {}, bizs = new Set();
   for (const m of ms) { const mo = m.day.slice(0, 7), k = m.metric; months[mo] ??= {}; months[mo][k] = (months[mo][k] ?? 0) + m.value; bizs.add(m.business_id); }
@@ -1761,7 +1763,7 @@ function openProd(id) {
   <h4>Your strategy</h4>
   <div class="row2"><label class="f">Target margin<input id="sgM" type="number" min="0" max="95" step="1" value="${Math.round(e.target * 100)}"></label><label class="f">Positioning<select id="sgP">${["value", "mid", "premium", "luxury"].map((v) => `<option value="${v}" ${(p.positioning ?? "mid") === v ? "selected" : ""}>${v[0].toUpperCase() + v.slice(1)}</option>`).join("")}</select></label></div>
   <label class="f">What makes yours different<input id="sgV" value="${esc(p.value_note ?? "")}" placeholder="Such as: designed in-house, gift-ready packaging"></label>
-  <div class="row2"><label class="f">Extra cost per unit ($)<input id="sgX" type="number" min="0" step="0.01" value="${p.extra_unit_cost ?? ""}"></label><label class="f">Price watch<select id="sgW"><option value="0">Off</option><option value="1" ${p.watch_prices ? "selected" : ""}>Check the market weekly</option></select></label></div>
+  <div class="row2"><label class="f usd">Extra cost per unit<input id="sgX" type="number" min="0" step="0.01" value="${p.extra_unit_cost ?? ""}"></label><label class="f">Price watch<select id="sgW"><option value="0">Off</option><option value="1" ${p.watch_prices ? "selected" : ""}>Check the market weekly</option></select></label></div>
   <div class="btns"><button class="btn" id="sgSave">Save</button><button class="btn ghost" id="pcNow">Check the market now</button></div>
   <h4>Market check</h4>${checks.length ? checks.map((c, i) => `<div class="item"><b>${{ under: "Underpriced", over: "Overpriced", fair: "Priced right", unclear: "Unclear" }[c.verdict]}</b>${c.low != null ? ` · market ${usd(c.low)}–${usd(c.high)}` : ""}${c.suggested ? ` · try ${usd(c.suggested, 2)}` : ""}<small>${new Date(c.checked_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small><div style="margin-top:6px">${esc(c.summary)}</div>${i === 0 && c.comps?.length ? `<div class="tw" style="margin-top:8px"><table><tr><th>Compared with</th><th>Price</th></tr>${c.comps.map((x) => `<tr><td>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}<small style="display:block;color:var(--mute)">${esc([x.seller, x.note].filter(Boolean).join(" · "))}</small></td><td>${usd(Number(x.price) || 0, 2)}</td></tr>`).join("")}</table></div>` : ""}</div>`).join("") : `<div class="item">No check yet. Turn on the price watch or tap Check the market now.<small>We compare close matches and suggest a price for your positioning. Prices never change on their own.</small></div>`}
   <h4>Stock</h4><div class="kv"><div><span>Shopify says</span><b>${p.on_hand == null ? "–" : int(p.on_hand)}</b></div><div><span>Should have</span><b>${e.expected == null ? "–" : int(e.expected)}</b></div><div><span>Difference</span><b class="${e.off ? "down" : ""}">${e.diff == null ? "–" : (e.diff > 0 ? "+" : "") + int(e.diff)}</b></div></div>
@@ -2193,7 +2195,7 @@ function openLayers() {
 const SHIPIN = JSON.parse(localStorage.getItem("pf.jship") || '{"units":500,"value":2500,"cbm":2,"weight_kg":250}');
 function jShip() {
   return `<div class="item" style="margin-top:10px">Compare ways to ship a planned order. Costs come from your own past quotes and bills, scaled to this order's size. Cash cost counts the money tied up while the goods travel (about 1% a month).</div>
-  <div class="row2" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px">${[["units", "Units"], ["value", "Goods value ($)"], ["cbm", "Volume (m³)"], ["weight_kg", "Weight (kg)"]].map(([k, v]) => `<label class="f" style="font-size:12px;color:var(--mute)">${v}<input data-sh="${k}" type="number" min="0" value="${SHIPIN[k] ?? ""}"></label>`).join("")}</div>
+  <div class="row2" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px">${[["units", "Units"], ["value", "Goods value ($)"], ["cbm", "Volume (m³)"], ["weight_kg", "Weight (kg)"]].map(([k, v]) => `<label class="f${v.endsWith("($)") ? " usd" : ""}" style="font-size:12px;color:var(--mute)">${v.replace(/ \(\$\)$/, "").replace(/ \(/, "\u00a0(")}<input data-sh="${k}" type="number" min="0" value="${SHIPIN[k] ?? ""}"></label>`).join("")}</div>
   <div id="shOut"></div>
   <h4 style="margin-top:14px">Your quotes and bills</h4>
   ${JZ.quotes.length ? `<div class="tw"><table><tr><th>Date</th><th>Mode</th><th>Total</th><th>Size</th><th>Days</th><th></th></tr>${JZ.quotes.map((q) => `<tr><td>${fmtDay(q.quoted_on)}</td><td>${esc(MODES[q.mode])}</td><td class="num">${usd(Number(q.total))}</td><td>${q.cbm ? q.cbm + " m³" : ""}${q.cbm && q.weight_kg ? ", " : ""}${q.weight_kg ? q.weight_kg + " kg" : ""}</td><td class="num">${q.days ?? ""}</td><td><button class="link" data-qdel="${esc(q.id)}">×</button></td></tr>`).join("")}</table></div>` : `<div class="note">No quotes yet. Add the ones you have, even old ones; each one makes the compare sharper.</div>`}
@@ -2221,7 +2223,7 @@ const PLIN = JSON.parse(localStorage.getItem("pf.j3pl") || '{"orders":300,"units
 function jPL() {
   const f = [["orders", "Orders a month"], ["unitsPerOrder", "Units per order"], ["hoursPerOrder", "Your hours per order"], ["hourValue", "What your hour is worth ($)"], ["homeSupplies", "Boxes and tape per order ($)"], ["plPick", "3PL per order ($)"], ["plExtraUnit", "3PL per extra unit ($)"], ["plStorage", "3PL storage a month ($)"], ["plReceiving", "3PL receiving a month ($)"], ["plMonthlyMin", "3PL monthly minimum ($)"]];
   return `<div class="item" style="margin-top:10px">Packing orders yourself versus a 3PL, per month. Fill in a 3PL's quote; shipping labels cost about the same either way, so they're left out.</div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px">${f.map(([k, v]) => `<label class="f" style="font-size:12px;color:var(--mute)">${v}<input data-pl="${k}" type="number" min="0" step="any" value="${PLIN[k]}"></label>`).join("")}</div><div id="plOut" class="item"></div>`;
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px">${f.map(([k, v]) => `<label class="f${v.endsWith("($)") ? " usd" : ""}" style="font-size:12px;color:var(--mute)">${v.replace(/ \(\$\)$/, "")}<input data-pl="${k}" type="number" min="0" step="any" value="${PLIN[k]}"></label>`).join("")}</div><div id="plOut" class="item"></div>`;
 }
 function wirePL() {
   const out = () => { const r = threePL(PLIN); $("plOut").innerHTML = `Packing yourself: <b>${usd(r.self)}</b> a month · 3PL: <b>${usd(r.pl)}</b> a month<small style="display:block;color:var(--mute);margin-top:4px">${r.saves > 0 ? `A 3PL saves about ${usd(r.saves)} a month at this volume.` : `Packing yourself costs ${usd(-r.saves)} less at this volume.`} ${r.breakEven ? `A 3PL starts paying off at about ${int(r.breakEven)} orders a month.` : "At these rates a 3PL doesn't pay off on cost alone; time back and faster shipping may still be worth it."}</small>`; };
@@ -2354,7 +2356,7 @@ const entOpts = (sel) => S.ents.map((e) => `<option value="${esc(e.id)}" ${e.id 
 const catOpts = (sel) => ["business", "personal", "both"].map((sc) => `<optgroup label="${sc === "both" ? "Either" : sc[0].toUpperCase() + sc.slice(1)}">${PZ.cats.filter((c) => c.scope === sc).map((c) => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.label)}</option>`).join("")}</optgroup>`).join("");
 $("sAdd").onclick = () => {
   openDrawer(`<div class="evtop"><div><h3>Add an expense</h3><div class="evsum">For cash, checks, or anything a statement won't show.</div></div>${xBtn}</div>
-  <div class="row2"><label class="f">Date<input id="xD" type="date" value="${today()}"></label><label class="f">Amount ($)<input id="xA" type="number" step="0.01" min="0"></label></div>
+  <div class="row2"><label class="f">Date<input id="xD" type="date" value="${today()}"></label><label class="f usd">Amount<input id="xA" type="number" step="0.01" min="0"></label></div>
   <label class="f">Paid to<input id="xM" placeholder="Such as Lakeview Animal Hospital"></label>
   <div class="row2"><label class="f">Whose<select id="xE">${entOpts("personal")}</select></label><label class="f">Category<select id="xC">${catOpts("other")}</select></label></div>
   <div class="row2"><label class="f">Store or app (optional)<select id="xB"><option value="">None</option>${S.biz.filter((b) => b.kind !== "social").map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></label><label class="f">Product (optional)<select id="xP"><option value="">None</option>${PZ.prods.slice(0, 1500).map((p) => `<option value="${esc(p.id)}">${esc(p.product_title + (p.variant_title ? " · " + p.variant_title : ""))}</option>`).join("")}</select></label></div>
@@ -3374,21 +3376,23 @@ function subList() {
   }
   const t = today();
   for (const s of out) {
+    if (s.status === "ending" && (!s.ended_on || s.ended_on < t)) s.status = "ended";
     if (s.status === "trial" && s.trial_end && s.trial_end < t) { s.status = "check"; s.note = s.note || `Free trial ended ${fmtDay(s.trial_end)}. It may be charging now.`; }
     s.next = s.status === "active" ? rollNext(s.next_date, s.period) : s.status === "trial" ? s.trial_end : null;
     s.mo = subMo(s); s.cat = SUB_CAT[s.category] ? s.category : "other";
   }
-  const live = out.filter((s) => s.status === "active" || s.status === "trial" || s.status === "check");
+  const live = out.filter((s) => s.status === "active" || s.status === "trial" || s.status === "check" || s.status === "ending");
   for (const s of live) {
     const f = s.flags = [];
     if (s.status === "trial") { const d = daysTo(s.trial_end); f.push([d <= 0 ? "Trial ends today" : `Trial ends in ${d} day${d === 1 ? "" : "s"}`, d <= 3 ? "err" : "mid"]); }
     if (s.status === "check") f.push(["Check if it's still on", "mid"]);
+    if (s.status === "ending") { const d = daysTo(s.ended_on); f.push([d <= 0 ? "Ends today" : `Ends in ${d}\u00a0day${d === 1 ? "" : "s"}`, "ok"]); }
     if (s.status === "active" && s.period === "year" && s.next && daysTo(s.next) <= 30) f.push([`Renews ${fmtDay(s.next)}`, daysTo(s.next) <= 7 ? "err" : "mid"]);
     if (s.rose) f.push([`Up ${money(s.rose)}`, "err"]);
     const same = live.filter((x) => x !== s && x.cat === s.cat && x.status !== "check");
     if (SUB_OVERLAP.has(s.cat) && same.length && !s.keep) f.push([`Overlaps ${same.length} other ${SUB_CAT[s.cat].toLowerCase()} app${same.length === 1 ? "" : "s"}`, "mid"]);
     if (s.keep) f.push(["You keep this", "ok"]);
-    s.consider = !s.keep && (s.status === "check" || f.some(([x]) => x.startsWith("Overlaps")) || !!s.rose);
+    s.consider = !s.keep && s.status !== "ending" && (s.status === "check" || f.some(([x]) => x.startsWith("Overlaps")) || !!s.rose);
   }
   return out.filter((s) => inWho(s.entity_id || "personal"));
 }
@@ -3410,23 +3414,39 @@ function drawSubs() {
   const byCat = {}; for (const s of on) (byCat[s.cat] ??= { mo: 0, n: 0 }).mo += s.mo, byCat[s.cat].n++;
   const cats = Object.entries(byCat).sort((a, b) => b[1].mo - a[1].mo), cmax = cats[0]?.[1].mo || 1;
   const consider = live.filter((s) => s.consider), cut = consider.reduce((s, x) => s + x.mo, 0);
-  const ord = { trial: 0, check: 1, active: 2 }, rows = live.slice().sort((a, b) => (ord[a.status] - ord[b.status]) || ((a.next || "9") < (b.next || "9") ? -1 : 1));
+  const ord = { trial: 0, check: 1, active: 2, ending: 3 }, rows = live.slice().sort((a, b) => (ord[a.status] - ord[b.status]) || ((a.next || "9") < (b.next || "9") ? -1 : 1));
   const src = (s) => s.source === "apple_receipts" ? "App Store" : s.source === "bank" ? "From your bank" : "Added by you";
   el.innerHTML = `<div class="mtop"><div><div class="l">Subscriptions you pay for</div><div class="big num">${money(mo)} <span style="font-size:15px;font-weight:500">a month</span></div><div class="s">${money(mo * 12)} a year across ${on.length}${ckMo ? ` · up to ${money(ckMo)} a month more if the ${ck.length} to check are still on` : ""}</div></div>
       <div class="mkv"><div><span>Charging in 30 days</span><b class="num">${money(soonAmt)}</b></div>${tr.length ? `<div><span>Free trials</span><b class="num">${tr.length}</b></div>` : ""}${cut ? `<div><span>Worth a look</span><b class="num">${money(cut * 12)}/yr</b></div>` : ""}</div></div>
     ${cats.length ? `<h3 class="mh">By category <small>A month, with the yearly total</small></h3><div class="sbars">${cats.map(([k, v]) => `<div class="sbar" data-tip="${esc(`${SUB_CAT[k]}\n${money(v.mo)} a month\n${money(v.mo * 12)} a year\n${v.n} subscription${v.n === 1 ? "" : "s"}`)}"><span>${esc(SUB_CAT[k])}<small>${v.n}</small></span><i><b style="width:${Math.max(2, v.mo / cmax * 100)}%"></b></i><span class="num">${money(v.mo)}<small>${money(v.mo * 12)}/yr</small></span></div>`).join("")}</div>` : ""}
     ${consider.length ? `<div class="nudge card" style="margin-top:12px"><div><b>Worth a look: ${money(cut * 12)} a year</b><div class="s">${esc(consider.map((s) => s.name).join(", "))}. These overlap with another app you pay for, rose in price, or may still be charging after a trial. Tap Keep on the ones you use and we stop flagging them.</div></div></div>` : ""}
     <h3 class="mh">All subscriptions <small>Soonest first. Tap one to change it.</small></h3>
-    <table class="mtab subt"><tr><th>Subscription</th><th class="num">Cost</th><th>Next charge</th><th></th></tr>
+    <table class="mtab subt"><tr><th>Subscription</th><th class="num">Cost</th><th>Next charge</th><th>Status</th></tr>
     ${rows.map((s) => `<tr data-sub="${esc(s.id)}" style="cursor:pointer"><td><b>${esc(s.name)}</b><small>${esc([s.plan, SUB_CAT[s.cat], src(s), s.paid_with].filter(Boolean).join(" · "))}</small>${(s.flags ?? []).length ? `<div class="sflags">${s.flags.map(([t, k]) => `<span class="pill ${k}">${esc(t)}</span>`).join(" ")}</div>` : ""}</td>
       <td class="num">${usd(Number(s.amount) || 0, 2)}<small>${PER_TXT[s.period] ?? ""}${s.period !== "month" ? ` · ${money(s.mo)}/mo` : ""}</small></td>
-      <td class="dt">${s.status === "trial" ? `Trial ends ${fmtDay(s.trial_end)}` : s.status === "check" ? "Not sure" : s.next ? fmtDay(s.next) : "—"}</td>
-      <td style="text-align:right;white-space:nowrap">${s.keep ? "" : `<button class="link" data-subkeep="${esc(s.id)}">Keep</button> `}${s.cancel_url ? `<a class="link" href="${esc(s.cancel_url)}" target="_blank" rel="noopener" data-stop="1">Cancel</a>` : ""}</td></tr>`).join("")}</table>
+      <td class="dt">${s.status === "trial" ? `Trial ends ${fmtDay(s.trial_end)}` : s.status === "ending" ? `No more charges. Ends ${fmtDay(s.ended_on)}` : s.status === "check" ? "Not sure" : s.next ? fmtDay(s.next) : "—"}${s.checked_on ? `<small>Checked ${fmtDay(s.checked_on)}</small>` : ""}</td>
+      <td class="subact"><div class="subctl"><select data-subst="${esc(s.id)}" aria-label="Status of ${esc(s.name)}">${Object.entries(SUB_ST).map(([k, l]) => `<option value="${k}" ${k === s.status ? "selected" : ""}>${l}</option>`).join("")}</select><input type="date" data-subend="${esc(s.id)}" value="${esc(s.ended_on || "")}" aria-label="Ends on" class="${s.status === "ending" ? "" : "hide"}"></div>
+        <div class="subbtns"><button class="link" data-subchk="${esc(s.id)}" title="Mark that you checked this today">${s.checked_on === today() ? "Checked today" : "Checked"}</button>${s.keep ? "" : ` <button class="link" data-subkeep="${esc(s.id)}">Keep</button>`}${s.cancel_url ? ` <a class="link" href="${esc(s.cancel_url)}" target="_blank" rel="noopener" data-stop="1">Cancel</a>` : ""}</div></td></tr>`).join("")}</table>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-subadd="1" style="padding:7px 14px;font-size:13px">Add a subscription or trial</button></div>
     <div class="s" style="font-size:12px;margin-top:6px">App Store ones come from your Apple receipt emails. Cancel opens Apple's subscriptions page (it works on iPhone, iPad, and Mac). We can't see how often you open an app, so Keep is how you tell us one is worth it. Add a trial with its end date and we remind you 3 days before.</div>
     ${bills.length ? `<details style="margin-top:12px"><summary class="s" style="cursor:pointer">Other repeating bills: ${bills.length}, ${money(bills.reduce((s, x) => s + x.mo, 0))} a month (rent, insurance, utilities, phone, and services). Not counted above.</summary><table class="mtab subt">${bills.sort((a, b) => b.mo - a.mo).map((s) => `<tr data-sub="${esc(s.id)}" style="cursor:pointer"><td>${esc(s.name)}<small>${esc(SUB_CAT[s.cat])}${s.rose ? " · up " + money(s.rose) : ""}</small></td><td class="num">${usd(Number(s.amount) || 0, 2)}<small>a month</small></td><td class="dt">${s.next ? fmtDay(s.next) : ""}</td></tr>`).join("")}</table><div class="s" style="font-size:12px;margin-top:4px">Is one of these a subscription? Open it and pick its category.</div></details>` : ""}
     ${ended.length ? `<details style="margin-top:12px"><summary class="s" style="cursor:pointer">Canceled or ended: ${ended.length}, about ${money(ended.reduce((s, x) => s + x.mo, 0) * 12)} a year you're not paying</summary><table class="mtab">${ended.map((s) => `<tr data-sub="${esc(s.id)}" style="cursor:pointer"><td>${esc(s.name)}<small>${esc(s.note || "")}</small></td><td class="num">${usd(Number(s.amount) || 0, 2)}<small>${PER_TXT[s.period] ?? ""}</small></td><td class="dt">${s.ended_on ? "Ended " + fmtDay(s.ended_on) : ""}</td></tr>`).join("")}</table></details>` : ""}`;
 }
+const SUB_ST = { active: "Paying", trial: "Free trial", check: "Not sure", ending: "Ending on…", ended: "Canceled" };
+document.addEventListener("change", async (e) => {
+  const st = e.target.closest?.("[data-subst]"), en = e.target.closest?.("[data-subend]");
+  if (!st && !en) return;
+  const id = (st ?? en).dataset.subst ?? en.dataset.subend, row = (st ?? en).closest("tr");
+  try {
+    if (st) {
+      const v = st.value, d = row.querySelector("[data-subend]");
+      if (v === "ending") { d.classList.remove("hide"); if (!d.value) { d.focus(); d.showPicker?.(); return; } await saveSub(id, { status: "ending", ended_on: d.value }); }
+      else await saveSub(id, { status: v, ended_on: v === "ended" ? today() : null });
+    } else if (en.value) await saveSub(id, { status: "ending", ended_on: en.value });
+    else return;
+  } catch (x) { console.error(x); }
+  drawSubs();
+});
 function openSub(id) {
   const s = subList().find((x) => x.id === id) ?? SZ.rows.find((x) => x.id === id) ?? { id: "", name: "", source: "manual", category: "other", period: "month", status: "active", entity_id: "personal" };
   const sel = (id2, o, v) => `<select id="${id2}">${Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
@@ -3436,7 +3456,9 @@ function openSub(id) {
     <label class="f">Plan<input id="suP" value="${esc(s.plan || "")}" placeholder="Monthly, 2 TB, family"></label>
     <label class="f">Price<input id="suA" value="${esc(s.amount ?? "")}" inputmode="decimal"></label>
     <label class="f">Charged<select id="suPer">${["week", "month", "year"].map((k) => `<option value="${k}" ${k === s.period ? "selected" : ""}>Every ${k}</option>`).join("")}</select></label>
-    <label class="f">Status${sel("suS", { active: "Paying", trial: "Free trial", check: "Not sure it's still on", ended: "Canceled" }, s.status)}</label>
+    <label class="f">Status${sel("suS", { active: "Paying", trial: "Free trial", check: "Not sure it's still on", ending: "Ending on a date", ended: "Canceled" }, s.status)}</label>
+    <label class="f" id="suEndL">Ends on<input id="suEnd" type="date" value="${esc(s.ended_on || "")}"></label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="suChk" ${s.checked_on ? "checked" : ""}> Checked it${s.checked_on ? ` (last on ${fmtDay(s.checked_on)})` : ""}</label>
     <label class="f">Free trial ends<input id="suT" type="date" value="${esc(s.trial_end || "")}"></label>
     <label class="f">Next charge<input id="suD" type="date" value="${esc(s.next || s.next_date || "")}"></label>
     <label class="f">Category${sel("suC", SUB_CAT, s.cat || s.category || "other")}</label>
@@ -3458,10 +3480,13 @@ document.addEventListener("click", async (e) => {
   const t = e.target;
   if (t.closest("[data-stop]")) { e.stopPropagation(); return; }
   if (t.closest("[data-subadd]")) return openSub("");
+  if (t.closest("[data-subst],[data-subend]")) return;
+  const ck = t.closest("[data-subchk]"); if (ck) { e.stopPropagation(); await saveSub(ck.dataset.subchk, { checked_on: today() }).catch((x) => console.error(x)); return drawSubs(); }
   const k = t.closest("[data-subkeep]"); if (k) { e.stopPropagation(); await saveSub(k.dataset.subkeep, { keep: true }).catch((x) => console.error(x)); return drawSubs(); }
   if (t.id === "suSave" || t.id === "suHide") {
     const v = (x) => $(x).value.trim(), id = t.dataset.id;
-    const patch = t.id === "suHide" ? { hidden: true } : { name: v("suN"), plan: v("suP") || null, amount: Number(v("suA").replace(/[$,]/g, "")) || null, period: v("suPer"), status: v("suS"), trial_end: v("suT") || null, next_date: v("suD") || null, category: v("suC"), paid_with: v("suW") || null, cancel_url: v("suU") || null, entity_id: v("suE"), keep: $("suK").checked || null, ended_on: v("suS") === "ended" ? (SZ.rows.find((x) => x.id === id)?.ended_on || today()) : null };
+    const patch = t.id === "suHide" ? { hidden: true } : { name: v("suN"), plan: v("suP") || null, amount: Number(v("suA").replace(/[$,]/g, "")) || null, period: v("suPer"), status: v("suS"), trial_end: v("suT") || null, next_date: v("suD") || null, category: v("suC"), paid_with: v("suW") || null, cancel_url: v("suU") || null, entity_id: v("suE"), keep: $("suK").checked || null, ended_on: v("suS") === "ending" ? (v("suEnd") || null) : v("suS") === "ended" ? (v("suEnd") || SZ.rows.find((x) => x.id === id)?.ended_on || today()) : null, checked_on: $("suChk").checked ? (SZ.rows.find((x) => x.id === id)?.checked_on && $("suChk").defaultChecked ? SZ.rows.find((x) => x.id === id).checked_on : today()) : null };
+    if (t.id === "suSave" && patch.status === "ending" && !patch.ended_on) { $("suMsg").textContent = "Add the day it ends, so we stop counting it after that."; return; }
     if (t.id === "suSave" && !patch.name) { $("suMsg").textContent = "Add a name."; return; }
     if (t.id === "suSave" && patch.status === "trial" && !patch.trial_end) { $("suMsg").textContent = "Add the day the free trial ends, so we can remind you."; return; }
     try { await saveSub(id || newId(), patch); } catch (x) { $("suMsg").textContent = x.message; return; }
@@ -3554,7 +3579,7 @@ function homeWorks() {
 }
 function openVenture(id) {
   const v = HZ.ven.find((x) => x.id === id) ?? { id: "", name: "", entity_id: S.entity === "all" ? "developist" : S.entity, business_ids: [], kind: "other", stage: "building" };
-  const f = (k, l, ph = "") => `<label class="f">${l}<input id="vf_${k}" value="${esc(v[k] ?? "")}" inputmode="decimal" placeholder="${esc(ph)}"></label>`;
+  const f = (k, l, ph = "") => `<label class="f${l.endsWith("($)") ? " usd" : ""}">${l.replace(/ \(\$\)$/, "")}<input id="vf_${k}" value="${esc(v[k] ?? "")}" inputmode="decimal" placeholder="${esc(ph)}"></label>`;
   openDrawer(`<div class="evtop"><div><h3>${esc(v.name || "New venture")}</h3><div class="evsum">Anything you're putting money or time into: a store, an app, a product line, a big inventory order.</div></div>${xBtn}</div>
     <label class="f">Name<input id="vf_name" value="${esc(v.name)}"></label>
     <label class="f">Belongs to<select id="vf_ent">${entOpts(v.entity_id || "personal")}</select></label>
@@ -4097,6 +4122,20 @@ function mainChart({ per, cmp, off, mid, M, showAds, view }) {
 }
 // one tooltip for every chart: anything with data-tip shows it on hover, or on tap on a phone
 const TIP = document.createElement("div"); TIP.className = "ctip hide"; document.body.appendChild(TIP);
+// no stragglers (Connie's standing rule): never leave one word alone on the last line of any text block, popup, or tooltip
+const NS_SEL = "p,li,small,.s,.note,.qw,.ql,.nudge div,.empty,.err,.pill,.ctip div,.ctip b,td,th,h2,h3,label,summary,.hhead";
+function noStrag(root) {
+  const els = root.matches?.(NS_SEL) ? [root, ...root.querySelectorAll(NS_SEL)] : root.querySelectorAll?.(NS_SEL) ?? [];
+  for (const el of els) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let last = null, n;
+    while ((n = w.nextNode())) if (n.nodeValue.trim()) last = n;
+    if (!last) continue;
+    const v = last.nodeValue; if (/\u00a0\S+\s*$/.test(v)) continue; const m = v.match(/ (\S{1,14})(\s*)$/);
+    if (m && v.trim().includes(" ")) last.nodeValue = v.slice(0, m.index) + "\u00a0" + m[1] + m[2];
+  }
+}
+new MutationObserver((ms) => { for (const m of ms) for (const nd of m.addedNodes) if (nd.nodeType === 1) noStrag(nd); }).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener("DOMContentLoaded", () => noStrag(document.body));
 function tipAt(el, e) { TIP.innerHTML = el.dataset.tip.split("\n").map((l, i) => i ? `<div>${esc(l)}</div>` : `<b>${esc(l)}</b>`).join(""); TIP.classList.remove("hide");
   const r = TIP.getBoundingClientRect(), x = Math.min(window.innerWidth - r.width - 8, Math.max(8, e.clientX + 14)), yy = e.clientY - r.height - 12 < 8 ? e.clientY + 16 : e.clientY - r.height - 12; TIP.style.left = x + "px"; TIP.style.top = yy + "px";
   document.querySelectorAll(".hit.on").forEach((h) => h !== el && h.classList.remove("on")); el.classList.add("on"); }
