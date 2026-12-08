@@ -310,6 +310,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 .hhead{font:400 21px/1.35 "Instrument Serif",Georgia,serif;margin:0 0 12px}.hhead b{font-weight:600}.hhead .up{color:var(--up)}.hhead .down{color:var(--down)}
 .f.usd{position:relative}.f.usd::after{content:"$";position:absolute;left:11px;bottom:10px;color:var(--mute);font-size:14px;pointer-events:none}.f.usd input{padding-left:22px}
 .num.rfd{text-decoration:line-through;color:var(--mute)}
+.bfil{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-4px 0 10px;font-size:13px;color:var(--mute)}.bfil select,.bfil input{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
 .subact{white-space:nowrap;text-align:right}.subctl{display:flex;gap:6px;justify-content:flex-end;align-items:center}.subctl select,.subctl input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}.subbtns{margin-top:4px;font-size:13px;text-align:right}.subctl select{width:auto}.subbtns .link{font-size:13px}
 .sbars{display:flex;flex-direction:column;gap:6px}
 .sbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:14px}
@@ -361,7 +362,8 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
       <section><h2>What's in the works <small>Money and time going in, and when each may pay off</small></h2><div class="card mn" id="homeWorks"></div></section>
       <div class="two" style="margin-top:12px">
         <section style="margin-top:0"><h2>Profit by month <label class="ppill" style="margin-left:auto"><select id="hProfitPer" aria-label="Months"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option></select></label></h2><div class="card mn" id="homeProfit"></div></section>
-        <section style="margin-top:0"><h2>Best and slowest <label class="ppill" style="margin-left:auto"><select id="hBestPer" aria-label="Period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></h2><div class="card mn" id="homeBest"></div></section>
+        <section style="margin-top:0"><h2>Best and slowest <label class="ppill" style="margin-left:auto"><select id="hBestPer" aria-label="Period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option><option value="ytd">This year</option><option value="ly">Last year</option><option value="all">All time</option><option value="custom">Custom…</option></select></label></h2>
+          <div class="bfil"><select id="hBestWho" aria-label="Whose products"></select><span id="hBestCus" class="hide"><input type="date" id="hBestFrom" aria-label="From"> to <input type="date" id="hBestTo" aria-label="To"></span></div><div class="card mn" id="homeBest"></div></section>
       </div>
       <section><h2>The story behind the numbers <small>This week's news, next to your numbers</small></h2><div class="card" id="homeStory"></div></section>
       <section id="homeBillsSec"><h2>Coming up <small>Repeating charges in the next 30 days</small></h2><div class="card mn" id="homeBills"></div></section>
@@ -737,6 +739,8 @@ document.addEventListener("change", (e) => { const t = e.target; if (!(t instanc
 $("chPer").value = localStorage.getItem("pf.per.ch") || "90"; $("flowPer").value = localStorage.getItem("pf.per.flow") || "12";
 $("hProfitPer").onchange = () => { setHomePer("hprofit", $("hProfitPer").value); homeProfit(); };
 $("hBestPer").onchange = () => { setHomePer("hbest", $("hBestPer").value); homeBest(); };
+$("hBestWho").onchange = () => { setHomePer("hbestwho", $("hBestWho").value); homeBest(); };
+$("hBestFrom").onchange = $("hBestTo").onchange = () => { setHomePer("hbestcus", `${$("hBestFrom").value}|${$("hBestTo").value}`); homeBest(); };
 
 // ---------- overview: why the numbers moved ----------
 const whole = (n) => n >= 10 ? usd(n) : usd(n, 2);
@@ -3631,15 +3635,46 @@ function homeProfit() {
     <div class="hx">${per.map((p) => `<span>${esc(mName(p.k))}</span>`).join("")}</div>
     <div class="note">Estimated profit across ${S.entity === "all" ? "every business" : esc(entName(S.entity))}. The current month is light, with a dashed outline where it's on pace to finish.</div>`;
 }
-function homeBest() {
-  const days = +homePer("hbest", "30"), el = $("homeBest"); if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; return; }
-  const since = addDays(today(), -days), stores = new Set(scopeBiz().filter((b) => b.kind === "store").map((b) => b.id));
-  const by = new Map(); for (const l of PZ.lines) { if (l.day < since || !(l.kind === "sale" || l.kind === "chewy") || !stores.has(l.business_id)) continue; const k = l.product || l.sku || "Other"; by.set(k, (by.get(k) ?? 0) + (Number(l.net) || 0)); }
-  const prods = [...by.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), ch = chRows(days).filter((r) => r.net > 0);
-  const list = (rows, f) => rows.map(([n, v]) => `<tr><td>${esc(n)}</td><td class="num">${f(v)}</td></tr>`).join("");
-  el.innerHTML = prods.length ? `<div class="s" style="margin:0 0 4px"><b>Best sellers</b></div><table class="mtab">${list(prods.slice(0, 3), money)}</table>
-    ${prods.length > 6 ? `<div class="s" style="margin:12px 0 4px"><b>Slowest sellers</b> <span style="font-weight:400">that still sold</span></div><table class="mtab">${list(prods.slice(-3).reverse(), money)}</table>` : ""}
-    ${ch.length > 1 ? `<div class="s" style="margin:12px 0 4px"><b>Channels by profit</b></div><table class="mtab">${ch.sort((a, b) => b.profit - a.profit).map((r) => `<tr><td>${esc(r.n)}</td><td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}<small>${r.net ? Math.round(r.profit / r.net * 100) + "% margin" : ""}</small></td></tr>`).join("")}</table>` : ""}` : `<div class="s">No store sales in this period.</div>`;
+// Best and slowest sellers: any period (lines older than the 120 days already loaded are fetched on demand), and whose products (Connie Dec 8: my brands vs. vendors)
+const BEST = { cache: new Map() };
+function bestRange() {
+  const per = homePer("hbest", "30"), t = today(), y = t.slice(0, 4);
+  if (per === "ytd") return [`${y}-01-01`, t, "This year"];
+  if (per === "ly") return [`${+y - 1}-01-01`, `${+y - 1}-12-31`, "Last year"];
+  if (per === "all") return ["2015-01-01", t, "All time"];
+  if (per === "custom") { const [f, to] = homePer("hbestcus", "|").split("|"); return [f || addDays(t, -30), to || t, "Custom"]; }
+  return [addDays(t, -+per), t, ""];
+}
+async function bestLines(from, to, stores) {
+  const loadedFrom = addDays(today(), -120);
+  if (DEMO || from >= loadedFrom) return PZ.lines.filter((l) => l.day >= from && l.day <= to);
+  const key = `${from}|${to}`; if (BEST.cache.has(key)) return BEST.cache.get(key);
+  const rows = await pageAll(() => sb.from("profitist_order_lines").select("business_id,day,kind,sku,net,variant_id,product").in("business_id", stores).gte("day", from).lte("day", to).in("kind", ["sale", "chewy"]).order("day"), 200);
+  BEST.cache.set(key, rows); return rows;
+}
+function vendorOf() {
+  const m = new Map(); for (const p of PZ.prods ?? []) { if (!p.vendor) continue; if (p.shopify_variant_id) { m.set(String(p.shopify_variant_id), p.vendor); m.set(String(p.shopify_variant_id).split("/").pop(), p.vendor); } if (p.sku) m.set(p.business_id + "|" + p.sku, p.vendor); }
+  return (l) => m.get(String(l.variant_id ?? "")) ?? m.get(String(l.variant_id ?? "").split("/").pop()) ?? m.get(l.business_id + "|" + l.sku) ?? null;
+}
+function ownVendors() { const s = new Set(); for (const x of S.src ?? []) for (const v of x.config?.own_vendors ?? []) s.add(v.toLowerCase()); return s; }
+async function homeBest() {
+  const el = $("homeBest"); if (!PZ.loaded) { el.innerHTML = `<div class="s">Loading…</div>`; return; }
+  const per = homePer("hbest", "30"); $("hBestPer").value = per; $("hBestCus").classList.toggle("hide", per !== "custom");
+  const [from, to] = bestRange(); if (per === "custom") { $("hBestFrom").value = from; $("hBestTo").value = to; }
+  const stores = [...new Set(scopeBiz().filter((b) => b.kind === "store").map((b) => b.id))], storeSet = new Set(stores);
+  const vOf = vendorOf(), own = ownVendors(), vendors = [...new Set((PZ.prods ?? []).filter((p) => storeSet.has(p.business_id) && p.vendor).map((p) => p.vendor))].sort((a, b) => a.localeCompare(b));
+  const who = homePer("hbestwho", "all"), ownList = vendors.filter((v) => own.has(v.toLowerCase())), others = vendors.filter((v) => !own.has(v.toLowerCase()));
+  $("hBestWho").innerHTML = `<option value="all">All products</option><option value="own">My brands${ownList.length ? ` (${esc(ownList.join(", "))})` : ""}</option><option value="vendors">Other vendors</option>${others.length ? `<optgroup label="One vendor">${others.map((v) => `<option value="v:${esc(v)}">${esc(v)}</option>`).join("")}</optgroup>` : ""}`;
+  $("hBestWho").value = [...$("hBestWho").options].some((o) => o.value === who) ? who : "all";
+  const keep = (v) => who === "all" ? true : who === "own" ? !!v && own.has(v.toLowerCase()) : who === "vendors" ? !v || !own.has(v.toLowerCase()) : v === who.slice(2);
+  let lines; try { if (from < addDays(today(), -120) && !DEMO) el.innerHTML = `<div class="s">Loading older sales…</div>`; lines = await bestLines(from, to, stores); } catch (e) { el.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const by = new Map(); for (const l of lines) { if (!(l.kind === "sale" || l.kind === "chewy") || !storeSet.has(l.business_id)) continue; const v = vOf(l); if (!keep(v)) continue; const k = l.product || l.sku || "Other", x = by.get(k) ?? { net: 0, v }; x.net += Number(l.net) || 0; by.set(k, x); }
+  const prods = [...by.entries()].filter(([, x]) => x.net > 0).sort((a, b) => b[1].net - a[1].net), days = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 864e5)), ch = who === "all" ? chRows(Math.min(days, 120)).filter((r) => r.net > 0) : [];
+  const n = prods.length >= 10 ? 5 : 3, list = (rows) => rows.map(([nm, x]) => `<tr><td>${esc(nm)}${who === "all" || who === "vendors" ? `<small>${esc(x.v || "Vendor unknown")}</small>` : ""}</td><td class="num">${money(x.net)}</td></tr>`).join("");
+  const span = `${fmtDay(from)} to ${fmtDay(to)}`, tot = prods.reduce((s, [, x]) => s + x.net, 0);
+  el.innerHTML = prods.length ? `<div class="s" style="margin:0 0 6px">${esc(span)} · ${int(prods.length)} product${prods.length === 1 ? "" : "s"} sold · ${money(tot)}</div><div class="s" style="margin:0 0 4px"><b>Best sellers</b></div><table class="mtab">${list(prods.slice(0, n))}</table>
+    ${prods.length > n * 2 ? `<div class="s" style="margin:12px 0 4px"><b>Slowest sellers</b> <span style="font-weight:400">that still sold</span></div><table class="mtab">${list(prods.slice(-n).reverse())}</table>` : ""}
+    ${ch.length > 1 ? `<div class="s" style="margin:12px 0 4px"><b>Channels by profit</b></div><table class="mtab">${ch.sort((a, b) => b.profit - a.profit).map((r) => `<tr><td>${esc(r.n)}</td><td class="num ${r.profit < 0 ? "down" : ""}">${money(r.profit)}<small>${r.net ? Math.round(r.profit / r.net * 100) + "% margin" : ""}</small></td></tr>`).join("")}</table>` : ""}` : `<div class="s">No ${who === "own" ? "sales of your brands" : who === "all" ? "store sales" : "vendor sales"} in this period.</div>`;
 }
 function homeBills() {
   const el = $("homeBills"); if (!PZ.loaded || !MZ.loaded) return; const out = (PZ.exp ?? []).filter((e) => e.category_id !== "transfer" && !e.dup_of && !e.pending && inEnt(e.entity_id)).map((e) => ({ day: e.day, amount: Number(e.amount), cat: e.category_id, who: e.merchant || "", ent: e.entity_id }));
