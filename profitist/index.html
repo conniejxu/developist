@@ -311,6 +311,10 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
 .f.usd{position:relative}.f.usd::after{content:"$";position:absolute;left:11px;bottom:10px;color:var(--mute);font-size:14px;pointer-events:none}.f.usd input{padding-left:22px}
 .num.rfd{text-decoration:line-through;color:var(--mute)}
 .bfil{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-4px 0 10px;font-size:13px;color:var(--mute)}.bfil select,.bfil input{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+.hbtn{padding:6px 9px;font-size:12px;display:inline-flex;align-items:center}.hbtn:disabled{opacity:.35;cursor:default}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;font-size:14px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.18);z-index:90;max-width:calc(100vw - 32px)}
+#toast button{background:transparent;border:0;color:#7FCB9E;font:inherit;font-weight:600;cursor:pointer;padding:4px 6px}#toast .tx{opacity:.6;font-weight:400;color:var(--bg)}
+.hist td{vertical-align:top}.hist .undone{opacity:.55}.hist .undone b{text-decoration:line-through}
 .subact{white-space:nowrap;text-align:right}.subctl{display:flex;gap:6px;justify-content:flex-end;align-items:center}.subctl select,.subctl input{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}.subbtns{margin-top:4px;font-size:13px;text-align:right}.subctl select{width:auto}.subbtns .link{font-size:13px}
 .sbars{display:flex;flex-direction:column;gap:6px}
 .sbar{display:grid;grid-template-columns:minmax(120px,190px) 1fr 110px;gap:10px;align-items:center;font-size:14px}
@@ -338,7 +342,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
   <header><div class="wrap">
     <div class="top">
       <h1 style="display:flex;align-items:center;gap:10px"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22.5" fill="#1F3A2E"/><path d="M28 41 L32.5 28 H67.5 L72 41 Z" fill="#F4F0E8"/><path d="M28 41 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 a5.5 4.62 0 0 0 11.0 0 Z" fill="#F4F0E8"/><line x1="41.2" y1="28.6" x2="39" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><line x1="50" y1="28.6" x2="50" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><line x1="58.8" y1="28.6" x2="61" y2="41" stroke="#1F3A2E" stroke-width="1.1"/><path d="M31 46 V73 M69 46 V73 M25 73 H75" stroke="#F4F0E8" stroke-width="3.0" stroke-linecap="round" fill="none"/><rect x="38" y="52" width="24" height="15" rx="2.6" stroke="#F4F0E8" stroke-width="2.55" fill="none"/><polyline points="42,63 47,59 51,61 56.5,55.5" stroke="#7FCB9E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="57.6" cy="55" r="2.2" fill="#7FCB9E"/></svg><span>The <em>Profitist</em></span></h1>
-      <div class="meta"><div id="synced">&nbsp;</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button class="btn ghost" id="privBtn" style="padding:6px 10px;font-size:12px;display:inline-flex;align-items:center" aria-label="Hide amounts" title="Hide amounts, for screenshots"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line class="eyex" x1="3" y1="3" x2="21" y2="21"/></svg></button><button class="btn ghost" id="refresh" style="padding:6px 12px;font-size:12px">Refresh now</button><button class="btn ghost" id="setBtn" style="padding:6px 12px;font-size:12px" aria-label="Settings">Settings</button></div></div>
+      <div class="meta"><div id="synced">&nbsp;</div><div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px"><button class="btn ghost" id="privBtn" style="padding:6px 10px;font-size:12px;display:inline-flex;align-items:center" aria-label="Hide amounts" title="Hide amounts, for screenshots"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line class="eyex" x1="3" y1="3" x2="21" y2="21"/></svg></button><button class="btn ghost hbtn" id="undoBtn" aria-label="Undo" title="Undo (⌘Z)" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button><button class="btn ghost hbtn" id="redoBtn" aria-label="Redo" title="Redo (⇧⌘Z)" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button><button class="btn ghost hbtn" id="histBtn" aria-label="Change history" title="Change history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="btn ghost" id="refresh" style="padding:6px 12px;font-size:12px">Refresh now</button><button class="btn ghost" id="setBtn" style="padding:6px 12px;font-size:12px" aria-label="Settings">Settings</button></div></div>
     </div>
     <div class="seg tabs" id="tabs"><button data-tab="overview" class="on">Overview</button><button data-tab="business">Business</button><button data-tab="finances">Finances</button><button data-tab="taxes">Taxes</button><button data-tab="ask">Ask</button></div>
     <div class="bar" id="ovBar">
@@ -372,7 +376,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 20px 8px}.bar{margin-top:8px
     <div class="view" data-view="finances">
       <section style="margin-top:0"><h2>Accounts <small>Banks, cards, and investments, read-only</small><label class="ppill" style="margin-left:auto"><select id="mWho" aria-label="Whose money"><option value="all">Everyone</option></select></label></h2>
         <div class="card mn" id="mAcc"></div></section>
-      <section id="pbSec" class="hide"><h2>Possibly business <small>Charges and income on personal accounts that look like they belong to a company</small></h2><div class="card mn" id="mPB"></div></section>
+      <section id="pbSec" class="hide"><h2>Possibly business <small>Charges and income on personal accounts that look like they belong to a company, and what you decided</small></h2><div class="card mn" id="mPB"></div></section>
       <section id="cardSec"><h2>Credit cards <small>Fees, rewards, benefits, and cards you don't use</small></h2><div class="card mn" id="mCards"></div></section>
       <section id="subSec"><h2>Subscriptions <small>App Store, trials, and every repeating charge</small></h2><div class="card mn" id="mSubs"></div></section>
       <section><h2>Cash flow <small>Money in and out each month</small><label class="ppill" style="margin-left:auto"><select id="flowPer" aria-label="Period"><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="24">Last 24 months</option></select></label></h2><div class="card mn" id="mFlow"></div></section>
@@ -534,6 +538,7 @@ async function load() {
   const [e, b, s, c, a] = await Promise.all([q("profitist_entities").order("sort"), q("profitist_businesses").order("sort"), q("profitist_sources"), q("profitist_costs").eq("active", true).order("created_at"), q("profitist_apps")]);
   if (e.error) throw e.error;
   S.ents = e.data; S.biz = b.data; S.src = s.data; S.costs = c.data; S.apps = a.data;
+  setTimeout(() => { if (UNDO && UNDO.hw == null) chgStart(); }, 0);
   S.metrics = await fetchMetrics(from); S.loadedFrom = from;
 }
 /** Loads older days when a chosen period (and the one before it) reaches past what's loaded. */
@@ -2953,39 +2958,83 @@ const PB_OUT = [
   [/canva|adobe|google \*?workspace|gsuite|notion|zoom|dropbox|calendly/, null, "software", "Work software, check which company uses it"],
   [/meta ads|facebk|facebook ads|google ads|tiktok ads|apple search ads|pinterest ads/, null, "marketing", "Ad spend, check which company it promoted"],
 ];
-const PB_IN = [[/the ?real ?real|ebay|poshmark|mercari|depop|vinted|grailed|tradesy|etsy/, "Resale or marketplace payout"], [/shopify|stripe|square|faire|paypal transfer/, "Payment processor payout"]];
+const PB_IN = [[/the ?real ?real|ebay|poshmark|mercari|depop|vinted|grailed|tradesy/, "Resale site payout", true], [/shopify|stripe|square|faire|etsy|amazon|paypal transfer/, "Store or marketplace payout", false]];
 const pbSkip = () => { try { return JSON.parse(localStorage.getItem("pf.pbSkip") || "{}"); } catch { return {}; } };
 function pbItems() {
-  const personal = new Set(S.ents.filter((e) => e.kind === "personal").map((e) => e.id)), skip = pbSkip(), ent = (id) => S.ents.find((e) => e.id === id);
+  const personal = new Set(S.ents.filter((e) => e.kind === "personal").map((e) => e.id)), skip = { ...pbSkip(), ...Object.fromEntries((RV.rows ?? []).map((r) => [r.key, 1])) }, ent = (id) => S.ents.find((e) => e.id === id);
   const items = [];
   for (const e of PZ.exp ?? []) { if (!personal.has(e.entity_id) || e.category_id === "transfer" || skip["e" + e.id]) continue; const t = String(e.merchant || "").toLowerCase(), hit = PB_OUT.find(([re]) => re.test(t)); if (!hit) continue;
     items.push({ key: "e" + e.id, kind: "out", row: e, day: e.day, who: e.merchant, amount: Number(e.amount), to: hit[1] && ent(hit[1]) ? hit[1] : null, cat: hit[2], why: hit[3] }); }
   for (const i of MZ.inc ?? []) { if (!personal.has(i.entity_id) || i.kind === "transfer" || i.kind === "refund" || i.kind === "personal_sale" || skip["i" + i.id]) continue; const t = String(i.payer || "").toLowerCase(), hit = PB_IN.find(([re]) => re.test(t)); if (!hit) continue;
-    items.push({ key: "i" + i.id, kind: "in", row: i, day: i.day, who: i.payer, amount: Number(i.amount), to: null, cat: null, why: hit[1] + ". Whether this counts as business income is a question for your accountant." }); }
+    items.push({ key: "i" + i.id, kind: "in", row: i, day: i.day, who: i.payer, amount: Number(i.amount), to: /faire|etsy|shopify|amazon/.test(t) ? "fur_elise" : null, cat: null, resale: hit[2], why: hit[1] + (hit[2] ? ". If it's your own used things, it's a personal sale." : ". Store money usually belongs to the company that owns the store.") }); }
   // group repeats of the same merchant so a subscription shows once
   const g = new Map(); for (const it of items) { const k = it.kind + "|" + String(it.who).toLowerCase().replace(/[^a-z]/g, "").slice(0, 16); const x = g.get(k) ?? { ...it, rows: [], total: 0, last: "" }; x.rows.push(it); x.total += it.amount; if (it.day > x.last) x.last = it.day; g.set(k, x); }
   return [...g.values()].sort((a, b) => b.total - a.total);
 }
+// reviews she made, kept in profitist_reviews so they show under Recently reviewed and All past, each with Undo
+var RV = { rows: [], loaded: false, tab: "todo" };
+async function loadRV() {
+  if (DEMO) { RV.loaded = true; return; }
+  const { data, error } = await sb.from("profitist_reviews").select("*").order("decided_at", { ascending: false }).limit(5000); if (error) throw error;
+  RV.rows = data ?? []; RV.loaded = true;
+  const legacy = pbSkip(), keys = Object.keys(legacy).filter((k) => !RV.rows.some((r) => r.key === k));   // older "Not business" taps lived on this device only
+  if (keys.length) { const rows = keys.map((k) => ({ key: k, tbl: k[0] === "i" ? "profitist_income" : "profitist_expenses", row_id: k.slice(1), decision: "not_business" })); const { error: e2 } = await sb.from("profitist_reviews").upsert(rows); if (!e2) { RV.rows.push(...rows.map((r) => ({ ...r, decided_at: new Date().toISOString() }))); localStorage.removeItem("pf.pbSkip"); } }
+}
+async function pbDecide(x, decision, to) {
+  const now = new Date().toISOString(), revs = [];
+  for (const r of x.rows) {
+    const tbl = r.kind === "in" ? "profitist_income" : "profitist_expenses", prev = { entity_id: r.row.entity_id ?? null, kind: r.row.kind ?? null, category_id: r.row.category_id ?? null };
+    const patch = decision === "moved" ? (r.kind === "in" ? { entity_id: to } : { entity_id: to, category_id: r.cat || r.row.category_id }) : decision === "personal_sale" ? { kind: "personal_sale" } : null;
+    if (patch) { const err = await saveRow(tbl, (t) => t.update(patch).eq("id", r.row.id)); if (err) throw new Error(err); Object.assign(r.row, patch); }
+    revs.push({ key: r.key, tbl, row_id: String(r.row.id), decision, entity_id: decision === "moved" ? to : null, who: r.who, amount: r.amount, day: r.day, prev, decided_at: now });
+  }
+  const err = await saveRow("profitist_reviews", (t) => t.upsert(revs)); if (err) throw new Error(err);
+  RV.rows = [...revs, ...RV.rows.filter((r) => !revs.some((v) => v.key === r.key))];
+}
+async function pbUndo(g) {
+  for (const r of g.rows) {
+    const p = r.prev ?? {}, patch = {}; if (r.decision === "moved") { patch.entity_id = p.entity_id ?? "personal"; if (r.tbl === "profitist_expenses" && p.category_id) patch.category_id = p.category_id; } if (r.decision === "personal_sale") patch.kind = p.kind ?? "other";
+    if (Object.keys(patch).length) { const err = await saveRow(r.tbl, (t) => t.update(patch).eq("id", r.row_id)); if (err) throw new Error(err); const loc = (r.tbl === "profitist_income" ? MZ.inc : PZ.exp)?.find((z) => String(z.id) === String(r.row_id)); if (loc) Object.assign(loc, patch); }
+    const err = await saveRow("profitist_reviews", (t) => t.delete().eq("key", r.key)); if (err) throw new Error(err);
+  }
+  const ks = new Set(g.rows.map((r) => r.key)); RV.rows = RV.rows.filter((r) => !ks.has(r.key));
+}
+const DECIDE = (r) => r.decision === "moved" ? `Moved to ${entName(r.entity_id)}` : r.decision === "personal_sale" ? "Personal sale" : "Not business";
+function pbGroups(rows) {
+  const g = new Map(); for (const r of rows) { const k = `${r.decision}|${r.entity_id}|${String(r.who || "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 16)}|${String(r.decided_at).slice(0, 16)}`; const x = g.get(k) ?? { rows: [], who: r.who, decision: r.decision, entity_id: r.entity_id, at: r.decided_at, total: 0, first: r.day, last: r.day }; x.rows.push(r); x.total += Number(r.amount) || 0; if (r.day && (!x.first || r.day < x.first)) x.first = r.day; if (r.day && r.day > (x.last || "")) x.last = r.day; g.set(k, x); }
+  return [...g.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
 function drawPB() {
-  const el = $("mPB"); if (!el) return; const list = pbItems(), bizEnts = S.ents.filter((e) => e.kind !== "personal");
-  $("pbSec").classList.toggle("hide", !list.length); if (!list.length) return;
-  el.innerHTML = `<div class="s" style="margin-bottom:8px">${int(list.length)} to review. Moving one files it under that company as paid personally, so it counts in that company's profit and taxes. Reimburse yourself or record it as an owner contribution.</div>
-    <table class="mtab">${list.map((x, n) => `<tr><td><b>${esc(x.who || "No description")}</b> ${x.kind === "in" ? `<span class="pill">Review</span>` : ""}<small>${esc(x.why)} · ${x.rows.length > 1 ? `${x.rows.length} times, last ${fmtDay(x.last)}` : fmtDay(x.day)}</small></td>
+  const el = $("mPB"); if (!el) return;
+  if (!RV.loaded) { loadRV().then(drawPB).catch((e) => { console.error(e); RV.loaded = true; drawPB(); }); return; }
+  const list = pbItems(), bizEnts = S.ents.filter((e) => e.kind !== "personal"), recentFrom = new Date(Date.now() - 14 * 864e5).toISOString();
+  const past = pbGroups(RV.rows), recent = past.filter((g) => String(g.at) >= recentFrom);
+  $("pbSec").classList.toggle("hide", !list.length && !past.length); if (!list.length && !past.length) return;
+  const tab = RV.tab, seg = `<div class="seg" id="pbTabs" style="margin-bottom:10px"><button data-pbt="todo" class="${tab === "todo" ? "on" : ""}">To review${list.length ? ` (${int(list.length)})` : ""}</button><button data-pbt="recent" class="${tab === "recent" ? "on" : ""}">Recently reviewed${recent.length ? ` (${int(recent.length)})` : ""}</button><button data-pbt="all" class="${tab === "all" ? "on" : ""}">All past</button></div>`;
+  const when = (g) => { const d = new Date(g.at); return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`; };
+  if (tab !== "todo") {
+    const gs = tab === "recent" ? recent : past;
+    el.innerHTML = seg + (gs.length ? `<div class="s" style="margin-bottom:8px">${tab === "recent" ? "What you decided in the last 14 days." : "Every decision you've made here."} Undo puts the transaction back the way it was and returns it to To review.</div>
+      <table class="mtab">${gs.slice(0, 300).map((g, n) => `<tr><td><b>${esc(g.who || "No description")}</b> <span class="pill ${g.decision === "moved" ? "ok" : g.decision === "personal_sale" ? "mid" : ""}">${esc(DECIDE(g))}</span><small>${g.rows.length > 1 ? `${g.rows.length} transactions, ${fmtDay(g.first)} to ${fmtDay(g.last)}` : g.first ? fmtDay(g.first) : ""} · decided ${esc(when(g))}</small></td><td class="num">${money(g.total, 2)}</td><td style="text-align:right"><button class="link" data-pbundo="${n}">Undo</button></td></tr>`).join("")}</table>` : `<div class="s">${tab === "recent" ? "Nothing reviewed in the last 14 days." : "No reviews yet."}</div>`);
+    el.querySelectorAll("[data-pbundo]").forEach((b) => b.onclick = async () => { const g = gs[+b.dataset.pbundo]; b.disabled = true; b.textContent = "Undoing…"; try { await pbUndo(g); toast(`Put back ${g.rows.length > 1 ? `${g.rows.length} from ${g.who}` : g.who} for review`); } catch (e) { toast(`Couldn't undo: ${e.message}`); } drawPB(); drawFlow(); });
+  } else {
+    el.innerHTML = seg + (list.length ? `<div class="s" style="margin-bottom:8px">${int(list.length)} to review. Moving one files it under that company as paid personally, so it counts in that company's profit and taxes. Reimburse yourself or record it as an owner contribution.</div>
+    <table class="mtab">${list.map((x, n) => `<tr><td><b>${esc(x.who || "No description")}</b> ${x.kind === "in" ? `<span class="pill">Money in</span>` : ""}<small>${esc(x.why)} · ${x.rows.length > 1 ? `${x.rows.length} times, last ${fmtDay(x.last)}` : fmtDay(x.day)}</small></td>
       <td class="num">${x.kind === "in" ? "+" : ""}${money(x.total, 2)}</td>
       <td style="text-align:right;white-space:nowrap"><label class="ppill"><select data-pbto="${n}" aria-label="Company">${bizEnts.map((e) => `<option value="${esc(e.id)}" ${e.id === x.to ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select></label>
-        <button class="btn" data-pbmove="${n}" style="padding:6px 12px;font-size:13px">Move</button> ${x.kind === "in" ? `<button class="link" data-pbsale="${n}">Personal sale</button> ` : ""}<button class="link" data-pbskip="${n}">Not business</button></td></tr>`).join("")}</table>
-    <label class="chk2" style="margin-top:10px"><input type="checkbox" id="pbRule" checked>Also file future charges from the same name this way</label><div class="s" id="pbMsg"></div>`;
-  el.querySelectorAll("[data-pbsale]").forEach((b) => b.onclick = async () => { const x = list[+b.dataset.pbsale]; b.disabled = true;
-    for (const r of x.rows) { const err = await saveRow("profitist_income", (t) => t.update({ kind: "personal_sale" }).eq("id", r.row.id)); if (err) { $("pbMsg").textContent = err; b.disabled = false; return; } r.row.kind = "personal_sale"; }
-    $("pbMsg").textContent = `Filed ${x.who} as a personal sale. Future payouts from resale sites land there on their own.`; drawPB(); drawFlow(); });
-  el.querySelectorAll("[data-pbskip]").forEach((b) => b.onclick = () => { const x = list[+b.dataset.pbskip], sk = pbSkip(); for (const r of x.rows) sk[r.key] = 1; localStorage.setItem("pf.pbSkip", JSON.stringify(sk)); drawPB(); });
-  el.querySelectorAll("[data-pbmove]").forEach((b) => b.onclick = async () => {
-    const n = +b.dataset.pbmove, x = list[n], to = el.querySelector(`[data-pbto="${n}"]`).value; b.disabled = true;
-    for (const r of x.rows) { const tbl = r.kind === "in" ? "profitist_income" : "profitist_expenses", patch = r.kind === "in" ? { entity_id: to } : { entity_id: to, category_id: r.cat || r.row.category_id };
-      const err = await saveRow(tbl, (t) => t.update(patch).eq("id", r.row.id)); if (err) { $("pbMsg").textContent = err; b.disabled = false; return; } Object.assign(r.row, patch); }
-    if ($("pbRule").checked && x.kind === "out" && x.who) { const rule = { match: String(x.who).toLowerCase().slice(0, 40), category_id: x.cat || "software", entity_id: to, priority: 40 }; const er = await saveRow("profitist_category_rules", (t) => t.insert(rule)); if (!er) PZ.rules?.unshift(rule); }
-    $("pbMsg").textContent = `Moved ${x.who} to ${S.ents.find((e) => e.id === to)?.name}.`; drawPB(); drawFlow();
-  });
+        <button class="btn" data-pbmove="${n}" style="padding:6px 12px;font-size:13px">Move${x.rows.length > 1 ? ` ${x.rows.length}` : ""}</button> ${x.kind === "in" && x.resale ? `<button class="link" data-pbsale="${n}">Personal sale</button> ` : ""}<button class="link" data-pbskip="${n}">Not business</button></td></tr>`).join("")}</table>
+    <label class="chk2" style="margin-top:10px"><input type="checkbox" id="pbRule" checked>Also file future charges from the same name this way</label><div class="s" id="pbMsg"></div>` : `<div class="s">Nothing to review. New ones show up here after each bank sync.</div>`);
+    const run = async (b, x, decision, to, msg) => { b.disabled = true; try { await pbDecide(x, decision, to); toast(msg, "Undo", () => undoStep()); } catch (e) { $("pbMsg").textContent = e.message; b.disabled = false; return false; } return true; };
+    el.querySelectorAll("[data-pbsale]").forEach((b) => b.onclick = async () => { const x = list[+b.dataset.pbsale]; if (await run(b, x, "personal_sale", null, `Marked ${x.rows.length} as Personal sale`)) { drawPB(); drawFlow(); } });
+    el.querySelectorAll("[data-pbskip]").forEach((b) => b.onclick = async () => { const x = list[+b.dataset.pbskip]; if (await run(b, x, "not_business", null, `Marked ${x.rows.length > 1 ? `${x.rows.length} from ${x.who}` : x.who} as not business`)) drawPB(); });
+    el.querySelectorAll("[data-pbmove]").forEach((b) => b.onclick = async () => {
+      const n = +b.dataset.pbmove, x = list[n], to = el.querySelector(`[data-pbto="${n}"]`).value;
+      if (!(await run(b, x, "moved", to, `Moved ${x.rows.length > 1 ? `${x.rows.length} from ${x.who}` : x.who} to ${entName(to)}`))) return;
+      if ($("pbRule").checked && x.kind === "out" && x.who) { const rule = { match: String(x.who).toLowerCase().slice(0, 40), category_id: x.cat || "software", entity_id: to, priority: 40 }; const er = await saveRow("profitist_category_rules", (t) => t.insert(rule)); if (!er) PZ.rules?.unshift(rule); }
+      drawPB(); drawFlow();
+    });
+  }
+  $("pbTabs").onclick = (e) => { const b = e.target.closest("[data-pbt]"); if (!b) return; RV.tab = b.dataset.pbt; drawPB(); };
 }
 
 // ---------- drill-in: the transactions or orders behind any number, with search and filters ----------
@@ -3889,6 +3938,110 @@ $("periodSel").onchange = () => {
 };
 ["pFrom", "pTo"].forEach((id) => $(id).onchange = () => { let a = $("pFrom").value, b = $("pTo").value; if (!a || !b) return; if (a > b) [a, b] = [b, a]; setPeriod(`range:${a}:${b}`); });
 $("entity").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.entity = b.dataset.e; ents(); render(); if ($("pTable").closest(".view.on")) { drawProducts(); drawChannelSales(); } };
+
+// ---------- undo, redo, and change history (Connie Dec 8: "there should also be an undo and redo button") ----------
+// Every change she makes is logged by the database (profitist_change_log, full before and after rows).
+// After each tap we look for her new log rows and keep them as one step; profitist_revert(from, to, redo) puts them back.
+var UNDO = { hw: null, stack: [], redo: [], t: null, busy: false };
+const KIND_NAME = { personal_sale: "Personal sale", payout: "Payout", transfer: "Transfer", refund: "Refund", other: "Other money in", salary: "Pay", interest: "Interest" };
+const TBL_NOUN = { profitist_income: ["deposit", "deposits"], profitist_expenses: ["charge", "charges"], profitist_accounts: ["account", "accounts"], profitist_category_rules: ["rule", "rules"], profitist_subs: ["subscription", "subscriptions"], profitist_cards: ["card", "cards"], profitist_costs: ["cost", "costs"], profitist_purchases: ["order", "orders"], profitist_purchase_lines: ["order line", "order lines"], profitist_inventory_adjust: ["stock change", "stock changes"], profitist_tax_inputs: ["tax answer", "tax answers"], profitist_evidence: ["file", "files"], profitist_events: ["event", "events"] };
+const catLabel = (id) => (PZ.cats ?? []).find((c) => c.id === id)?.label ?? id;
+function chgLabel(all) {
+  const main = all.filter((r) => r.tbl !== "profitist_reviews"), rows = main.length ? main : all;
+  const n = rows.length, r0 = rows[0], noun = (t, k) => (TBL_NOUN[t] ?? ["change", "changes"])[k === 1 ? 0 : 1];
+  const nm = (r) => { const x = r.after ?? r.before ?? {}; return x.payer || x.merchant || x.name || x.match || x.product_title || ""; };
+  const one = (r) => n === 1 && nm(r) ? `“${String(nm(r)).slice(0, 34)}”` : `${n} ${noun(r.tbl, n)}`;
+  if (rows.every((r) => r.tbl === r0.tbl && r.action === r0.action)) {
+    if (r0.action === "insert") return r0.tbl === "profitist_category_rules" ? `Added a rule for “${r0.after?.match ?? ""}”` : `Added ${one(r0)}`;
+    if (r0.action === "delete") return `Removed ${one(r0)}`;
+    const keys = new Set(); for (const r of rows) for (const k of Object.keys(r.after ?? {})) if (k !== "updated_at" && JSON.stringify(r.after[k]) !== JSON.stringify(r.before?.[k])) keys.add(k);
+    const a = r0.after ?? {}, parts = [];
+    if (keys.has("kind")) parts.push(`Marked ${one(r0)} as ${KIND_NAME[a.kind] ?? a.kind}`);
+    if (keys.has("category_id")) parts.push(`Filed ${one(r0)} as ${catLabel(a.category_id)}`);
+    if (keys.has("entity_id")) parts.push(`${parts.length ? "moved to" : `Moved ${one(r0)} to`} ${entName(a.entity_id)}`);
+    if (keys.has("business_id") && !keys.has("entity_id")) parts.push(`${parts.length ? "linked to" : `Linked ${one(r0)} to`} ${a.business_id ? bizName(a.business_id) : "no store"}`);
+    if (r0.tbl === "profitist_subs") { if (keys.has("status")) parts.push(`Set ${one(r0)} to ${SUB_ST[a.status] ?? a.status}`); if (keys.has("keep")) parts.push(`${a.keep ? "Kept" : "Stopped keeping"} ${one(r0)}`); if (keys.has("checked_on")) parts.push(`Checked ${one(r0)}`); if (keys.has("hidden")) parts.push(`Hid ${one(r0)}`); }
+    if (parts.length) return parts.join(", ");
+    return `Edited ${one(r0)}`;
+  }
+  const t = new Set(rows.map((r) => r.tbl)); return `${n} changes to ${[...t].map((x) => noun(x, 2)).join(" and ")}`;
+}
+async function chgRows(from, to) {
+  let q = sb.from("profitist_change_log").select("id,at,tbl,action,row_key,before,after,undone_at").not("user_id", "is", null).in("action", ["insert", "update", "delete"]).order("at", { ascending: true }).limit(2000);
+  if (from) q = q.gt("at", from); if (to) q = q.lte("at", to);
+  const { data, error } = await q; if (error) throw error; return data ?? [];
+}
+async function chgStart() {
+  if (DEMO || !sb) return;
+  const { data } = await sb.from("profitist_change_log").select("at").not("user_id", "is", null).order("at", { ascending: false }).limit(1);
+  UNDO.hw = data?.[0]?.at ?? new Date(0).toISOString(); undoBtns();
+}
+function chgSoon() { if (DEMO || UNDO.hw == null) return; clearTimeout(UNDO.t); UNDO.t = setTimeout(() => { UNDO.t = null; chgCheck(); }, 1400); }
+async function chgCheck() {
+  if (UNDO.busy) return chgSoon();
+  try {
+    const rows = await chgRows(UNDO.hw); if (!rows.length) return;
+    const g = { from: UNDO.hw, to: rows.at(-1).at, label: chgLabel(rows), n: rows.length };
+    UNDO.hw = g.to; UNDO.stack.push(g); if (UNDO.stack.length > 50) UNDO.stack.shift(); UNDO.redo = [];
+    undoBtns(); if (Date.now() - (UNDO.lastToast || 0) > 3000) toast(g.label, "Undo", () => undoStep());
+  } catch (e) { console.error("undo check", e); }
+}
+function undoBtns() { const u = $("undoBtn"), r = $("redoBtn"); if (!u) return; u.disabled = !UNDO.stack.length; r.disabled = !UNDO.redo.length; u.title = UNDO.stack.length ? `Undo: ${UNDO.stack.at(-1).label} (⌘Z)` : "Nothing to undo"; r.title = UNDO.redo.length ? `Redo: ${UNDO.redo.at(-1).label} (⇧⌘Z)` : "Nothing to redo"; }
+async function revertGroup(g, redo) {
+  UNDO.busy = true;
+  try { const { data, error } = await sb.rpc("profitist_revert", { p_from: g.from, p_to: g.to, p_redo: !!redo }); if (error) throw error; await reloadAfterChange(); return data; }
+  finally { UNDO.busy = false; }
+}
+async function undoStep() {
+  if (UNDO.t) { clearTimeout(UNDO.t); UNDO.t = null; await chgCheck(); }
+  const g = UNDO.stack.pop(); if (!g) return; undoBtns();
+  try { await revertGroup(g, false); UNDO.redo.push(g); undoBtns(); toast(`Undid: ${g.label}`, "Redo", () => redoStep()); }
+  catch (e) { UNDO.stack.push(g); undoBtns(); toast(`Couldn't undo: ${e.message}`); }
+}
+async function redoStep() {
+  const g = UNDO.redo.pop(); if (!g) return; undoBtns();
+  try { await revertGroup(g, true); UNDO.stack.push(g); undoBtns(); toast(`Redid: ${g.label}`, "Undo", () => undoStep()); }
+  catch (e) { UNDO.redo.push(g); undoBtns(); toast(`Couldn't redo: ${e.message}`); }
+}
+async function reloadAfterChange() {
+  MZ.loaded = false; PZ.loaded = false; SZ.loaded = false; RV.loaded = false; if (typeof CD !== "undefined") CD.loaded = false;
+  await load(); render(); const v = document.querySelector(".view.on")?.dataset.view; if (v === "finances") drawMoney(); else { const b = document.querySelector("#tabs button.on"); if (b) b.click(); }
+}
+function toast(msg, act, fn) {
+  UNDO.lastToast = Date.now();
+  let t = $("toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.innerHTML = `<span>${esc(msg)}</span>${act ? `<button id="toastAct">${esc(act)}</button>` : ""}<button class="tx" id="toastX" aria-label="Close">✕</button>`; t.classList.remove("hide");
+  if (act) $("toastAct").onclick = () => { t.classList.add("hide"); fn(); };
+  $("toastX").onclick = () => t.classList.add("hide");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.add("hide"), 8000);
+}
+// any tap or edit outside these controls may have saved something; look a moment later
+document.addEventListener("click", (e) => { if (!e.target.closest?.("#undoBtn,#redoBtn,#histBtn,#toast,.hist")) chgSoon(); }, true);
+document.addEventListener("change", () => chgSoon(), true);
+document.addEventListener("keydown", (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z" || e.target.closest?.("input,textarea,select,[contenteditable]")) return;
+  e.preventDefault(); e.shiftKey ? redoStep() : undoStep();
+});
+// change history: her changes grouped into steps, newest first, each with Undo (or Redo once undone)
+async function openHistory() {
+  openDrawer(`<div class="evtop"><div><div class="s" style="margin:0">Everything you changed: categories, companies, rules, Keep, and edits</div><h3>Change history</h3></div>${xBtn}</div><div id="histBody"><div class="s">Loading…</div></div>`);
+  if (DEMO) { $("histBody").innerHTML = `<div class="s">Changes you make show up here, each with Undo.</div>`; return; }
+  let rows; try { rows = await chgRows(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) { $("histBody").innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const groups = []; let g = null;
+  for (const r of rows) { const t = Date.parse(r.at); if (!g || t - g.last > 3000) { g = { rows: [], first: t, last: t }; groups.push(g); } g.rows.push(r); g.last = t; }
+  const H = groups.reverse().slice(0, 150).map((x) => ({ from: new Date(x.first - 1).toISOString(), to: x.rows.at(-1).at, label: chgLabel(x.rows), undone: x.rows.every((r) => r.undone_at), when: new Date(x.first) }));
+  HIST = H;
+  $("histBody").innerHTML = H.length ? `<table class="mtab hist">${H.map((h, i) => `<tr class="${h.undone ? "undone" : ""}"><td class="dt">${esc(h.when.toLocaleDateString("en-US", { month: "short", day: "numeric" }))}<small>${esc(h.when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }))}</small></td><td><b>${esc(h.label)}</b>${h.undone ? `<small>Undone</small>` : ""}</td><td style="text-align:right"><button class="link" data-hist="${i}">${h.undone ? "Redo" : "Undo"}</button></td></tr>`).join("")}</table>` : `<div class="s">No changes in the last 90 days.</div>`;
+}
+var HIST = [];
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest?.("[data-hist]"); if (!b) return;
+  const h = HIST[+b.dataset.hist]; b.disabled = true; b.textContent = h.undone ? "Redoing…" : "Undoing…";
+  try { await revertGroup(h, h.undone); toast(`${h.undone ? "Redid" : "Undid"}: ${h.label}`); } catch (x) { toast(`Couldn't ${h.undone ? "redo" : "undo"}: ${x.message}`); }
+  openHistory();
+});
+
+$("undoBtn").onclick = () => undoStep(); $("redoBtn").onclick = () => redoStep(); $("histBtn").onclick = () => openHistory();
 function setPriv(on) { PRIV = on; localStorage.setItem("pf.priv", on ? "1" : "0"); document.body.classList.toggle("priv", on); const b = $("privBtn"); b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", on ? "Show amounts" : "Hide amounts"); b.title = on ? "Amounts hidden. Tap to show them." : "Hide amounts, for screenshots"; }
 setPriv(PRIV);
 $("privBtn").onclick = () => { setPriv(!PRIV); const b = document.querySelector("#tabs button.on"); if (b) b.click(); };
