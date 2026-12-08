@@ -107,8 +107,9 @@ textarea{min-height:90px;resize:vertical}
   <div id="view"></div>
 </div>
 
+<script src="vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+const { createClient } = window.supabase; // local copy, vendor/supabase-2.45.4.js
 const SB = 'https://bkrhwgffmqufqlpgsssj.supabase.co', KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
 const sb = createClient(SB, KEY, { auth: { persistSession: true } });
 const $ = id => document.getElementById(id);
