@@ -110,8 +110,9 @@ main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 110px)
   <main id="pmain" class="hide"><div id="plist"></div><div id="pdetail"><div class="empty">Pick a project.</div></div></main>
 </div>
 
+<script src="vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+const { createClient } = window.supabase; // local copy, vendor/supabase-2.45.4.js
 const sb = createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { persistSession: true } });
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
