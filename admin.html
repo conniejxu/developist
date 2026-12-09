@@ -96,18 +96,57 @@ main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 110px)
 .tstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .tstats div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:13px;color:var(--mute)}
 .tstats b{display:block;font-family:"Instrument Serif",serif;font-weight:400;font-size:38px;line-height:1.05;color:var(--ink)}
-.tchart{display:flex;align-items:flex-end;gap:2px;height:140px;margin-top:18px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:16px}
-.tchart i{flex:1;background:var(--ink);border-radius:3px 3px 0 0;min-width:2px}
-.tcap{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:6px 4px 0}
+.tstats em{display:block;font-style:normal;font-size:12px;margin-top:4px;color:var(--mute)}
+.tstats em.up{color:#2F6B45}.tstats em.down{color:var(--ink)}
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px;margin-top:18px}
+.thead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.thead h3{font-family:"Instrument Serif",serif;font-weight:400;font-size:24px}
+.thead p{font-size:13px;color:var(--mute);margin-top:2px}.thead p b{color:var(--ink)}
+.tclear{border:0;background:none;text-decoration:underline;font:inherit;color:var(--ink);cursor:pointer;padding:0}
+.tkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.tkey span{display:flex;align-items:center;gap:6px}
+.tkey i{display:block;width:10px;height:10px;border-radius:3px}
+.tkey .k1{background:var(--ink)}.tkey .k2{background:#CFC6B8}
+.tkey .k3{width:9px;height:9px;border-radius:50%;background:var(--card);border:2px solid var(--ink)}
+.tkey .k4{width:16px;height:0;border-top:1.5px dashed #8C857B;border-radius:0}
+.tplot{position:relative;height:220px;margin-top:18px;padding-left:34px}
+.tgridl{position:absolute;inset:0 0 24px 0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.tgridl div{border-top:1px solid var(--line);position:relative;height:0}
+.tgridl div:last-child{border-top-color:#BDB4A6}
+.tgridl span{position:absolute;left:0;top:-8px;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tavg{position:absolute;left:34px;right:0;margin-bottom:24px;border-top:1.5px dashed #8C857B;pointer-events:none;z-index:1}
+.tbars{position:relative;display:flex;gap:3px;height:100%;padding-bottom:24px}
+.tbars.dense{gap:1px}
+.tbar{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;border:0;background:none;padding:0;cursor:pointer;font:inherit}
+.tbar .col{display:flex;flex-direction:column;gap:2px;border-radius:4px 4px 0 0;overflow:hidden;max-width:28px;width:100%;margin:0 auto;transition:opacity .15s}
+.tbar .fill{background:var(--ink);min-height:0}.tbar .rest{background:#CFC6B8;min-height:0}
+.tbar.today .fill{background:#5B5348}
+.tbars:hover .tbar .col{opacity:.45}.tbars .tbar.hov .col,.tbar:focus-visible .col{opacity:1}
+.tbar:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+.tbar.hov::before{content:"";position:absolute;inset:0 0 24px 0;background:rgba(11,11,11,.05);border-radius:4px}
+.tbar s{display:block;width:9px;height:9px;border-radius:50%;background:var(--card);border:2px solid var(--ink);margin:0 auto 4px;flex:none;position:relative;z-index:2}
+.tbar small{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute);white-space:nowrap}
+.tbar:first-child small{left:0;transform:none}.tbar:last-child small{left:auto;right:0;transform:none;color:var(--ink);font-weight:600}
+.ttip{position:absolute;top:-6px;z-index:3;min-width:190px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 14px;font-size:12px;pointer-events:none;box-shadow:0 14px 30px -14px rgba(11,11,11,.5)}
+.ttip b{font-weight:500;color:#CFC6B8}
+.ttip .big{font-family:"Instrument Serif",serif;font-size:30px;line-height:1.1;margin:2px 0 6px}
+.ttip .big span{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#CFC6B8}
+.ttip .r{display:flex;justify-content:space-between;gap:14px;padding:2px 0;color:#E6DFD3}
+.ttip .r.on{color:#fff;font-weight:600}
+.ttip .r.req{margin-top:4px;padding-top:6px;border-top:1px solid rgba(244,240,232,.2)}
+.ttip .vs{margin-top:6px;color:#CFC6B8}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
 .tbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .tbox h3{font-family:"Instrument Serif",serif;font-weight:400;font-size:22px;margin-bottom:8px}
-.trow{position:relative;display:flex;justify-content:space-between;gap:10px;padding:7px 0 9px;font-size:14px}
+.trow{position:relative;display:flex;gap:10px;padding:7px 0 9px;font-size:14px;width:100%;border:0;background:none;font-family:inherit;color:inherit;text-align:left}
+button.trow{cursor:pointer}button.trow:hover span{text-decoration:underline}
+.trow span{flex:1}.trow u{text-decoration:none;color:var(--mute);width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.trow.on span{font-weight:600}.trow.on i{background:var(--ink)}
 .trow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trow i{position:absolute;left:0;bottom:2px;height:3px;border-radius:2px;background:var(--stone)}
 .tnone,.tnote{font-size:13px;color:var(--mute)}
 .tnote{margin-top:16px;max-width:640px}
-@media(max-width:720px){.tstats{grid-template-columns:1fr 1fr}.tgrid{grid-template-columns:1fr}}
+@media(max-width:720px){.tstats{grid-template-columns:1fr 1fr}.tgrid{grid-template-columns:1fr}.tplot{height:auto}.tbars{height:200px}.tgridl{inset:0 0 auto 0;height:176px}.tavg{bottom:auto;display:none}.ttip{position:static;margin:14px 0 0 -34px;box-shadow:none}.ttip.hide{display:block;visibility:hidden}}
 </style>
 </head>
 <body>
@@ -342,23 +381,59 @@ function setMode(m) {
   if (m === 'traf') loadTraffic();
 }
 let tdays = 30;
+let tsel = null;
 async function loadTraffic() {
   const el = $('tmain');
   el.innerHTML = '<div class="empty">Loading visits…</div>';
   const { data: t, error } = await sb.rpc('developist_traffic', { p_days: tdays });
   if (error || !t) { el.innerHTML = `<div class="empty">Visit counts aren't switched on yet. ${esc(error ? error.message : '')}</div>`; return; }
-  const max = Math.max(1, ...t.by_day.map(d => d.n));
+  if (tsel && !t.by_source.some(r => r.name === tsel)) tsel = null;
   const rate = t.total ? (100 * t.requests / t.total).toFixed(1) + '%' : 'n/a';
-  const list = (title, rows, fmt) => `<div class="tbox"><h3>${title}</h3>${rows.length ? rows.map(r => `<div class="trow"><span>${esc(fmt ? fmt(r.name) : r.name)}</span><b>${r.n}</b><i style="width:${Math.round(100 * r.n / Math.max(1, rows[0].n))}%"></i></div>`).join('') : '<p class="tnone">Nothing yet.</p>'}</div>`;
   const pname = p => ({ '/': 'Home page', '/shopify-mobile-app/': 'Shopify apps page', '/custom-app-for-small-business/': 'Custom apps page', '/privacy/': 'Privacy', '/terms/': 'Terms' })[p] || p;
   const cap = v => v.charAt(0).toUpperCase() + v.slice(1);
+  const fmtDay = (s, long) => new Date(s + 'T12:00:00').toLocaleDateString('en-US', long ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric' });
+  const delta = (now, prev) => prev == null ? '' : prev === 0 ? (now ? '<em class="up">New this period</em>' : '') :
+    (p => `<em class="${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '▲' : p < 0 ? '▼' : ''} ${Math.abs(p)}% vs prior ${t.days} days</em>`)(Math.round(100 * (now - prev) / prev));
+  const list = (title, rows, fmt, pick) => `<div class="tbox"><h3>${title}</h3>${rows.length ? rows.map(r => `<${pick ? 'button type="button"' : 'div'} class="trow${pick && tsel === r.name ? ' on' : ''}" ${pick ? `data-src="${esc(r.name)}" aria-pressed="${tsel === r.name}"` : ''}><span>${esc(fmt ? fmt(r.name) : r.name)}</span><b>${r.n}</b><u>${t.total ? Math.round(100 * r.n / t.total) : 0}%</u><i style="width:${Math.round(100 * r.n / Math.max(1, rows[0].n))}%"></i></${pick ? 'button' : 'div'}>`).join('') + (pick ? '<p class="tnone">Tap a source to see it in the chart.</p>' : '') : '<p class="tnone">Nothing yet.</p>'}</div>`;
+  // chart scale: a round top value and three gridlines
+  const days = t.by_day, rawMax = Math.max(1, ...days.map(d => d.n));
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => s * 4 >= rawMax) || Math.ceil(rawMax / 4);
+  const top = step * 4, avg = days.length ? t.total / days.length : 0;
+  const best = days.reduce((a, d) => d.n > a.n ? d : a, { n: 0 });
+  const every = Math.ceil(days.length / (innerWidth < 720 ? 4 : 8));
+  const bars = days.map((d, i) => {
+    const part = tsel ? ((d.src || {})[tsel] || 0) : d.n, last = i === days.length - 1;
+    return `<button type="button" class="tbar${last ? ' today' : ''}" data-i="${i}" aria-label="${esc(fmtDay(d.day, true))}: ${d.n} visits">
+      ${d.req ? `<s title="${d.req} request${d.req > 1 ? 's' : ''}"></s>` : ''}
+      <span class="col" style="height:${d.n ? Math.max(1.5, 100 * d.n / top) : 0}%">${tsel ? `<span class="rest" style="flex:${d.n - part}"></span>` : ''}<span class="fill" style="flex:${part}"></span></span>
+      ${(i % every === 0 && days.length - 1 - i >= every * .6) || last ? `<small>${last ? 'Today' : esc(fmtDay(d.day))}</small>` : ''}</button>`;
+  }).join('');
   el.innerHTML = `<div class="tpick">${[7, 30, 90].map(d => `<button class="${d === tdays ? 'on' : ''}" data-d="${d}">Last ${d} days</button>`).join('')}</div>
-  <div class="tstats"><div><b>${t.total}</b>Visits</div><div><b>${t.today}</b>Today</div><div><b>${t.requests}</b>Requests</div><div><b>${rate}</b>Visits that became requests</div></div>
-  <div class="tchart" role="img" aria-label="Visits per day">${t.by_day.map(d => `<i title="${esc(d.day)}: ${d.n}" style="height:${Math.max(2, Math.round(100 * d.n / max))}%"></i>`).join('')}</div>
-  <div class="tcap"><span>${esc(t.by_day[0]?.day || '')}</span><span>Visits per day</span><span>Today</span></div>
-  <div class="tgrid">${list('Where visits come from', t.by_source)}${list('Pages', t.by_page, pname)}${list('Phone or computer', t.by_device, cap)}</div>
+  <div class="tstats"><div><b>${t.total}</b>Visits${delta(t.total, t.prev_total)}</div><div><b>${t.today}</b>Today<em>${avg ? 'Daily average ' + avg.toFixed(1) : ''}</em></div><div><b>${t.requests}</b>Requests${delta(t.requests, t.prev_requests)}</div><div><b>${rate}</b>Visits that became requests<em>${t.total ? `${t.requests} of ${t.total} visits` : ''}</em></div></div>
+  <div class="tcard">
+    <div class="thead"><div><h3>Visits <em>per day</em></h3><p>${tsel ? `Showing <b>${esc(tsel)}</b> within all visits. <button type="button" class="tclear">Show all</button>` : best.n ? `Busiest day: ${esc(fmtDay(best.day, true))}, with ${best.n} visits.` : 'No visits yet. Share a link and they show up here.'}</p></div>
+    <div class="tkey">${tsel ? `<span><i class="k1"></i>${esc(tsel)}</span><span><i class="k2"></i>Other sources</span>` : ''}<span><i class="k3"></i>Request received</span><span><i class="k4"></i>Daily average</span></div></div>
+    <div class="tplot"><div class="tgridl">${[4, 3, 2, 1, 0].map(k => `<div><span>${step * k}</span></div>`).join('')}</div>
+      <div class="tavg" style="bottom:${100 * avg / top}%"></div>
+      <div class="tbars${days.length > 45 ? ' dense' : ''}">${bars}</div><div class="ttip hide" id="ttip"></div></div>
+  </div>
+  <div class="tgrid">${list('Where visits come from', t.by_source, null, true)}${list('Pages', t.by_page, pname)}${list('Phone or computer', t.by_device, cap)}</div>
   <p class="tnote">Counts are anonymous: no cookies and nothing that identifies a visitor. Add ?from=name to any link you share, such as thedevelopist.com/?from=instagram, and it shows up here by that name.</p>`;
   el.querySelectorAll('.tpick button').forEach(b => b.onclick = () => { tdays = +b.dataset.d; loadTraffic(); });
+  el.querySelectorAll('.trow[data-src]').forEach(b => b.onclick = () => { tsel = tsel === b.dataset.src ? null : b.dataset.src; loadTraffic(); });
+  const clr = el.querySelector('.tclear'); if (clr) clr.onclick = () => { tsel = null; loadTraffic(); };
+  const tip = $('ttip'), plot = el.querySelector('.tplot');
+  const show = b => {
+    const d = days[+b.dataset.i], src = Object.entries(d.src || {}).sort((x, y) => y[1] - x[1]).slice(0, 4);
+    el.querySelectorAll('.tbar.hov').forEach(x => x.classList.remove('hov')); b.classList.add('hov');
+    tip.innerHTML = `<b>${esc(fmtDay(d.day, true))}</b><div class="big">${d.n}<span> visit${d.n === 1 ? '' : 's'}</span></div>${src.map(([k, v]) => `<div class="r${tsel === k ? ' on' : ''}"><span>${esc(k)}</span><span>${v}</span></div>`).join('')}${d.req ? `<div class="r req"><span>Request${d.req > 1 ? 's' : ''} received</span><span>${d.req}</span></div>` : ''}${avg && d.n ? `<div class="vs">${d.n >= avg ? Math.round(100 * (d.n - avg) / avg) + '% above' : Math.round(100 * (avg - d.n) / avg) + '% below'} the daily average</div>` : ''}`;
+    tip.classList.remove('hide');
+    const pr = plot.getBoundingClientRect(), br = b.getBoundingClientRect(), w = tip.offsetWidth;
+    if (getComputedStyle(tip).position === 'absolute') { const x = br.left - pr.left; tip.style.left = (x + br.width + 10 + w <= pr.width ? x + br.width + 10 : Math.max(0, x - w - 10)) + 'px'; }
+  };
+  const hide = () => { tip.classList.add('hide'); el.querySelectorAll('.tbar.hov').forEach(x => x.classList.remove('hov')); };
+  el.querySelectorAll('.tbar').forEach(b => { b.onmouseenter = b.onfocus = b.onclick = () => show(b); });
+  plot.onmouseleave = hide;
 }
 async function loadProjects(openId) {
   const { data, error } = await sb.from('developist_projects').select('*').order('updated_at', { ascending: false });
