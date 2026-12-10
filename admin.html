@@ -493,6 +493,10 @@ async function openProject(id) {
       <div class="paid">${paid('deposit_paid_at', 'Deposit paid')}${paid('final_paid_at', 'Final paid')}${paid('monthly_started_at', 'Monthly plan active')}</div>
       <div class="two row">${f('test_link', 'Test version link')}${f('live_link', 'Live app link')}</div>
     </div>
+    <div class="card"><h3>Client <em>names</em></h3>
+      <p class="meta" style="margin-bottom:10px">${p.agreement_signed_at ? 'Fix a typo here. The signed agreement keeps the names it was signed with.' : 'Fix a typo here and the client sees it everywhere.'}</p>
+      <div class="two">${f('client_name', 'Client name')}${f('business', 'Business name')}</div>
+    </div>
     <div class="actions" style="margin-bottom:18px"><button class="btn" id="psave">Save project</button><span id="psaved" class="meta"></span></div>
     <div class="card"><h3>Checklist</h3>
       <ul class="tl">${(tasks || []).map(t => `<li><input type="checkbox" data-task="${t.id}" ${t.done_at ? 'checked' : ''}>${esc(t.title)}<span class="who">${t.owner === 'client' ? 'Client' : 'Us'}</span></li>`).join('')}</ul>
@@ -513,7 +517,8 @@ async function openProject(id) {
   const collect = () => ({ stage: $('p-stage').value, quote_setup: Number($('p-quote_setup').value) || null, quote_monthly: Number($('p-quote_monthly').value) || null,
     timeline: $('p-timeline').value || null, next_step: $('p-next_step').value || null, scope: $('p-scope').value || null, founding: $('p-founding').checked,
     deposit_link: $('p-deposit_link').value.trim() || null, final_link: $('p-final_link').value.trim() || null, monthly_link: $('p-monthly_link').value.trim() || null,
-    test_link: $('p-test_link').value.trim() || null, live_link: $('p-live_link').value.trim() || null });
+    test_link: $('p-test_link').value.trim() || null, live_link: $('p-live_link').value.trim() || null,
+    client_name: $('p-client_name').value.trim() || p.client_name, business: $('p-business').value.trim() || p.business });
   const save = async (extra = {}) => {
     const patch = { ...collect(), ...extra };
     for (const k of ['deposit_link', 'final_link', 'monthly_link', 'test_link', 'live_link']) if (patch[k] && !/^https:\/\//i.test(patch[k])) { $('psaved').textContent = 'Links must start with https://'; return false; }
