@@ -160,7 +160,7 @@ $('verify').onclick = async () => {
   if (error) { $('msg').textContent = 'That code did not work. Please try again.'; return; }
   boot();
 };
-$('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('out').onclick = async () => { await sb.auth.signOut({ scope: "local" }); location.reload(); };
 
 function nextStep(p) {
   if (p.next_step) return [p.next_step, null];
@@ -184,7 +184,13 @@ async function open(id) {
   const [nx, anchor] = nextStep(P);
   const setupNow = P.quote_setup != null ? Math.round(P.quote_setup / 2) : null;
   $('view').innerHTML = `
-  <div class="hero"><h1>${esc(P.business)}, <em>${esc((P.package || 'your app').toLowerCase())}</em></h1><p>${esc(P.client_name)} · ${esc(P.client_email)}</p></div>
+  <div class="hero"><h1>${esc(P.business)}, <em>${esc((P.package || 'your app').toLowerCase())}</em></h1><p>${esc(P.client_name)} · ${esc(P.client_email)}${(P.client_email || '').toLowerCase() === me ? ` · <a href="#" id="editNames">Fix a name</a>` : ''}</p>
+    <div id="namesForm" hidden style="margin-top:14px;max-width:520px">
+      <label class="mute" for="nmClient">Your name</label><input id="nmClient" maxlength="80" autocomplete="name" value="${esc(P.client_name)}" style="margin:4px 0 10px">
+      <label class="mute" for="nmBiz">Business name</label><input id="nmBiz" maxlength="120" autocomplete="organization" value="${esc(P.business)}" style="margin:4px 0 10px">
+      <p class="mute" style="margin-bottom:10px">${P.agreement_signed_at ? 'Your signed agreement keeps the names it was signed with.' : 'The new spelling shows everywhere on your project.'}</p>
+      <button class="btn" id="nmSave">Save names</button> <button class="btn ghost" id="nmCancel">Cancel</button> <span class="mute" id="nmErr"></span>
+    </div></div>
   <div class="stages">${STAGES.map((s, i) => `<div class="${i <= si ? 'on' : ''}"></div>`).join('')}</div>
   <div class="stagelbl">${STAGES.map(s => `<span>${s[1]}</span>`).join('')}</div>
   <div class="next"><div><small>Next step</small><b>${esc(nx)}</b></div>${anchor ? `<a class="btn" href="${anchor}">Go</a>` : ''}</div>
@@ -235,6 +241,18 @@ async function open(id) {
 
   const feed = $('feed'); feed.scrollTop = feed.scrollHeight;
   if ($('all')) $('all').onclick = e => { e.preventDefault(); history.replaceState(null, '', location.pathname); boot(); };
+  if ($('editNames')) {
+    $('editNames').onclick = e => { e.preventDefault(); $('namesForm').hidden = !$('namesForm').hidden; };
+    $('nmCancel').onclick = () => { $('namesForm').hidden = true; };
+    $('nmSave').onclick = async () => {
+      const client = $('nmClient').value.trim(), biz = $('nmBiz').value.trim();
+      if (client.length < 2 || biz.length < 2) { $('nmErr').textContent = 'Please fill in both names.'; return; }
+      $('nmSave').disabled = true;
+      const { data, error } = await sb.rpc('developist_project_set_names', { p_project: P.id, p_client_name: client, p_business: biz });
+      if (error || data !== 'ok') { $('nmErr').textContent = 'That didn\'t save. Please try again.'; $('nmSave').disabled = false; return; }
+      reload();
+    };
+  }
   if ($('signBtn')) $('signBtn').onclick = async () => {
     if (!$('agreeBox').checked) { $('signErr').textContent = 'Please tick the box to agree.'; return; }
     const name = $('sigName').value.trim(); if (name.length < 2) { $('signErr').textContent = 'Please type your full name.'; return; }
