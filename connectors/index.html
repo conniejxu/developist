@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude connectors · The Developist</title>
+<meta name="description" content="How to connect apps by The Developist to Claude, what each connector can read, and how to turn it off.">
+<link rel="icon" href="../icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../legal.css">
+<style>code{font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px;word-break:break-all}</style>
+</head>
+<body>
+<header><div class="wrap"><span class="logo" aria-hidden="true"><i class="d">d</i><i></i><i></i><i class="k"></i></span><a class="name" href="../">The <em>Developist</em></a><nav><a class="hide-sm" href="../#pricing">Pricing</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a></nav></div></header>
+<main><div class="wrap">
+<h1>Claude <em>connectors</em></h1>
+<p class="small">Last updated December 14, 2026</p>
+<p class="lead">Some of our apps can connect to Claude, so you can ask questions like "How did my reps do this month?" and get answers from your own account. Connecting is optional, and every connector only reads.</p>
+
+<h2>How to <em>connect</em></h2>
+<ol>
+<li>On claude.ai, open Settings, then Connectors, and choose Add custom connector.</li>
+<li>Paste the app's connector address from the list below. Under Advanced settings, paste its client ID and leave the secret empty.</li>
+<li>Choose Connect. You'll sign in on thedevelopist.com with the email you use for the app, see exactly what Claude can read, and choose Allow.</li>
+</ol>
+
+<h2>The <em>connectors</em></h2>
+<ul>
+<li><b>The Collabist</b>. Address: <code>https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/collabist-mcp</code>, client ID: <code>COLLABIST_CLIENT_ID</code>. It reads your brands' Instagram numbers and your rep program (reps, points, tiers, challenges, rewards, giveaways, and Updates). Reps appear by first name and last initial, with a note saying whether each one agreed to be featured. Emails, addresses, and payout details are never shared.</li>
+<li><b>The Profitist</b>. Address: <code>https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/profitist-mcp</code>, client ID: <code>aae20b57-2584-4233-afa4-c31cdaf4043a</code>. It reads sales, profit estimates, balances, spending, and subscriptions. Two-step sign-in is required. <a href="https://theprofitist.app/claude/">More about The Profitist connector</a></li>
+<li><b>The Contentist</b> reads your content plan. It's added from the app (Settings, Sync, Connect to Claude). Anything Claude drafts waits for your OK in the app.</li>
+</ul>
+
+<h2>Tips for <em>better answers</em></h2>
+<ul>
+<li>Name the brand or business and the dates: "Elise Galleria, last 30 days."</li>
+<li>Start broad, then narrow: "How did my reps do this month?", then "Who's close to the next tier?"</li>
+<li>Say how you want it: "a 3-line summary" or "a table by product."</li>
+<li>Set up a scheduled task in Claude for a weekly check, such as "Every Monday at 8 AM, summarize last week and flag anything unusual."</li>
+<li>Each app's Help has more tips, under Using Claude.</li>
+</ul>
+
+<h2>What connectors <em>can't do</em></h2>
+<p>They can't post, send, approve, change, or delete anything in your account, and they never see your password. Claude gets a sign-in that works only for that connector.</p>
+
+<h2>Turning it <em>off</em></h2>
+<p>Remove the connector in Claude under Settings, then Connectors. That ends Claude's access right away. Signing out of the app everywhere also ends it.</p>
+
+<h2>Questions</h2>
+<p>Email <a href="mailto:info@thedevelopist.com">info@thedevelopist.com</a>.</p>
+</div></main>
+<footer><div class="wrap">© 2026 The Developist LLC · <a href="mailto:info@thedevelopist.com">info@thedevelopist.com</a> · <a href="../privacy/">Privacy</a> · <a href="../terms/">Terms</a></div></footer>
+</body>
+</html>
