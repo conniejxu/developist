@@ -1,8 +1,210 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<title>Connecting…</title>
-<script>location.replace("https://theprofitist.app/oauth/consent/" + location.search);</script>
-<style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;background:#F4F0E8;color:#1F3A2E;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center}a{color:#1F3A2E}</style>
-</head><body><p>Taking you to <a id="go" href="https://theprofitist.app/oauth/consent/">The Profitist</a> to finish connecting.</p>
-<script>document.getElementById("go").href += location.search;</script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://bkrhwgffmqufqlpgsssj.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Connect to Claude · The Developist</title>
+<link rel="icon" href="/icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--linen:#F4F0E8;--card:#FBF9F4;--sand:#D8D0C4;--ink:#0B0B0B;--mute:#6E675E;--line:#E2DACD;--ok:#7FA88A;--no:#E3C3BA;--down:#A33A2B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--linen);color:var(--ink);font:400 16px/1.55 Inter,system-ui,-apple-system,sans-serif;min-height:100vh;display:grid;place-items:center;padding:28px 20px;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:440px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.logo{display:grid;grid-template-columns:16px 16px;gap:3px}
+.logo i{width:16px;height:16px;border-radius:5px;background:var(--sand);display:block}
+.logo i.k{background:var(--ink)}
+.logo i.d{background:var(--ink);color:var(--linen);font:italic 14px/16px 'Instrument Serif',serif;text-align:center}
+.top span{font:400 24px 'Instrument Serif',Georgia,serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+h1{font:400 30px/1.15 'Instrument Serif',Georgia,serif;margin-bottom:10px;text-wrap:balance}
+p{color:var(--mute);margin-bottom:14px;text-wrap:pretty}
+ul{list-style:none;margin:6px 0 18px}
+li{padding:8px 0 8px 28px;border-top:1px solid var(--line);position:relative;font-size:15px;text-wrap:pretty}
+li:first-child{border-top:0}
+li::before{content:"";position:absolute;left:4px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--ok)}
+li.no::before{background:var(--no)}
+.who{font-size:14px;color:var(--mute);margin:-4px 0 16px}
+.who b{color:var(--ink);font-weight:600}
+input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:16px;margin-bottom:12px}
+input.code{letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;margin-top:6px}
+button{flex:1;padding:12px 18px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--linen);font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.link{flex:0;padding:0;border:0;background:none;color:var(--mute);font-weight:400;text-decoration:underline;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+.err{color:var(--down);font-size:14px;margin:4px 0 10px}
+.small{font-size:13px;color:var(--mute);margin-top:16px}
+.small a{color:var(--mute)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><span class="logo" aria-hidden="true"><i class="d">d</i><i></i><i></i><i class="k"></i></span><span id="brand">The <em>Developist</em></span></div>
+  <div class="card">
+    <div id="load"><p>One moment…</p></div>
+
+    <div id="signin" class="hide">
+      <h1>Sign in to <em>connect</em></h1>
+      <p id="signinP">Use the email you sign in to the app with. We'll send you a code.</p>
+      <input id="em" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email">
+      <input id="code" class="code hide" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code" aria-label="Code from the email">
+      <div id="sErr" class="err hide" role="alert"></div>
+      <div class="row"><button id="sBtn">Send code</button></div>
+    </div>
+
+    <div id="mfa" class="hide">
+      <h1>Two-step <em>sign-in</em></h1>
+      <p>Enter the 6-digit code from your authenticator app.</p>
+      <input id="totp" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Authenticator code">
+      <div id="mErr" class="err hide" role="alert"></div>
+      <div class="row"><button id="mBtn">Continue</button></div>
+    </div>
+
+    <div id="ask" class="hide">
+      <h1 id="askT"></h1>
+      <p class="who">Signed in as <b id="who"></b> (<button class="link" id="switch">not you?</button>). You'll go back to <b id="host"></b>.</p>
+      <ul id="list"></ul>
+      <div id="aErr" class="err hide" role="alert"></div>
+      <div class="row"><button class="ghost" id="deny">Don't allow</button><button id="allow">Allow</button></div>
+      <p class="small" id="askFoot"></p>
+    </div>
+
+    <div id="stop" class="hide">
+      <h1 id="stopT">Can't <em>connect</em></h1>
+      <p id="stopP"></p>
+      <div class="row" id="stopRow"><button class="ghost" id="stopDeny">Go back</button></div>
+    </div>
+  </div>
+</main>
+<script src="/vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
+<script>
+// One sign-in page for every Claude connector on the shared Supabase project (Connie Apps).
+// Supabase Auth's OAuth server sends people here (Site URL https://thedevelopist.com + path /oauth/consent).
+// Each connector is an OAuth app in Supabase named "Claude for <App>". This page signs the person in,
+// works out which app is asking, checks that this account can use it, and shows what it will read.
+// The connectors check everything again on every call; this page is the friendly first gate.
+const SB = "https://bkrhwgffmqufqlpgsssj.supabase.co", KEY = "sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG";
+const sb = window.supabase.createClient(SB, KEY, { auth: { persistSession: true } });
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const s of ["load", "signin", "mfa", "ask", "stop"]) $(s).classList.toggle("hide", s !== id); };
+const err = (id, msg) => { $(id).textContent = msg || ""; $(id).classList.toggle("hide", !msg); };
+const AID = new URLSearchParams(location.search).get("authorization_id") || "";
+
+// What each connector reads. Matched by the OAuth app's name in Supabase.
+const APPS = [
+  { match: /profitist/i, name: "The <em>Profitist</em>", plain: "The Profitist", head: "your <em>Profitist</em>", mfa: true,
+    items: ["Sales, orders, refunds, ad spend, and estimated profit for each business",
+            "Product and channel totals from your stores (no customer names or addresses)",
+            "Bank, card, and investment balances, spending, and money in",
+            "Subscriptions, credit cards, points, and what's in the works"],
+    no: "It can't change, add, or delete anything, move money, or see bank passwords",
+    foot: 'You can turn this off any time in The Profitist under Settings, Connected apps, or by removing the connector in Claude. <a href="https://theprofitist.app/claude/">How it works</a>',
+    check: async () => { const [{ data: o }, { data: m }] = await Promise.all([sb.rpc("profitist_is_owner"), sb.rpc("profitist_mfa_ok")]);
+      if (o !== true) return "doesn't have a Profitist dashboard. Sign in with the email you use for The Profitist."; if (m !== true) return "mfa"; return ""; } },
+  { match: /collabist/i, name: "The <em>Collabist</em>", plain: "The Collabist", head: "your <em>Collabist</em> brands",
+    items: ["Each brand's Instagram growth, posts, audience, and comments",
+            "Your rep program: reps, points, tiers, challenges, rewards, giveaways, and Updates",
+            "Reps' first names, last initials, and Instagram handles, and which reps agreed to be featured"],
+    no: "It can't post, approve, change, or delete anything, or see reps' emails, addresses, or payout details",
+    foot: "To turn this off, remove the connector in Claude.",
+    check: async (uid) => { const { data, error } = await sb.from("account_admins").select("account_id").eq("user_id", uid).limit(1);
+      return !error && data && data.length ? "" : "isn't an owner of any Collabist brand. Sign in with the email you use for the Collabist dashboard."; } },
+  { match: /\bops\b|operations|developist/i, name: "App <em>ops</em>", plain: "App ops", head: "your app <em>support inbox</em>",
+    items: ["Help chat handoffs and in-app feedback from all your apps",
+            "Reports people filed (business chat, Updates, Furplay)",
+            "Requests sent to The Developist"],
+    no: "It can't reply, change, or delete anything",
+    foot: "Only Developist admins can connect this. Remove the connector in Claude to turn it off.",
+    check: async () => { const { data } = await sb.rpc("is_developist_admin"); return data === true ? "" : "isn't a Developist admin."; } },
+];
+
+async function oauth(method, path, body) {
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch(`${SB}/auth/v1/oauth/authorizations/${encodeURIComponent(AID)}${path}`, {
+    method, headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", "X-Supabase-Api-Version": "2024-01-01" },
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.msg || j.message || j.error_description || "Something went wrong.");
+  return j;
+}
+const safeGo = (u) => { const x = new URL(u); if (x.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(x.hostname)) throw new Error("Unsafe return address."); location.assign(x.href); };
+const stop = (t, p, canSwitch) => { $("stopT").innerHTML = t; $("stopP").textContent = p; $("swBtn")?.remove(); if (canSwitch) addSwitch(); show("stop"); };
+function addSwitch() { const b = document.createElement("button"); b.id = "swBtn"; b.textContent = "Use another email"; b.onclick = switchUser; $("stopRow").appendChild(b); }
+async function switchUser() { await sb.auth.signOut({ scope: "local" }); sent = false; $("code").classList.add("hide"); $("code").value = ""; $("sBtn").textContent = "Send code"; step(); }
+
+let details = null, app = null;
+async function step() {
+  show("load");
+  if (!/^[A-Za-z0-9_-]{8,}$/.test(AID)) return stop("Link <em>incomplete</em>", "Start again from Claude: Settings, Connectors, then Connect.");
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return show("signin");
+  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return show("mfa");
+  try { details = await oauth("GET", ""); } catch (e) { return stop("Link <em>expired</em>", e.message + " Start again from Claude."); }
+  if (!details.authorization_id && details.redirect_url) return safeGo(details.redirect_url); // allowed before
+  const clientName = details.client?.name || details.client?.client_name || "";
+  app = APPS.find((a) => a.match.test(clientName)) || null;
+  if (!app) return stop("Unknown <em>app</em>", `"${clientName || "This app"}" isn't one of our connectors, so it can't connect here.`);
+  $("brand").innerHTML = app.name;
+  document.title = `Connect ${app.plain} to Claude`;
+  const why = await app.check(session.user.id).catch(() => "couldn't be checked just now. Try again in a minute.");
+  if (why === "mfa") return show("mfa");
+  if (why) return stop("Can't <em>connect</em>", `${session.user.email} ${why}`, true);
+  $("askT").innerHTML = `Claude wants to read ${app.head}`;
+  $("who").textContent = session.user.email;
+  try { $("host").textContent = new URL(details.redirect_uri).hostname; } catch { $("host").textContent = "the app"; }
+  $("list").replaceChildren(...app.items.map((t) => Object.assign(document.createElement("li"), { textContent: t })), Object.assign(document.createElement("li"), { textContent: app.no, className: "no" }));
+  $("askFoot").innerHTML = app.foot;
+  show("ask");
+}
+
+let sent = false;
+$("sBtn").onclick = async () => {
+  const email = $("em").value.trim(); err("sErr");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("sErr", "Enter your email.");
+  $("sBtn").disabled = true;
+  try {
+    if (!sent) {
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+      if (error) throw error;
+      sent = true; $("code").classList.remove("hide"); $("code").focus(); $("sBtn").textContent = "Sign in";
+    } else {
+      const { error } = await sb.auth.verifyOtp({ email, token: $("code").value.trim(), type: "email" });
+      if (error) throw error;
+      await step();
+    }
+  } catch (e) { err("sErr", /signups not allowed|not found/i.test(e.message) ? "That email doesn't have an account with our apps." : /expired|invalid/i.test(e.message) ? "That code didn't work. Check it or send a new one." : e.message); }
+  $("sBtn").disabled = false;
+};
+$("mBtn").onclick = async () => {
+  err("mErr"); $("mBtn").disabled = true;
+  try {
+    const { data } = await sb.auth.mfa.listFactors();
+    const f = (data?.totp ?? []).find((x) => x.status === "verified");
+    if (!f) throw new Error("No authenticator is set up on this account.");
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: $("totp").value.trim() });
+    if (error) throw error;
+    await step();
+  } catch (e) { err("mErr", /invalid/i.test(e.message) ? "That code didn't work. Try the newest one." : e.message); }
+  $("mBtn").disabled = false;
+};
+async function decide(action) {
+  err("aErr"); $("allow").disabled = $("deny").disabled = true;
+  try { const r = await oauth("POST", "/consent", { action }); safeGo(r.redirect_url); }
+  catch (e) { err("aErr", e.message); $("allow").disabled = $("deny").disabled = false; }
+}
+$("allow").onclick = () => decide("approve");
+$("deny").onclick = () => decide("deny");
+$("switch").onclick = switchUser;
+$("stopDeny").onclick = async () => { try { const r = await oauth("POST", "/consent", { action: "deny" }); safeGo(r.redirect_url); } catch { history.back(); } };
+for (const [i, b] of [["em", "sBtn"], ["code", "sBtn"], ["totp", "mBtn"]]) $(i).addEventListener("keydown", (e) => { if (e.key === "Enter") $(b).click(); });
+step().catch((e) => stop("Something went <em>wrong</em>", e.message));
+</script>
+</body>
+</html>
