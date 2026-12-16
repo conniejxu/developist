@@ -55,7 +55,9 @@ button:disabled{opacity:.5;cursor:default}
       <input id="em" type="email" autocomplete="email" placeholder="you@example.com" aria-label="Email">
       <input id="code" class="code hide" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code" aria-label="Code from the email">
       <div id="sErr" class="err hide" role="alert"></div>
+      <input id="pw" class="hide" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
       <div class="row"><button id="sBtn">Send code</button></div>
+      <p class="small"><button class="link" id="pwToggle">Use my password instead</button></p>
     </div>
 
     <div id="mfa" class="hide">
@@ -115,6 +117,15 @@ const APPS = [
     foot: "To turn this off, remove the connector in Claude.",
     check: async (uid) => { const { data, error } = await sb.from("account_admins").select("account_id").eq("user_id", uid).limit(1);
       return !error && data && data.length ? "" : "isn't an owner of any Collabist brand. Sign in with the email you use for the Collabist dashboard."; } },
+  { match: /supplyist/i, name: "The <em>Supplyist</em>", plain: "The Supplyist", head: "your <em>Supplyist</em> brands",
+    items: ["Factory orders, where each one is, tracking, and landed cost per unit",
+            "What to reorder and by when, from your stock, sales pace, and lead times",
+            "Payments due to factories and forwarders, suppliers, and wholesale shops",
+            "For team members, item names and counts only, never costs"],
+    no: "It can't place, change, pay for, or delete anything",
+    foot: 'To turn this off, remove the connector in Claude. <a href="https://thesupplyist.app/claude/">How it works</a>',
+    check: async (uid) => { const { data, error } = await sb.from("stockist_members").select("workspace_id").eq("user_id", uid).limit(1);
+      return !error && data && data.length ? "" : "isn't part of any Supplyist brand. Sign in with the email you use for The Supplyist."; } },
   { match: /\bops\b|operations|developist/i, name: "App <em>ops</em>", plain: "App ops", head: "your app <em>support inbox</em>",
     items: ["Help chat handoffs and in-app feedback from all your apps",
             "Reports people filed (business chat, Updates, Furplay)",
@@ -136,7 +147,7 @@ async function oauth(method, path, body) {
 const safeGo = (u) => { const x = new URL(u); if (x.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(x.hostname)) throw new Error("Unsafe return address."); location.assign(x.href); };
 const stop = (t, p, canSwitch) => { $("stopT").innerHTML = t; $("stopP").textContent = p; $("swBtn")?.remove(); if (canSwitch) addSwitch(); show("stop"); };
 function addSwitch() { const b = document.createElement("button"); b.id = "swBtn"; b.textContent = "Use another email"; b.onclick = switchUser; $("stopRow").appendChild(b); }
-async function switchUser() { await sb.auth.signOut({ scope: "local" }); sent = false; $("code").classList.add("hide"); $("code").value = ""; $("sBtn").textContent = "Send code"; step(); }
+async function switchUser() { await sb.auth.signOut({ scope: "local" }); sent = false; $("code").classList.add("hide"); $("code").value = ""; $("sBtn").textContent = usePw ? "Sign in" : "Send code"; step(); }
 
 let details = null, app = null;
 async function step() {
@@ -164,13 +175,25 @@ async function step() {
   show("ask");
 }
 
-let sent = false;
+let sent = false, usePw = false;
+$("pwToggle").onclick = () => {
+  usePw = !usePw; sent = false; err("sErr");
+  $("pw").classList.toggle("hide", !usePw); $("code").classList.add("hide"); $("code").value = "";
+  $("sBtn").textContent = usePw ? "Sign in" : "Send code";
+  $("pwToggle").textContent = usePw ? "Email me a code instead" : "Use my password instead";
+  $("signinP").textContent = usePw ? "Use the email and password you sign in to the app with." : "Use the email you sign in to the app with. We'll send you a code.";
+  (usePw ? $("pw") : $("em")).focus();
+};
 $("sBtn").onclick = async () => {
   const email = $("em").value.trim(); err("sErr");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err("sErr", "Enter your email.");
   $("sBtn").disabled = true;
   try {
-    if (!sent) {
+    if (usePw) {
+      const { error } = await sb.auth.signInWithPassword({ email, password: $("pw").value });
+      if (error) throw new Error(/invalid login/i.test(error.message) ? "That email and password don't match. Try again, or get a code instead." : error.message);
+      await step();
+    } else if (!sent) {
       const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
       if (error) throw error;
       sent = true; $("code").classList.remove("hide"); $("code").focus(); $("sBtn").textContent = "Sign in";
