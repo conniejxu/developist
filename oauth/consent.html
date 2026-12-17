@@ -159,8 +159,9 @@ async function step() {
   if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return show("mfa");
   try { details = await oauth("GET", ""); } catch (e) { return stop("Link <em>expired</em>", e.message + " Start again from Claude."); }
   // Two-step done here (aal2 or no authenticator): record it so this app's token passes the two-step rule.
-  const cid = details.client?.client_id || details.client?.id || "";
-  if (cid) await sb.rpc("connector_mfa_grant", { p_client_id: cid }).then(() => {}, () => {});
+  // Once allowed, Supabase skips the Allow screen and doesn't say which app, so record "*" then.
+  const cid = details.client?.id || details.client?.client_id || "*";
+  await sb.rpc("connector_mfa_grant", { p_client_id: cid }).then(() => {}, () => {});
   if (!details.authorization_id && details.redirect_url) return safeGo(details.redirect_url); // allowed before
   const clientName = details.client?.name || details.client?.client_name || "";
   app = APPS.find((a) => a.match.test(clientName)) || null;
@@ -224,7 +225,7 @@ $("mBtn").onclick = async () => {
 };
 async function decide(action) {
   err("aErr"); $("allow").disabled = $("deny").disabled = true;
-  const cid = details?.client?.client_id || details?.client?.id || "";
+  const cid = details?.client?.id || details?.client?.client_id || "*";
   if (action === "approve" && cid) await sb.rpc("connector_mfa_grant", { p_client_id: cid }).then(() => {}, () => {});
   try { const r = await oauth("POST", "/consent", { action }); safeGo(r.redirect_url); }
   catch (e) { err("aErr", e.message); $("allow").disabled = $("deny").disabled = false; }
