@@ -209,9 +209,11 @@ $("mBtn").onclick = async () => {
   err("mErr"); $("mBtn").disabled = true;
   try {
     const { data } = await sb.auth.mfa.listFactors();
-    const f = (data?.totp ?? []).find((x) => x.status === "verified");
-    if (!f) throw new Error("No authenticator is set up on this account.");
-    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: $("totp").value.trim() });
+    const fs = (data?.totp ?? []).filter((x) => x.status === "verified");
+    if (!fs.length) throw new Error("No authenticator is set up on this account.");
+    const code = $("totp").value.replace(/\D/g, "");
+    let error = null; // an account can have more than one authenticator; try each
+    for (const f of fs) { ({ error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code })); if (!error) break; }
     if (error) throw error;
     await step();
   } catch (e) { err("mErr", /invalid/i.test(e.message) ? "That code didn't work. Try the newest one." : e.message); }
