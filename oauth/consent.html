@@ -94,7 +94,7 @@ button:disabled{opacity:.5;cursor:default}
 const SB = "https://bkrhwgffmqufqlpgsssj.supabase.co", KEY = "sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG";
 const sb = window.supabase.createClient(SB, KEY, { auth: { persistSession: true } });
 const $ = (id) => document.getElementById(id);
-const show = (id) => { for (const s of ["load", "signin", "mfa", "ask", "stop"]) $(s).classList.toggle("hide", s !== id); };
+let show = (id) => { for (const s of ["load", "signin", "mfa", "ask", "stop"]) $(s).classList.toggle("hide", s !== id); };
 const err = (id, msg) => { $(id).textContent = msg || ""; $(id).classList.toggle("hide", !msg); };
 const AID = new URLSearchParams(location.search).get("authorization_id") || "";
 
@@ -192,7 +192,7 @@ $("sBtn").onclick = async () => {
     if (usePw) {
       const { error } = await sb.auth.signInWithPassword({ email, password: $("pw").value });
       if (error) throw new Error(/invalid login/i.test(error.message) ? "That email and password don't match. Try again, or get a code instead." : error.message);
-      await step();
+      await step().catch(fail);
     } else if (!sent) {
       const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
       if (error) throw error;
@@ -200,7 +200,7 @@ $("sBtn").onclick = async () => {
     } else {
       const { error } = await sb.auth.verifyOtp({ email, token: $("code").value.trim(), type: "email" });
       if (error) throw error;
-      await step();
+      await step().catch(fail);
     }
   } catch (e) { err("sErr", /signups not allowed|not found/i.test(e.message) ? "That email doesn't have an account with our apps." : /expired|invalid/i.test(e.message) ? "That code didn't work. Check it or send a new one." : e.message); }
   $("sBtn").disabled = false;
@@ -215,7 +215,7 @@ $("mBtn").onclick = async () => {
     let error = null; // an account can have more than one authenticator; try each
     for (const f of fs) { ({ error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code })); if (!error) break; }
     if (error) throw error;
-    await step();
+    await step().catch(fail);
   } catch (e) { err("mErr", /invalid/i.test(e.message) ? "That code didn't work. Try the newest one." : e.message); }
   $("mBtn").disabled = false;
 };
@@ -229,7 +229,13 @@ $("deny").onclick = () => decide("deny");
 $("switch").onclick = switchUser;
 $("stopDeny").onclick = async () => { try { const r = await oauth("POST", "/consent", { action: "deny" }); safeGo(r.redirect_url); } catch { history.back(); } };
 for (const [i, b] of [["em", "sBtn"], ["code", "sBtn"], ["totp", "mBtn"]]) $(i).addEventListener("keydown", (e) => { if (e.key === "Enter") $(b).click(); });
-step().catch((e) => stop("Something went <em>wrong</em>", e.message));
+function fail(e) { stop("Something went <em>wrong</em>", (e && e.message) || "Please start again from Claude."); }
+// If a step stalls (a call that never answers), say so instead of spinning forever.
+let lastShown = Date.now();
+const _show = show; show = (id) => { lastShown = Date.now(); _show(id); };
+setInterval(() => { if (!$("load").classList.contains("hide") && Date.now() - lastShown > 20000)
+  stop("Taking too <em>long</em>", "This page didn't hear back. Close it and tap Connect in Claude again.", true); }, 2000);
+step().catch(fail);
 </script>
 </body>
 </html>
