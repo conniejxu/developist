@@ -197,7 +197,7 @@ async function open(id) {
 
   <div class="card"><h2>Your <em>proposal</em></h2>
     <div class="kv"><div><small>Setup</small><b>${money(P.quote_setup)}</b></div><div><small>Monthly plan</small><b>${money(P.quote_monthly)}</b></div><div><small>Timeline</small><b style="font-size:22px">${esc(P.timeline || 'To confirm')}</b></div></div>
-    ${P.founding ? '<p class="mute" style="margin-bottom:10px">Founding client pricing: 20% off setup is already included.</p>' : ''}
+    ${P.founding ? '<p class="mute" style="margin-bottom:10px">Founding client pricing is already included.</p>' : ''}
     <div class="scope">${esc(P.scope || 'Your scope is being finalized.')}</div>
   </div>
 
