@@ -179,7 +179,7 @@ const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 
 // Pricing, kept in step with the public pricing section.
-const PKG = { 'Web App': { setup: 1500, monthly: 49 }, 'Shop App': { setup: 3500, monthly: 199 }, 'Custom App': { setup: 7500, monthly: 249 } };
+const PKG = { 'Web App': { setup: 1500, monthly: 49 }, 'Shop App': { setup: 750, monthly: 249 }, 'Custom App': { setup: 7500, monthly: 249 } };
 const ADDONS = [
   { id: 'feature', label: 'Extra feature or screen (+$500 each)', kind: 'count', amount: 500 },
   { id: 'connector', label: 'Claude connector (+$49 a month, included with Custom App)', kind: 'monthly', amount: 49 },
