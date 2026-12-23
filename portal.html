@@ -211,8 +211,8 @@ async function open(id) {
   </div>
 
   <div class="card" id="payments"><h2><em>Payments</em></h2>
-    ${payRow('Deposit, half of setup', setupNow, P.deposit_paid_at, P.deposit_link, !!P.agreement_signed_at)}
-    ${payRow('Final payment, at launch', P.quote_setup != null ? P.quote_setup - setupNow : null, P.final_paid_at, P.final_link, ['testing', 'launched'].includes(P.stage))}
+    ${P.quote_setup === 0 ? '<p>No setup fee.</p>' : `${payRow('Deposit, half of setup', setupNow, P.deposit_paid_at, P.deposit_link, !!P.agreement_signed_at)}
+    ${payRow('Final payment, at launch', P.quote_setup != null ? P.quote_setup - setupNow : null, P.final_paid_at, P.final_link, ['testing', 'launched'].includes(P.stage))}`}
     ${payRow('Monthly plan, starts at launch', P.quote_monthly, P.monthly_started_at, P.monthly_link, ['testing', 'launched'].includes(P.stage), true)}
     <p class="mute" style="margin-top:10px">Payments are processed securely by Stripe, by card or bank transfer.</p>
   </div>
