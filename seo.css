@@ -6,7 +6,7 @@ a{color:inherit}
 h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.06;letter-spacing:-.01em;text-wrap:balance}
 h1 em,h2 em{font-style:italic}
 p,li{text-wrap:pretty}
-.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.eyebrow{font-size:12px;letter-spacing:.01em;text-transform:none;color:var(--mute);font-weight:500}
 .btn{display:inline-block;padding:14px 22px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500;font-size:15px;border:1px solid var(--ink)}
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn:hover{opacity:.85}
