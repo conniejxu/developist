@@ -74,6 +74,7 @@ main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 110px)
 #saved{font-size:13px;color:var(--mute);align-self:center}
 .modes{display:flex;gap:18px}.mode{background:none;border:none;font-family:"Instrument Serif",serif;font-size:32px;color:#b3aa9c;cursor:pointer;padding:0}.mode.on{color:var(--ink)}
 .top .mode{font-size:32px;color:#b3aa9c}.top .mode.on{color:var(--ink)}
+@media(max-width:600px){.top{flex-wrap:wrap;gap:6px}.modes{gap:12px;overflow-x:auto;max-width:100%}.top .mode{font-size:24px;white-space:nowrap}}
 #plist{border-right:1px solid var(--line);overflow-y:auto}#pdetail{padding:28px;overflow-y:auto}#pdetail h2{font-size:40px;margin-bottom:4px}
 .tl{list-style:none}.tl li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.tl li input{width:auto;accent-color:var(--ink)}.tl .who{margin-left:auto;font-size:11px;color:var(--mute);text-transform:uppercase}
 .pfeed{display:grid;gap:8px;max-height:340px;overflow:auto;margin-bottom:10px}.pm{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap}.pm.studio{background:var(--stone)}.pm.up{background:var(--ink);color:var(--bg)}.pm small{display:block;font-size:11.5px;opacity:.7}
@@ -154,24 +155,30 @@ button.trow{cursor:pointer}button.trow:hover span{text-decoration:underline}
 <div id="signin">
   <img src="icon.svg" alt="">
   <h1>Requests, <em>signed in.</em></h1>
-  <p>Sign in with your admin email to review app requests.</p>
-  <div class="row" id="step1"><input id="em" type="email" placeholder="Email" autocomplete="email"><button class="btn" id="sendcode">Send sign-in code</button></div>
+  <p>Sign in with your studio email and password, or get a one-time code.</p>
+  <div class="row"><input id="em" type="email" placeholder="Email" autocomplete="email"></div>
+  <div class="row" id="pwStep"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button class="btn" id="pwGo">Sign in</button></div>
+  <div class="row hide" id="step1"><button class="btn" id="sendcode">Send sign-in code</button></div>
   <div class="row hide" id="step2"><input id="code" inputmode="numeric" placeholder="6-digit code" autocomplete="one-time-code" maxlength="6"><button class="btn" id="verify">Sign in</button></div>
+  <p style="margin-top:12px"><a href="#" id="modeSwap">Email me a code instead</a></p>
   <div id="msg"></div>
 </div>
 
 <div id="app" class="hide">
   <header>
-    <div class="top"><div class="modes"><button class="mode on" data-m="req">Requests</button><button class="mode" data-m="proj">Projects</button><button class="mode" data-m="traf">Traffic</button></div><button id="out">Sign out</button></div>
+    <div class="top"><div class="modes"><button class="mode on" data-m="req">Requests</button><button class="mode" data-m="proj">Projects</button><button class="mode" data-m="traf">Traffic</button><button class="mode" data-m="hours">Hours</button></div><div style="display:flex;gap:14px"><button id="pwSet">Password</button><button id="out">Sign out</button></div></div>
+    <div id="pwBox" hidden style="max-width:520px;margin:10px 0"><div class="two"><input id="pwNew" type="password" autocomplete="new-password" placeholder="New password, 8 or more characters"><button class="btn" id="pwSave">Save password</button></div><div class="meta" id="pwErr"></div></div>
     <div class="tabs" id="tabs"></div>
   </header>
   <main id="main"><div id="list"></div><div id="detail"><div class="empty">Pick a request to review it.</div></div></main>
   <main id="pmain" class="hide"><div id="plist"></div><div id="pdetail"><div class="empty">Pick a project.</div></div></main>
   <div id="tmain" class="hide"></div>
+  <div id="hmain" class="hide" style="padding:20px"></div>
 </div>
 
 <script src="vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <script type="module">
+import { mountStudioProject, mountLeadChat, mountToday, mountHours, tellClient } from './js/studio-more.js';
 const { createClient } = window.supabase; // local copy, vendor/supabase-2.45.4.js
 const sb = createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { persistSession: true } });
 const $ = id => document.getElementById(id);
@@ -182,9 +189,9 @@ const money = n => '$' + Math.round(n).toLocaleString('en-US');
 const PKG = { 'Web App': { setup: 1500, monthly: 49 }, 'Shop App': { setup: 750, monthly: 249 }, 'Custom App': { setup: 7500, monthly: 249 } };
 const ADDONS = [
   { id: 'feature', label: 'Extra feature or screen (+$500 each)', kind: 'count', amount: 500 },
-  { id: 'connector', label: 'Claude connector (+$49 a month, included with Custom App)', kind: 'monthly', amount: 49 },
+  { id: 'connector', label: 'Claude connector (+$49 a month, included with Shop App and Custom App)', kind: 'monthly', amount: 49 },
   { id: 'rush', label: 'Rush build (+25% of setup)', kind: 'pct', amount: .25 },
-  { id: 'founding', label: 'Founding client (20% off setup)', kind: 'pct', amount: -.20 },
+  { id: 'founding', label: 'Founding client (Shop App: no setup fee, $199 a month; others: 20% off setup)', kind: 'pct', amount: -.20 },
 ];
 const STATUSES = [['new', 'New'], ['replied', 'Replied'], ['call', 'Call booked'], ['quoted', 'Quoted'], ['won', 'Won'], ['lost', 'Lost'], ['spam', 'Spam']];
 
@@ -197,6 +204,27 @@ async function boot() {
   await load();
 }
 
+let codeMode = false;
+$('modeSwap').onclick = e => {
+  e.preventDefault(); codeMode = !codeMode;
+  $('pwStep').classList.toggle('hide', codeMode); $('step1').classList.toggle('hide', !codeMode); $('step2').classList.add('hide');
+  $('modeSwap').textContent = codeMode ? 'Use my password instead' : 'Email me a code instead'; $('msg').textContent = '';
+};
+$('pwGo').onclick = async () => {
+  const email = $('em').value.trim(), password = $('pw').value; if (!email || !password) { $('msg').textContent = 'Enter your email and password.'; return; }
+  $('pwGo').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  $('pwGo').disabled = false;
+  if (error) { $('msg').textContent = 'That email and password didn\'t match. You can also get a code.'; return; }
+  boot();
+};
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('pwGo').click(); };
+$('pwSet').onclick = () => { $('pwBox').hidden = !$('pwBox').hidden; };
+$('pwSave').onclick = async () => {
+  const password = $('pwNew').value; if (password.length < 8) { $('pwErr').textContent = 'Use 8 or more characters.'; return; }
+  const { error } = await sb.auth.updateUser({ password });
+  $('pwErr').textContent = error ? error.message : 'Password saved.';
+};
 $('sendcode').onclick = async () => {
   const email = $('em').value.trim(); if (!email) return;
   $('sendcode').disabled = true; $('msg').textContent = 'Sending…';
@@ -249,8 +277,12 @@ function quote(pkg, addons, features) {
   const p = PKG[pkg]; if (!p) return null;
   let setup = p.setup + (features || 0) * 500;
   const base = setup;
-  for (const a of ADDONS) if (a.kind === 'pct' && addons.includes(a.id)) setup += base * a.amount;
-  const monthly = p.monthly + (addons.includes('connector') && pkg !== 'Custom App' ? 49 : 0);
+  const foundingShop = pkg === 'Shop App' && addons.includes('founding');
+  for (const a of ADDONS) if (a.kind === 'pct' && addons.includes(a.id) && !(foundingShop && a.id === 'founding')) setup += base * a.amount;
+  // Founding Shop App clients pay no setup fee and $199 a month (matches the pricing section and the iPhone app).
+  if (foundingShop) setup -= p.setup * (addons.includes('rush') ? 1.25 : 1);
+  let monthly = p.monthly + (addons.includes('connector') && pkg === 'Web App' ? 49 : 0);
+  if (foundingShop) monthly = 199;
   return { setup: Math.round(setup / 50) * 50, monthly };
 }
 
@@ -292,7 +324,7 @@ function open(id) {
     if (q && fill) { $('q-setup').value = q.setup; $('q-monthly').value = q.monthly; }
     const s = $('q-setup').value, m = $('q-monthly').value, first = (r.name || '').split(' ')[0];
     const body = `Hi ${first},\n\nThank you for telling us about ${r.business || 'your idea'}! ` +
-      (s ? `Based on what you shared, we'd suggest our ${$('q-pkg').value || 'custom'} plan: ${money(s)} to set up, then ${money(m || 0)} a month for hosting, updates, and support. Half of the setup is due to start, and half at launch.\n\n` : `We'd love to learn a bit more before we put together a plan and quote.\n\n`) +
+      (s ? `Based on what you shared, we'd suggest our ${$('q-pkg').value || 'custom'} plan: ${Number(s) === 0 ? 'no setup fee, then ' + money(m || 0) + ' a month for hosting, updates, and support, starting at launch' : money(s) + ' to set up, then ' + money(m || 0) + ' a month for hosting, updates, and support. Half of the setup is due to start, and half at launch'}.\n\n` : `We'd love to learn a bit more before we put together a plan and quote.\n\n`) +
       `Would you have 20 minutes this week for a quick call?\n\nThe Developist`;
     $('reply').href = `mailto:${r.email}?subject=${encodeURIComponent('Your app idea' + (r.business ? ' for ' + r.business : ''))}&body=${encodeURIComponent(body)}`;
   };
@@ -301,6 +333,7 @@ function open(id) {
   ['q-setup', 'q-monthly'].forEach(i => $(i).oninput = () => recalc(false));
   recalc(r.quote_setup == null && !!PKG[pkg]);
   $('mkproj').onclick = () => startProject(r);
+  mountLeadChat({ sb, r }).catch(e => console.error(e));
   $('save').onclick = async () => {
     const adds = [...document.querySelectorAll('[data-a]:checked')].map(i => i.dataset.a);
     const feat = Number($('q-feat').value || 0); if (feat) adds.push({ features: feat });
@@ -347,7 +380,7 @@ This agreement is between The Developist LLC ("The Developist," "we") and ${p.bu
 
 1. The work. We will design, build, and launch the ${p.package || 'app'} described in your proposal (the "App"). Anything not listed in the proposal is outside the scope, and we'll quote it separately before doing it.
 
-2. Fees. Setup is $${(p.quote_setup ?? 0).toLocaleString('en-US')}. You pay $${half.toLocaleString('en-US')} (half) to start, and the rest when the App is ready to launch. The monthly plan is $${(p.quote_monthly ?? 0).toLocaleString('en-US')} a month, starting at launch, billed automatically. Payments are due within 7 days of each invoice. App Store, domain, and other third-party fees are paid directly by you.
+2. Fees. Setup is $${(p.quote_setup ?? 0).toLocaleString('en-US')}. ${p.quote_setup === 0 ? 'There is no setup fee. Your monthly plan starts when the App launches.' : `You pay $${half.toLocaleString('en-US')} (half) to start, and the rest when the App is ready to launch.`} The monthly plan is $${(p.quote_monthly ?? 0).toLocaleString('en-US')} a month, starting at launch, billed automatically. Payments are due within 7 days of each invoice. App Store, domain, and other third-party fees are paid directly by you.
 
 3. Monthly plan. It covers hosting, security updates, updates for new iPhone software, small fixes, small text or photo changes, and email support. New features and redesigns are quoted separately. The first three months are a minimum. After that you can cancel anytime with 30 days' notice.
 
@@ -376,8 +409,9 @@ function setMode(m) {
   mode = m;
   document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('main').classList.toggle('hide', m !== 'req'); $('tabs').classList.toggle('hide', m !== 'req');
-  $('pmain').classList.toggle('hide', m !== 'proj'); $('tmain').classList.toggle('hide', m !== 'traf');
+  $('pmain').classList.toggle('hide', m !== 'proj'); $('tmain').classList.toggle('hide', m !== 'traf'); $('hmain').classList.toggle('hide', m !== 'hours');
   if (m === 'proj') loadProjects();
+  if (m === 'hours') mountHours({ sb, el: $('hmain') });
   if (m === 'traf') loadTraffic();
 }
 let tdays = 30;
@@ -439,9 +473,10 @@ async function loadProjects(openId) {
   const { data, error } = await sb.from('developist_projects').select('*').order('updated_at', { ascending: false });
   if (error) { $('plist').innerHTML = `<div class="empty">Could not load projects. ${esc(error.message)}</div>`; return; }
   projs = data || [];
-  $('plist').innerHTML = projs.length ? projs.map(p => `<div class="item ${pcur === p.id ? 'on' : ''}" data-id="${p.id}">
+  $('plist').innerHTML = '<div id="today"></div>' + (projs.length ? projs.map(p => `<div class="item ${pcur === p.id ? 'on' : ''}" data-id="${p.id}">
     <div class="l1">${esc(p.business)}<span>${ago(p.updated_at)}</span></div><div class="l2">${esc(p.package || '')} · ${money(p.quote_setup || 0)} + ${money(p.quote_monthly || 0)}/mo</div>
-    <span class="pill">${esc(PSTAGES.find(s => s[0] === p.stage)?.[1] || p.stage)}</span></div>`).join('') : '<div class="empty">No projects yet. Open a request and tap Start project.</div>';
+    <span class="pill">${esc(PSTAGES.find(s => s[0] === p.stage)?.[1] || p.stage)}</span></div>`).join('') : '<div class="empty">No projects yet. Open a request and tap Start project.</div>');
+  mountToday({ sb, el: $('today') }).catch(() => {});
   $('plist').querySelectorAll('.item').forEach(el => el.onclick = () => openProject(el.dataset.id));
   if (openId) openProject(openId);
 }
@@ -481,7 +516,7 @@ async function openProject(id) {
       <div class="three"><div><label>Stage</label><select id="p-stage">${PSTAGES.map(([k, l]) => `<option value="${k}" ${k === p.stage ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${f('quote_setup', 'Setup ($)', 'number')}${f('quote_monthly', 'Monthly ($)', 'number')}</div>
       <div class="two row">${f('timeline', 'Timeline')}${f('next_step', 'Next step for the client (optional)')}</div>
       <div class="row"><label>Scope</label><textarea id="p-scope" style="min-height:180px">${esc(p.scope || '')}</textarea></div>
-      <div class="row"><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="p-founding" style="width:auto" ${p.founding ? 'checked' : ''}>Founding client (20% off setup already in the price)</label></div>
+      <div class="row"><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="p-founding" style="width:auto" ${p.founding ? 'checked' : ''}>Founding client (founding price already in the quote)</label></div>
     </div>
     <div class="card"><h3>Agreement</h3>
       <p class="meta">${p.agreement_signed_at ? 'Signed. The text is locked.' : p.agreement_text ? 'Sent. The client can sign it in the portal.' : 'Not sent yet. Save the proposal first, then send the agreement. It fills in the business, package, and prices.'}</p>
@@ -503,7 +538,7 @@ async function openProject(id) {
       <div class="two row"><input id="newTask" placeholder="Add a task"><div style="display:flex;gap:8px"><select id="newOwner"><option value="client">Client</option><option value="studio">Us</option></select><button class="btn ghost" id="addTask">Add</button></div></div>
     </div>
     <div class="card"><h3>Files</h3>
-      <ul class="tl">${(files || []).filter(x => x.name !== '.emptyFolderPlaceholder').map(x => `<li>${esc(x.name.replace(/^\d+-/, ''))}<a class="who" href="#" data-file="${esc(x.name)}">Open</a></li>`).join('') || '<li class="meta">No files yet.</li>'}</ul>
+      <ul class="tl">${(files || []).filter(x => x.id && x.name !== '.emptyFolderPlaceholder').map(x => `<li>${esc(x.name.replace(/^\d+-/, ''))}<a class="who" href="#" data-file="${esc(x.name)}">Open</a></li>`).join('') || '<li class="meta">No files yet.</li>'}</ul>
     </div>
     <div class="card"><h3>Updates <em>and messages</em></h3>
       <div class="pfeed" id="pfeed">${(msgs || []).map(m => `<div class="pm ${m.kind === 'update' ? 'up' : m.from_studio ? 'studio' : ''}"><small>${m.kind === 'update' ? 'Update' : m.from_studio ? 'You' : esc(p.client_name)} · ${new Date(m.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small>${esc(m.body)}</div>`).join('') || '<p class="meta">Nothing yet.</p>'}</div>
@@ -511,9 +546,10 @@ async function openProject(id) {
       <div class="actions" style="margin-top:10px"><button class="btn" id="postMsg">Send message</button><button class="btn ghost" id="postUp">Post as update</button></div>
     </div>`;
   const pf = $('pfeed'); pf.scrollTop = pf.scrollHeight;
+  mountStudioProject({ sb, p, reopen: () => { const y = $('pdetail').scrollTop, w = scrollY; openProject(id).then(() => { $('pdetail').scrollTop = y; scrollTo(0, w); }); } }).catch(e => console.error(e));
   $('pback').onclick = () => { $('pmain').classList.remove('open'); pcur = null; };
   const first = (p.client_name || '').split(' ')[0];
-  $('invite').href = `mailto:${p.client_email}?subject=${encodeURIComponent('Your ' + (p.package || 'app') + ' project with The Developist')}&body=${encodeURIComponent(`Hi ${first},\n\nYour project page is ready! You can review your proposal, sign the agreement, pay the deposit, upload your brand files, and message us, all in one place:\n\n${portal}\n\nSign in with this email address and we'll send you a 6-digit code.\n\nThe Developist`)}`;
+  $('invite').href = `mailto:${p.client_email}?subject=${encodeURIComponent('Your ' + (p.package || 'app') + ' project with The Developist')}&body=${encodeURIComponent(`Hi ${first},\n\nYour project page is ready! You can review your proposal, sign the agreement, pay the deposit, upload your brand files, and message us, all in one place:\n\n${portal}\n\nSign in with this email address. We'll send you a 6-digit code, and you can set a password for next time. The same sign-in works in The Developist app.\n\nThe Developist`)}`;
   const collect = () => ({ stage: $('p-stage').value, quote_setup: Number($('p-quote_setup').value) || null, quote_monthly: Number($('p-quote_monthly').value) || null,
     timeline: $('p-timeline').value || null, next_step: $('p-next_step').value || null, scope: $('p-scope').value || null, founding: $('p-founding').checked,
     deposit_link: $('p-deposit_link').value.trim() || null, final_link: $('p-final_link').value.trim() || null, monthly_link: $('p-monthly_link').value.trim() || null,
@@ -551,7 +587,7 @@ async function openProject(id) {
   const post = async kind => {
     const body = $('pbody').value.trim(); if (!body) return;
     const { error } = await sb.from('developist_messages').insert({ project_id: id, body, kind, from_studio: true, sender_email: (await sb.auth.getUser()).data.user?.email });
-    if (!error) openProject(id);
+    if (!error) { tellClient(sb, id, kind === 'update' ? 'update' : 'message', body.slice(0, 500)); openProject(id); }
   };
   $('postMsg').onclick = () => post('message');
   $('postUp').onclick = () => post('update');
