@@ -97,19 +97,25 @@ textarea{min-height:90px;resize:vertical}
 <div id="signin" class="hide">
   <img src="icon.svg" alt="">
   <h1>Your project, <em>in one place.</em></h1>
-  <p>Sign in with the email you used for your request. We'll send you a 6-digit code.</p>
-  <div class="row" id="step1"><input id="em" type="email" placeholder="Email" autocomplete="email"><button class="btn" id="sendcode">Send my code</button></div>
+  <p>Sign in with the email you used for your request. Use your password, or we'll send you a 6-digit code.</p>
+  <div class="row"><input id="em" type="email" placeholder="Email" autocomplete="email"></div>
+  <div class="row" id="pwStep"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button class="btn" id="pwGo">Sign in</button></div>
+  <div class="row hide" id="step1"><button class="btn" id="sendcode">Send my code</button></div>
   <div class="row hide" id="step2"><input id="code" inputmode="numeric" placeholder="6-digit code" autocomplete="one-time-code" maxlength="6"><button class="btn" id="verify">Sign in</button></div>
+  <p class="mute" style="margin-top:12px"><a href="#" id="modeSwap">No password yet? Email me a code</a></p>
   <div id="msg"></div>
 </div>
 
 <div id="app" class="wrap hide">
-  <div class="top"><a class="logo" href="./"><img src="icon.svg" alt=""><span>The <em>Developist</em></span></a><button id="out">Sign out</button></div>
+  <div class="top"><a class="logo" href="./"><img src="icon.svg" alt=""><span>The <em>Developist</em></span></a><div style="display:flex;gap:14px;align-items:center"><button id="pwSet">Password</button><button id="out">Sign out</button></div></div>
+  <div id="pwBox" class="card" hidden><h2>Set a <em>password</em></h2><p class="mute">Then you can sign in here and in The Developist app with your email and password, no code needed.</p>
+    <div class="form" style="display:grid;gap:10px;margin-top:10px"><input id="pwNew" type="password" autocomplete="new-password" placeholder="New password, 8 or more characters" minlength="8"><div><button class="btn" id="pwSave">Save password</button> <button class="btn ghost" id="pwLater">Not now</button></div><div class="err" id="pwErr"></div></div></div>
   <div id="view"></div>
 </div>
 
 <script src="vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <script type="module">
+import { mountProject, mountLeads } from './js/portal-more.js';
 const { createClient } = window.supabase; // local copy, vendor/supabase-2.45.4.js
 const SB = 'https://bkrhwgffmqufqlpgsssj.supabase.co', KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
 const sb = createClient(SB, KEY, { auth: { persistSession: true } });
@@ -135,9 +141,11 @@ async function boot() {
   if (!session) { $('signin').classList.remove('hide'); $('app').classList.add('hide'); return; }
   me = session.user.email.toLowerCase();
   $('signin').classList.add('hide'); $('app').classList.remove('hide');
+  if (sessionStorage.getItem('dvOfferPw')) { sessionStorage.removeItem('dvOfferPw'); $('pwBox').hidden = false; }
   const { data, error } = await sb.from('developist_projects').select('*').order('created_at', { ascending: false });
   projects = data || [];
   if (error || !projects.length) {
+    if (await mountLeads({ sb, me, view: $('view') })) return;
     $('view').innerHTML = `<div class="hero"><h1>No project <em>yet</em></h1><p>We couldn't find a project for ${esc(me)}. Once we've sent your proposal, it will show up here. Questions? Write to info@thedevelopist.com.</p></div>`;
     return;
   }
@@ -147,6 +155,22 @@ async function boot() {
     document.querySelectorAll('.list .item').forEach(a => a.onclick = () => open(a.dataset.id));
 }
 
+let codeMode = false;
+$('modeSwap').onclick = e => {
+  e.preventDefault(); codeMode = !codeMode;
+  $('pwStep').classList.toggle('hide', codeMode); $('step1').classList.toggle('hide', !codeMode); $('step2').classList.add('hide');
+  $('modeSwap').textContent = codeMode ? 'Have a password? Use it instead' : 'No password yet? Email me a code'; $('msg').textContent = '';
+};
+$('pwGo').onclick = async () => {
+  const email = $('em').value.trim(), password = $('pw').value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) { $('msg').textContent = 'Enter your email and password.'; return; }
+  $('pwGo').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  $('pwGo').disabled = false;
+  if (error) { $('msg').textContent = 'That email and password didn\'t match. You can also sign in with a code.'; return; }
+  boot();
+};
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('pwGo').click(); };
 $('sendcode').onclick = async () => {
   const email = $('em').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('msg').textContent = 'Please enter your email.'; return; }
   $('sendcode').disabled = true; $('msg').textContent = 'Sending…';
@@ -158,7 +182,17 @@ $('sendcode').onclick = async () => {
 $('verify').onclick = async () => {
   const { error } = await sb.auth.verifyOtp({ email: $('em').value.trim(), token: $('code').value.trim(), type: 'email' });
   if (error) { $('msg').textContent = 'That code did not work. Please try again.'; return; }
+  sessionStorage.setItem('dvOfferPw', '1');
   boot();
+};
+$('pwSet').onclick = () => { $('pwBox').hidden = !$('pwBox').hidden; };
+$('pwLater').onclick = () => { $('pwBox').hidden = true; };
+$('pwSave').onclick = async () => {
+  const password = $('pwNew').value;
+  if (password.length < 8) { $('pwErr').textContent = 'Use 8 or more characters.'; return; }
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) { $('pwErr').textContent = error.message; return; }
+  $('pwBox').innerHTML = '<p>Password saved. Use it next time you sign in.</p>'; setTimeout(() => { $('pwBox').hidden = true; }, 2500);
 };
 $('out').onclick = async () => { await sb.auth.signOut({ scope: "local" }); location.reload(); };
 
@@ -226,7 +260,7 @@ async function open(id) {
   <div class="card"><h2>Your <em>files</em></h2>
     <p class="mute">Logos, fonts, photos, and copy. Anything you upload is private to you and our team.</p>
     <div style="margin-top:12px"><label class="btn ghost" style="display:inline-block">Upload files<input type="file" id="up" multiple class="hide"></label> <span class="mute" id="upmsg"></span></div>
-    <ul class="files">${(files || []).filter(f => f.name !== '.emptyFolderPlaceholder').map(f => `<li><span>${esc(f.name.replace(/^\d+-/, ''))}</span><a href="#" data-f="${esc(f.name)}">Open</a></li>`).join('')}</ul>
+    <ul class="files">${(files || []).filter(f => f.id && f.name !== '.emptyFolderPlaceholder').map(f => `<li><span>${esc(f.name.replace(/^\d+-/, ''))}</span><a href="#" data-f="${esc(f.name)}">Open</a></li>`).join('')}</ul>
   </div>
 
   ${safeUrl(P.test_link) || safeUrl(P.live_link) ? `<div class="card" id="links"><h2>Try <em>your app</em></h2><div class="links">
@@ -240,6 +274,7 @@ async function open(id) {
   ${projects.length > 1 ? '<p style="text-align:center"><a href="#" id="all">See all projects</a></p>' : ''}`;
 
   const feed = $('feed'); feed.scrollTop = feed.scrollHeight;
+  try { await mountProject({ sb, P, me, notify, reload }); } catch (e) { console.error(e); }
   if ($('all')) $('all').onclick = e => { e.preventDefault(); history.replaceState(null, '', location.pathname); boot(); };
   if ($('editNames')) {
     $('editNames').onclick = e => { e.preventDefault(); $('namesForm').hidden = !$('namesForm').hidden; };
