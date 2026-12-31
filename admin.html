@@ -186,7 +186,7 @@ const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 
 // Pricing, kept in step with the public pricing section.
-const PKG = { 'Web App': { setup: 1500, monthly: 49 }, 'Shop App': { setup: 750, monthly: 249 }, 'Custom App': { setup: 7500, monthly: 249 } };
+const PKG = { 'Web App': { setup: 1500, monthly: 49 }, 'Shop App': { setup: 1500, monthly: 249 }, 'Custom App': { setup: 7500, monthly: 249 } };
 const ADDONS = [
   { id: 'feature', label: 'Extra feature or screen (+$500 each)', kind: 'count', amount: 500 },
   { id: 'connector', label: 'Claude connector (+$49 a month, included with Shop App and Custom App)', kind: 'monthly', amount: 49 },
@@ -279,7 +279,8 @@ function quote(pkg, addons, features) {
   const base = setup;
   const foundingShop = pkg === 'Shop App' && addons.includes('founding');
   for (const a of ADDONS) if (a.kind === 'pct' && addons.includes(a.id) && !(foundingShop && a.id === 'founding')) setup += base * a.amount;
-  // Founding Shop App clients pay the full $750 setup upfront and $199 a month, cancel anytime (Connie, Dec 31).
+  // Founding Shop App clients pay $750 setup upfront (standard $1,500) and $199 a month, cancel anytime (Connie, Dec 31).
+  if (foundingShop) setup -= 750 * (addons.includes('rush') ? 1.25 : 1);
   let monthly = p.monthly + (addons.includes('connector') && pkg === 'Web App' ? 49 : 0);
   if (foundingShop) monthly = 199;
   return { setup: Math.round(setup / 50) * 50, monthly };
